@@ -1,0 +1,307 @@
+id = "x-shell"
+name = "x-shell"
+group = "shell"
+parent = ""
+upstream = "shinkuan/x-shell"
+commit = "ad1eb01bbcc874c5db37c993584932885d2e4968"
+license = "MIT"
+toolkit = "Quickshell (QML, Qt6) + python helper scripts"
+description = "Quickshell shell (the Deck launcher, KGrid activity workspaces) with a Lua Hyprland config."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Deck launcher and activity workspaces"
+notes = """The shell is the whole clone at quickshell/x-shell (shell.qml at its root, config name x-shell). It ships no hyprland.lua, only modules (hyprland/*.lua) its README says to require, so the profile uses the generic base plus hypr.lua below, which adds the shell's hyprland/ dir to package.path and requires kgrid, hdr, rules, gamemode, effects in upstream's order. Binds are the upstream keybinds.example.lua as data (KGrid ones are Lua functions via `dispatch`). The helper scripts bin/* are owned as ~/.local/share/x-shell/bin and put on PATH with hl.env (upstream puts them in ~/.local/bin). The shell is started with `qs -c x-shell` instead of x-shell.service (no systemd unit installed; the unit's QSG_RENDER_LOOP/QT_QPA_PLATFORM env are not set). patches/x-shell/config-json.patch adds config.json from config.example.json (Settings saves to it). Optional: hyprimate via `hyprpm add` for window effects (x-shell-effects reports if missing); python materialyoucolor + pillow for scheme sync. Staged OK, live-tested 2026-12-07 (switch, draw, switch back)."""
+
+# per-monitor-workspaces.patch: with shell-hub's workspace engine on, KGrid's grid, map, popout, HUD and overview show each monitor's own engine grid (rows down, columns across, labeled "1", "2-3"), Ctrl+Super+arrows step through it, the activities become the monitors, and KGrid's own 1..250 rules are off (shell-hub's per-monitor workspace numbering)
+patches = ["x-shell/config-json.patch", "x-shell/per-monitor-workspaces.patch"]
+
+[[files]]
+from = "."
+to = "quickshell/x-shell"
+
+[[files]]
+from = "bin"
+to = "~/.local/share/x-shell/bin"
+
+[hypr]
+base = "generic"
+common = true
+lua = """
+do
+  local home = os.getenv("HOME")
+  hl.env("PATH", home .. "/.local/share/x-shell/bin:" .. (os.getenv("PATH") or "/usr/local/bin:/usr/bin"))
+  package.path = home .. "/.config/quickshell/x-shell/hyprland/?.lua;" .. package.path
+  pcall(hl.bind, "SUPER + Super_L", hl.dsp.global("x-shell:launcherRelease"), { release = true })
+  for _, m in ipairs({ "kgrid", "hdr", "rules", "gamemode", "effects" }) do
+    local ok, err = pcall(require, m)
+    if not ok then print("x-shell: " .. m .. ": " .. tostring(err)) end
+  end
+end
+"""
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "Space"
+dispatch = '''hl.dsp.global("x-shell:launcher")'''
+desc = "Deck (launcher)"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "Tab"
+dispatch = '''hl.dsp.global("x-shell:overview")'''
+desc = "Overview"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "G"
+dispatch = '''hl.dsp.global("x-shell:dashboard")'''
+desc = "Dashboard"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "V"
+dispatch = '''hl.dsp.global("x-shell:clipboard")'''
+desc = "Clipboard"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "D"
+dispatch = '''hl.dsp.exec_cmd("qs -c x-shell ipc call summon toggle")'''
+desc = "Summon"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "Escape"
+dispatch = '''hl.dsp.global("x-shell:session")'''
+desc = "Session menu"
+
+[[hypr.binds]]
+mods = "CTRL + ALT"
+key = "N"
+dispatch = '''hl.dsp.global("x-shell:notifications")'''
+desc = "Notifications"
+
+[[hypr.binds]]
+mods = "CTRL + ALT"
+key = "C"
+dispatch = '''hl.dsp.exec_cmd("qs -c x-shell ipc call notifs clear")'''
+desc = "Clear notifications"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "L"
+dispatch = '''hl.dsp.exec_cmd("qs -c x-shell ipc call lock lock 2>/dev/null || pidof hyprlock || hyprlock")'''
+desc = "Lock"
+
+[[hypr.binds]]
+mods = "SUPER + SHIFT"
+key = "S"
+dispatch = '''hl.dsp.exec_cmd("qs -c x-shell ipc call screenshot region")'''
+desc = "Screenshot region"
+
+[[hypr.binds]]
+mods = "SUPER + SHIFT + ALT"
+key = "S"
+dispatch = '''hl.dsp.exec_cmd("qs -c x-shell ipc call screenshot regionCopy")'''
+desc = "Screenshot region to clipboard"
+
+[[hypr.binds]]
+mods = "SUPER + ALT"
+key = "H"
+dispatch = '''function() HDR.toggle() end'''
+desc = "Toggle HDR on focused monitor"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER"
+key = "left"
+dispatch = '''function() KGrid.go(-1, 0) end'''
+desc = "Grid: move left"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER + SHIFT"
+key = "left"
+dispatch = '''function() KGrid.go(-1, 0, true) end'''
+desc = "Grid: carry window left"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER"
+key = "right"
+dispatch = '''function() KGrid.go(1, 0) end'''
+desc = "Grid: move right"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER + SHIFT"
+key = "right"
+dispatch = '''function() KGrid.go(1, 0, true) end'''
+desc = "Grid: carry window right"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER"
+key = "up"
+dispatch = '''function() KGrid.go(0, -1) end'''
+desc = "Grid: move up"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER + SHIFT"
+key = "up"
+dispatch = '''function() KGrid.go(0, -1, true) end'''
+desc = "Grid: carry window up"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER"
+key = "down"
+dispatch = '''function() KGrid.go(0, 1) end'''
+desc = "Grid: move down"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER + SHIFT"
+key = "down"
+dispatch = '''function() KGrid.go(0, 1, true) end'''
+desc = "Grid: carry window down"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER"
+key = "Space"
+dispatch = '''function() KGrid.switch_activity("main") end'''
+desc = "Activity main"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER + SHIFT"
+key = "Space"
+dispatch = '''function() KGrid.switch_activity("main", true) end'''
+desc = "Carry window to activity main"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER"
+key = "Z"
+dispatch = '''function() KGrid.switch_activity("Z") end'''
+desc = "Activity Z"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER + SHIFT"
+key = "Z"
+dispatch = '''function() KGrid.switch_activity("Z", true) end'''
+desc = "Carry window to activity Z"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER"
+key = "X"
+dispatch = '''function() KGrid.switch_activity("X") end'''
+desc = "Activity X"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER + SHIFT"
+key = "X"
+dispatch = '''function() KGrid.switch_activity("X", true) end'''
+desc = "Carry window to activity X"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER"
+key = "C"
+dispatch = '''function() KGrid.switch_activity("C") end'''
+desc = "Activity C"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER + SHIFT"
+key = "C"
+dispatch = '''function() KGrid.switch_activity("C", true) end'''
+desc = "Carry window to activity C"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER"
+key = "A"
+dispatch = '''function() KGrid.switch_activity("A") end'''
+desc = "Activity A"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER + SHIFT"
+key = "A"
+dispatch = '''function() KGrid.switch_activity("A", true) end'''
+desc = "Carry window to activity A"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER"
+key = "S"
+dispatch = '''function() KGrid.switch_activity("S") end'''
+desc = "Activity S"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER + SHIFT"
+key = "S"
+dispatch = '''function() KGrid.switch_activity("S", true) end'''
+desc = "Carry window to activity S"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER"
+key = "D"
+dispatch = '''function() KGrid.switch_activity("D") end'''
+desc = "Activity D"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER + SHIFT"
+key = "D"
+dispatch = '''function() KGrid.switch_activity("D", true) end'''
+desc = "Carry window to activity D"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER"
+key = "Q"
+dispatch = '''function() KGrid.switch_activity("Q") end'''
+desc = "Activity Q"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER + SHIFT"
+key = "Q"
+dispatch = '''function() KGrid.switch_activity("Q", true) end'''
+desc = "Carry window to activity Q"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER"
+key = "W"
+dispatch = '''function() KGrid.switch_activity("W") end'''
+desc = "Activity W"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER + SHIFT"
+key = "W"
+dispatch = '''function() KGrid.switch_activity("W", true) end'''
+desc = "Carry window to activity W"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER"
+key = "E"
+dispatch = '''function() KGrid.switch_activity("E") end'''
+desc = "Activity E"
+
+[[hypr.binds]]
+mods = "CTRL + SUPER + SHIFT"
+key = "E"
+dispatch = '''function() KGrid.switch_activity("E", true) end'''
+desc = "Carry window to activity E"
+
+[run]
+start = ["qs -c x-shell"]
+stop = ["qs -c x-shell", "x-shell-effects"]
+
+[daemons]
+notifications = true
+polkit = true
+idle = false           # services/Idle.qml is only an IdleInhibitor; no IdleMonitor/hypridle
+wallpaper = true
+clipboard = false      # services/Clipboard.qml only reads cliphist list; no watcher
+osd = true
+lock = true
+bar = true
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/quickshell/x-shell/config.json"
+defaults = "upstream/shinkuan__x-shell/config.example.json"
+
+[deps]
+dnf = ["hyprland-devel", "ibm-plex-mono-fonts", "ibm-plex-sans-fonts", "material-symbols-fonts", "qalculate", "satty", "wtype", "NetworkManager", "bluez", "brightnessctl", "cliphist", "ddcutil", "google-noto-sans-cjk-fonts", "grim", "hyprland", "jetbrains-mono-fonts", "julietaula-montserrat-fonts", "libqalculate", "pipewire", "python3-pillow", "qt6-qtdeclarative", "quickshell", "wl-clipboard", "xdg-utils"]
+copr = [{ repo = "sdegler/hyprland", packages = ["hyprland", "hyprland-devel"] }, { repo = "errornointernet/quickshell", packages = ["quickshell"] }]
+local = [
+  { name = "materialyoucolor (python)", method = "pip install --user materialyoucolor", url = "https://github.com/T-Dynamos/materialyoucolor-python", notes = "optional: bin/scheme (color generation, GTK/Qt/terminal themes) needs it; no python3-materialyoucolor in Fedora" },
+  { name = "hyprimate", method = "hyprpm add https://github.com/JustinBacher/hyprimate (do NOT enable; the shell loads it). Needs hyprland-devel, cmake, meson, git, cpio", url = "https://github.com/JustinBacher/hyprimate", notes = "optional window effects; must match Hyprland version" }
+]
+missing = []

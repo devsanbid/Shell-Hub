@@ -1,0 +1,402 @@
+diff --color -ruN a/config/hypr/waybar/configs/Matt-Legacy-config b/config/hypr/waybar/configs/Matt-Legacy-config
+--- a/config/hypr/waybar/configs/Matt-Legacy-config
++++ b/config/hypr/waybar/configs/Matt-Legacy-config
+@@ -126,7 +126,18 @@
+     "7": "7",
+     "8": "8",
+     "9": "9",
+-    "10": "10"
++    "10": "10",
++    // shell-hub: the same icons for names with 1 to 3 U+FEFF marks (the engine's per-monitor names on monitors 2 to 4)
++    "1\ufeff": "1", "1\ufeff\ufeff": "1", "1\ufeff\ufeff\ufeff": "1",
++    "2\ufeff": "2", "2\ufeff\ufeff": "2", "2\ufeff\ufeff\ufeff": "2",
++    "3\ufeff": "3", "3\ufeff\ufeff": "3", "3\ufeff\ufeff\ufeff": "3",
++    "4\ufeff": "4", "4\ufeff\ufeff": "4", "4\ufeff\ufeff\ufeff": "4",
++    "5\ufeff": "5", "5\ufeff\ufeff": "5", "5\ufeff\ufeff\ufeff": "5",
++    "6\ufeff": "6", "6\ufeff\ufeff": "6", "6\ufeff\ufeff\ufeff": "6",
++    "7\ufeff": "7", "7\ufeff\ufeff": "7", "7\ufeff\ufeff\ufeff": "7",
++    "8\ufeff": "8", "8\ufeff\ufeff": "8", "8\ufeff\ufeff\ufeff": "8",
++    "9\ufeff": "9", "9\ufeff\ufeff": "9", "9\ufeff\ufeff\ufeff": "9",
++    "10\ufeff": "10", "10\ufeff\ufeff": "10", "10\ufeff\ufeff\ufeff": "10"
+   },
+   "on-click": "activate"
+   },
+diff --color -ruN a/config/hypr/waybar/ModulesWorkspaces b/config/hypr/waybar/ModulesWorkspaces
+--- a/config/hypr/waybar/ModulesWorkspaces
++++ b/config/hypr/waybar/ModulesWorkspaces
+@@ -8,15 +8,12 @@
+ // CIRCLES Style
+ "hyprland/workspaces": {
+ 	"active-only": false,
+-	"all-outputs": true,
++	"all-outputs": false,
+ 	"format": "{icon}",
+ 	"show-special": false,
+ 	"on-click": "activate",
+ 	"on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
+ 	"on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'",
+-    "persistent-workspaces": {
+-      "*": 5
+-	},
+ 	"format-icons": {
+ 		"active": "",
+ 		"default": "",
+@@ -25,15 +22,12 @@
+ // ROMAN Numerals style
+ "hyprland/workspaces#roman": {
+ 	"active-only": false,
+-	"all-outputs": true,
++	"all-outputs": false,
+ 	"format": "{icon}",
+ 	"show-special": false,
+ 	"on-click": "activate",
+ 	"on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
+ 	"on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'",
+-    "persistent-workspaces": {
+-      "*": 5
+-	},
+ 	"format-icons": {
+ 		"1": "I",
+ 		"2": "II",
+@@ -45,20 +39,28 @@
+ 		"8": "VIII",
+ 		"9": "IX",
+ 		"10": "X",
++		// shell-hub: the same icons for names with 1 to 3 U+FEFF marks (the engine's per-monitor names on monitors 2 to 4)
++		"1\ufeff": "I", "1\ufeff\ufeff": "I", "1\ufeff\ufeff\ufeff": "I",
++		"2\ufeff": "II", "2\ufeff\ufeff": "II", "2\ufeff\ufeff\ufeff": "II",
++		"3\ufeff": "III", "3\ufeff\ufeff": "III", "3\ufeff\ufeff\ufeff": "III",
++		"4\ufeff": "IV", "4\ufeff\ufeff": "IV", "4\ufeff\ufeff\ufeff": "IV",
++		"5\ufeff": "V", "5\ufeff\ufeff": "V", "5\ufeff\ufeff\ufeff": "V",
++		"6\ufeff": "VI", "6\ufeff\ufeff": "VI", "6\ufeff\ufeff\ufeff": "VI",
++		"7\ufeff": "VII", "7\ufeff\ufeff": "VII", "7\ufeff\ufeff\ufeff": "VII",
++		"8\ufeff": "VIII", "8\ufeff\ufeff": "VIII", "8\ufeff\ufeff\ufeff": "VIII",
++		"9\ufeff": "IX", "9\ufeff\ufeff": "IX", "9\ufeff\ufeff\ufeff": "IX",
++		"10\ufeff": "X", "10\ufeff\ufeff": "X", "10\ufeff\ufeff\ufeff": "X",
+ 	},
+ },
+ // PACMAN Style
+ "hyprland/workspaces#pacman": {
+ 	"active-only": false,
+-	"all-outputs": true,
++	"all-outputs": false,
+ 	"format": "{icon}",
+ 	"on-click": "activate",
+ 	"on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
+ 	"on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'",
+ 	"show-special": false,
+-    "persistent-workspaces": {
+-      "*": 5
+-	},
+ 	"format": "{icon}",
+ 	"format-icons": {
+             "active": "<span font='12'>󰮯</span>",
+@@ -70,11 +72,8 @@
+ "hyprland/workspaces#kanji": {
+ 	"disable-scroll": true,
+ 	"show-special": false,
+-	"all-outputs": true,
++	"all-outputs": false,
+ 	"format": "{icon}",
+-    "persistent-workspaces": {
+-      "*": 5
+-	},
+ 	"format-icons": {
+ 		"1": "一",
+ 		"2": "二",
+@@ -86,20 +85,28 @@
+ 		"8": "八",
+ 		"9": "九",
+ 		"10": "十",
++		// shell-hub: the same icons for names with 1 to 3 U+FEFF marks (the engine's per-monitor names on monitors 2 to 4)
++		"1\ufeff": "一", "1\ufeff\ufeff": "一", "1\ufeff\ufeff\ufeff": "一",
++		"2\ufeff": "二", "2\ufeff\ufeff": "二", "2\ufeff\ufeff\ufeff": "二",
++		"3\ufeff": "三", "3\ufeff\ufeff": "三", "3\ufeff\ufeff\ufeff": "三",
++		"4\ufeff": "四", "4\ufeff\ufeff": "四", "4\ufeff\ufeff\ufeff": "四",
++		"5\ufeff": "五", "5\ufeff\ufeff": "五", "5\ufeff\ufeff\ufeff": "五",
++		"6\ufeff": "六", "6\ufeff\ufeff": "六", "6\ufeff\ufeff\ufeff": "六",
++		"7\ufeff": "七", "7\ufeff\ufeff": "七", "7\ufeff\ufeff\ufeff": "七",
++		"8\ufeff": "八", "8\ufeff\ufeff": "八", "8\ufeff\ufeff\ufeff": "八",
++		"9\ufeff": "九", "9\ufeff\ufeff": "九", "9\ufeff\ufeff\ufeff": "九",
++		"10\ufeff": "十", "10\ufeff\ufeff": "十", "10\ufeff\ufeff\ufeff": "十",
+ 	}
+ },
+ // for Camilla or Spanish
+ "hyprland/workspaces#cam": {
+ 	"active-only":false,
+-	"all-outputs": true,
++	"all-outputs": false,
+ 	"format": "{icon}",
+ 	"show-special": false,
+ 	"on-click": "activate",
+ 	"on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
+ 	"on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'",
+-    "persistent-workspaces": {
+-      "*": 5
+-	},
+ 		"format-icons": {
+ 		"1": "Uno",
+ 		"2": "Due",
+@@ -110,7 +117,18 @@
+ 		"7":"Sette",
+ 		"8":"Otto",
+ 		"9":"Nove",
+-		"10":"Dieci"
++		"10":"Dieci",
++		// shell-hub: the same icons for names with 1 to 3 U+FEFF marks (the engine's per-monitor names on monitors 2 to 4)
++		"1\ufeff": "Uno", "1\ufeff\ufeff": "Uno", "1\ufeff\ufeff\ufeff": "Uno",
++		"2\ufeff": "Due", "2\ufeff\ufeff": "Due", "2\ufeff\ufeff\ufeff": "Due",
++		"3\ufeff": "Tre", "3\ufeff\ufeff": "Tre", "3\ufeff\ufeff\ufeff": "Tre",
++		"4\ufeff": "Quattro", "4\ufeff\ufeff": "Quattro", "4\ufeff\ufeff\ufeff": "Quattro",
++		"5\ufeff": "Cinque", "5\ufeff\ufeff": "Cinque", "5\ufeff\ufeff\ufeff": "Cinque",
++		"6\ufeff": "Sei", "6\ufeff\ufeff": "Sei", "6\ufeff\ufeff\ufeff": "Sei",
++		"7\ufeff": "Sette", "7\ufeff\ufeff": "Sette", "7\ufeff\ufeff\ufeff": "Sette",
++		"8\ufeff": "Otto", "8\ufeff\ufeff": "Otto", "8\ufeff\ufeff\ufeff": "Otto",
++		"9\ufeff": "Nove", "9\ufeff\ufeff": "Nove", "9\ufeff\ufeff\ufeff": "Nove",
++		"10\ufeff": "Dieci", "10\ufeff\ufeff": "Dieci", "10\ufeff\ufeff\ufeff": "Dieci"
+ 	}	
+   },
+   
+@@ -123,8 +141,8 @@
+ 	"on-click": "activate",
+ 	"on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
+ 	"on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'",
+-	"all-outputs": true,
+-	"sort-by-number": true,
++	"all-outputs": false,
++	"sort-by": "id",
+ 	"format-icons": {
+ 		"1": " ",
+ 		"2": " ",
+@@ -136,6 +154,17 @@
+ 		"8": " ",
+ 		"9": "",
+ 		"10": "10",
++		// shell-hub: the same icons for names with 1 to 3 U+FEFF marks (the engine's per-monitor names on monitors 2 to 4)
++		"1\ufeff": " ", "1\ufeff\ufeff": " ", "1\ufeff\ufeff\ufeff": " ",
++		"2\ufeff": " ", "2\ufeff\ufeff": " ", "2\ufeff\ufeff\ufeff": " ",
++		"3\ufeff": " ", "3\ufeff\ufeff": " ", "3\ufeff\ufeff\ufeff": " ",
++		"4\ufeff": " ", "4\ufeff\ufeff": " ", "4\ufeff\ufeff\ufeff": " ",
++		"5\ufeff": " ", "5\ufeff\ufeff": " ", "5\ufeff\ufeff\ufeff": " ",
++		"6\ufeff": " ", "6\ufeff\ufeff": " ", "6\ufeff\ufeff\ufeff": " ",
++		"7\ufeff": "", "7\ufeff\ufeff": "", "7\ufeff\ufeff\ufeff": "",
++		"8\ufeff": " ", "8\ufeff\ufeff": " ", "8\ufeff\ufeff\ufeff": " ",
++		"9\ufeff": "", "9\ufeff\ufeff": "", "9\ufeff\ufeff\ufeff": "",
++		"10\ufeff": "10", "10\ufeff\ufeff": "10", "10\ufeff\ufeff\ufeff": "10",
+ 		"focused": "",
+ 		"default": "",
+ 	},
+@@ -143,15 +172,12 @@
+ // numbers styles
+ "hyprland/workspaces#numbers": {
+ 	"active-only": false,
+-	"all-outputs": true,
++	"all-outputs": false,
+ 	"format": "{icon}",
+ 	"show-special": false,
+ 	"on-click": "activate",
+ 	"on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
+ 	"on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'",
+-    "persistent-workspaces": {
+-      "*": 5
+-	},
+ 	"format-icons": {
+ 		"1": "1",
+ 		"2": "2",
+@@ -163,21 +189,29 @@
+ 		"8": "8",
+ 		"9": "9",
+ 		"10": "10",
++		// shell-hub: the same icons for names with 1 to 3 U+FEFF marks (the engine's per-monitor names on monitors 2 to 4)
++		"1\ufeff": "1", "1\ufeff\ufeff": "1", "1\ufeff\ufeff\ufeff": "1",
++		"2\ufeff": "2", "2\ufeff\ufeff": "2", "2\ufeff\ufeff\ufeff": "2",
++		"3\ufeff": "3", "3\ufeff\ufeff": "3", "3\ufeff\ufeff\ufeff": "3",
++		"4\ufeff": "4", "4\ufeff\ufeff": "4", "4\ufeff\ufeff\ufeff": "4",
++		"5\ufeff": "5", "5\ufeff\ufeff": "5", "5\ufeff\ufeff\ufeff": "5",
++		"6\ufeff": "6", "6\ufeff\ufeff": "6", "6\ufeff\ufeff\ufeff": "6",
++		"7\ufeff": "7", "7\ufeff\ufeff": "7", "7\ufeff\ufeff\ufeff": "7",
++		"8\ufeff": "8", "8\ufeff\ufeff": "8", "8\ufeff\ufeff\ufeff": "8",
++		"9\ufeff": "9", "9\ufeff\ufeff": "9", "9\ufeff\ufeff\ufeff": "9",
++		"10\ufeff": "10", "10\ufeff\ufeff": "10", "10\ufeff\ufeff\ufeff": "10",
+ 	},
+ },
+ // NUMBERS and ICONS style with window rewrite 
+ "hyprland/workspaces#rw": {
+ 	"disable-scroll": true,
+-	"all-outputs": true,
++	"all-outputs": false,
+ 	"warp-on-scroll": false,
+-	"sort-by-number": true,
++	"sort-by": "id",
+ 	"show-special": false,
+ 	"on-click": "activate",
+ 	"on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
+ 	"on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'",
+-	"persistent-workspaces": {
+-		"*": 5
+-	  },
+ 	"format": "{icon} {windows}",
+ 	"format-window-separator": " ",
+ 	"window-rewrite-default": " <span foreground='#ff0000'>✘</span> ",
+diff --color -ruN a/config/quickshell/overview/modules/overview/Overview.qml b/config/quickshell/overview/modules/overview/Overview.qml
+--- a/config/quickshell/overview/modules/overview/Overview.qml
++++ b/config/quickshell/overview/modules/overview/Overview.qml
+@@ -83,30 +83,36 @@
+                         GlobalStates.overviewOpen = false;
+                         event.accepted = true;
+                     } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right || event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
++                        // shell-hub: the arrows step through the focused monitor's workspaces (id > 0)
++                        // by place, a page of rows × columns as in the overview; ids are per monitor
++                        // (111, 121 …), so places are counted in that list instead of in ids 1..N.
+                         const workspacesPerGroup = Config.options.overview.rows * Config.options.overview.columns;
+-                        const currentId = Hyprland.focusedMonitor?.activeWorkspace?.id ?? 1;
+-                        const currentGroup = Math.floor((currentId - 1) / workspacesPerGroup);
+-                        const minWorkspaceId = currentGroup * workspacesPerGroup + 1;
+-                        const maxWorkspaceId = minWorkspaceId + workspacesPerGroup - 1;
+-                        
+-                        let targetId;
++                        const ids = Hyprland.workspaces.values.filter(w => w.id > 0 && w.monitor?.name === Hyprland.focusedMonitor?.name).map(w => w.id).sort((a, b) => a - b);
++                        const current = ids.indexOf(Hyprland.focusedMonitor?.activeWorkspace?.id ?? -1);
++                        const minPlace = Math.floor(Math.max(0, current) / workspacesPerGroup) * workspacesPerGroup;
++                        const maxPlace = Math.min(minPlace + workspacesPerGroup, ids.length) - 1;
++
++                        let target;
+                         if (event.key === Qt.Key_Left) {
+-                            targetId = currentId - 1;
+-                            if (targetId < minWorkspaceId) targetId = maxWorkspaceId;
++                            target = current - 1;
++                            if (target < minPlace) target = maxPlace;
+                         } else if (event.key === Qt.Key_Right) {
+-                            targetId = currentId + 1;
+-                            if (targetId > maxWorkspaceId) targetId = minWorkspaceId;
++                            target = current + 1;
++                            if (target > maxPlace) target = minPlace;
+                         } else if (event.key === Qt.Key_Up) {
+-                            targetId = currentId - Config.options.overview.columns;
+-                            if (targetId < minWorkspaceId) targetId += workspacesPerGroup;
++                            target = current - Config.options.overview.columns;
++                            if (target < minPlace) target += workspacesPerGroup;
+                         } else {
+-                            targetId = currentId + Config.options.overview.columns;
+-                            if (targetId > maxWorkspaceId) targetId -= workspacesPerGroup;
++                            target = current + Config.options.overview.columns;
++                            if (target > maxPlace) target -= workspacesPerGroup;
++                        }
++
++                        if (current >= 0 && target !== current && target >= minPlace && target <= maxPlace) {
++                            const targetId = ids[target];
++                            Hyprland.dispatch(Hyprland.usingLua
++                                ? `hl.dsp.focus({ workspace = ${targetId} })`
++                                : `workspace ${targetId}`);
+                         }
+-                        
+-                        Hyprland.dispatch(Hyprland.usingLua
+-                            ? `hl.dsp.focus({ workspace = ${targetId} })`
+-                            : `workspace ${targetId}`);
+                         event.accepted = true;
+                     }
+                 }
+diff --color -ruN a/config/quickshell/overview/modules/overview/OverviewWidget.qml b/config/quickshell/overview/modules/overview/OverviewWidget.qml
+--- a/config/quickshell/overview/modules/overview/OverviewWidget.qml
++++ b/config/quickshell/overview/modules/overview/OverviewWidget.qml
+@@ -15,7 +15,35 @@
+     readonly property HyprlandMonitor monitor: Hyprland.monitorFor(panelWindow.screen)
+     readonly property var toplevels: ToplevelManager.toplevels
+     readonly property int workspacesShown: Config.options.overview.rows * Config.options.overview.columns
+-    readonly property int workspaceGroup: Math.floor((monitor.activeWorkspace?.id - 1) / workspacesShown)
++    // shell-hub: every monitor numbers its own workspaces (ids 111, 121 … named "1", "2" …),
++    // so the cells are this monitor's workspaces (id > 0) by id, a page of them at a time.
++    // The cell after the last one opens a new workspace; the cells after that are empty.
++    readonly property var monitorWorkspaces: Hyprland.workspaces.values.filter(w => w.id > 0 && w.monitor?.name === monitor?.name).sort((a, b) => a.id - b.id)
++    readonly property var workspaceIds: monitorWorkspaces.map(w => w.id)
++    readonly property int workspaceGroup: Math.max(0, Math.floor(workspaceIds.indexOf(monitor.activeWorkspace?.id) / workspacesShown))
++    // The next row of the workspace engine (slot * 100 + (last row + 1) * 10 + 1), or one past the highest id
++    readonly property int newWorkspaceId: {
++        const last = workspaceIds.length ? workspaceIds[workspaceIds.length - 1] : 0;
++        if (last >= 100)
++            return last % 100 < 90 ? Math.floor(last / 10) * 10 + 11 : -1;
++        return Math.max(0, ...Hyprland.workspaces.values.map(w => w.id)) + 1;
++    }
++    function workspaceAt(place) {
++        return place < workspaceIds.length ? workspaceIds[place] : place === workspaceIds.length ? newWorkspaceId : -1;
++    }
++    // A cell's place on the current page (0-based), -1 when the id is not on it
++    function placeOf(id) {
++        const index = workspaceIds.indexOf(id);
++        const place = index - workspaceGroup * workspacesShown;
++        return index >= 0 && place >= 0 && place < workspacesShown ? place : -1;
++    }
++    // The name without the engine's U+FEFF marks; a new workspace by the name it will get
++    function workspaceLabel(id) {
++        const ws = monitorWorkspaces.find(w => w.id === id);
++        if (ws)
++            return String(ws.name).replace(/\uFEFF/g, "");
++        return id >= 100 ? String(Math.floor(id % 100 / 10)) : String(id);
++    }
+     property bool monitorIsFocused: (Hyprland.focusedMonitor?.name == monitor.name)
+     property var windows: HyprlandData.windowList
+     property var windowByAddress: HyprlandData.windowByAddress
+@@ -81,7 +109,7 @@
+                         Rectangle { // Workspace
+                             id: workspace
+                             property int colIndex: index
+-                            property int workspaceValue: root.workspaceGroup * workspacesShown + rowIndex * Config.options.overview.columns + colIndex + 1
++                            property int workspaceValue: root.workspaceAt(root.workspaceGroup * workspacesShown + rowIndex * Config.options.overview.columns + colIndex)
+                             property color defaultWorkspaceColor: Appearance.colors.colLayer1
+                             property color hoveredWorkspaceColor: ColorUtils.mix(defaultWorkspaceColor, Appearance.colors.colLayer1Hover, 0.1)
+                             property color hoveredBorderColor: Appearance.colors.colLayer2Hover
+@@ -96,7 +124,7 @@
+ 
+                             StyledText {
+                                 anchors.centerIn: parent
+-                                text: workspaceValue
++                                text: workspaceValue > 0 ? root.workspaceLabel(workspaceValue) : ""
+                                 font {
+                                     pixelSize: root.workspaceNumberSize * root.scale
+                                     weight: Font.DemiBold
+@@ -112,7 +140,7 @@
+                                 anchors.fill: parent
+                                 acceptedButtons: Qt.LeftButton
+                                 onClicked: {
+-                                    if (root.draggingTargetWorkspace === -1) {
++                                    if (root.draggingTargetWorkspace === -1 && workspaceValue > 0) {
+                                         GlobalStates.overviewOpen = false
+                                         Hyprland.dispatch(Hyprland.usingLua
+                                             ? `hl.dsp.focus({ workspace = ${workspaceValue} })`
+@@ -124,6 +152,7 @@
+                             DropArea {
+                                 anchors.fill: parent
+                                 onEntered: {
++                                    if (workspaceValue < 1) return;
+                                     root.draggingTargetWorkspace = workspaceValue
+                                     if (root.draggingFromWorkspace == root.draggingTargetWorkspace) return;
+                                     hoveredWhileDragging = true
+@@ -152,7 +181,7 @@
+                         return ToplevelManager.toplevels.values.filter((toplevel) => {
+                             const address = `0x${toplevel.HyprlandToplevel.address}`
+                             var win = windowByAddress[address]
+-                            const inWorkspaceGroup = (root.workspaceGroup * root.workspacesShown < win?.workspace?.id && win?.workspace?.id <= (root.workspaceGroup + 1) * root.workspacesShown)
++                            const inWorkspaceGroup = root.placeOf(win?.workspace?.id) >= 0
+                             return inWorkspaceGroup;
+                         }).sort((a, b) => {
+                             // Proper stacking order based on Hyprland's window properties
+@@ -208,8 +237,8 @@
+ 
+                     property bool atInitPosition: (initX == x && initY == y)
+ 
+-                    property int workspaceColIndex: (windowData?.workspace.id - 1) % Config.options.overview.columns
+-                    property int workspaceRowIndex: Math.floor((windowData?.workspace.id - 1) % root.workspacesShown / Config.options.overview.columns)
++                    property int workspaceColIndex: root.placeOf(windowData?.workspace.id) % Config.options.overview.columns
++                    property int workspaceRowIndex: Math.floor(root.placeOf(windowData?.workspace.id) / Config.options.overview.columns)
+                     xOffset: (root.workspaceImplicitWidth + workspaceSpacing) * workspaceColIndex
+                     yOffset: (root.workspaceImplicitHeight + workspaceSpacing) * workspaceRowIndex
+ 
+@@ -290,7 +319,7 @@
+ 
+             Rectangle { // Focused workspace indicator
+                 id: focusedWorkspaceIndicator
+-                property int activeWorkspaceInGroup: monitor.activeWorkspace?.id - (root.workspaceGroup * root.workspacesShown)
++                property int activeWorkspaceInGroup: root.placeOf(monitor.activeWorkspace?.id) + 1
+                 property int activeWorkspaceRowIndex: Math.floor((activeWorkspaceInGroup - 1) / Config.options.overview.columns)
+                 property int activeWorkspaceColIndex: (activeWorkspaceInGroup - 1) % Config.options.overview.columns
+                 x: (root.workspaceImplicitWidth + workspaceSpacing) * activeWorkspaceColIndex

@@ -1,0 +1,11 @@
+diff --color -ruN a/.config/hypr/conf.d/env.conf b/.config/hypr/conf.d/env.conf
+--- a/.config/hypr/conf.d/env.conf	2026-12-09 01:51:53.812543913 -0800
++++ b/.config/hypr/conf.d/env.conf	2026-12-09 01:51:57.707070214 -0800
+@@ -27,7 +27,6 @@
+ env = GDK_BACKEND,wayland,x11
+ 
+ # Enabling firefox wayland
+-env = BROWSER,firefox
+ env = MOZ_ENABLE_WAYLAND,1
+ 
+ # For input method and emoji

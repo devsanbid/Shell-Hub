@@ -1,0 +1,1506 @@
+[
+ {
+  "repo": "0xbad4/hyprimgl-appimage-launcher",
+  "license": "MIT",
+  "mb": 1,
+  "tech": [
+   "quickshell"
+  ],
+  "qml": 2,
+  "distro": [],
+  "hypr": [],
+  "imgs": 1,
+  "img_mb": 0,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "0xbad4/hyprtodo",
+  "license": "MIT",
+  "mb": 1,
+  "tech": [
+   "quickshell"
+  ],
+  "qml": 4,
+  "distro": [],
+  "hypr": [],
+  "imgs": 1,
+  "img_mb": 0,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "7azu/shiori-shell",
+  "license": "GPL-3.0",
+  "mb": 28,
+  "tech": [
+   "quickshell"
+  ],
+  "qml": 376,
+  "distro": [
+   "arch"
+  ],
+  "hypr": [
+   "lua"
+  ],
+  "imgs": 21,
+  "img_mb": 18,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 8,
+  "anime_sample": [
+   "README.md",
+   "fastfetch/config.jsonc",
+   "quickshell/pickers/wallpaper/WallhavenFilterBar.qml",
+   "quickshell/scripts/video_edit.py",
+   "quickshell/services/BarIcons.qml",
+   "quickshell/services/NotificationState.qml"
+  ]
+ },
+ {
+  "repo": "Abdoul273/ano-shell",
+  "license": "GPL-3.0",
+  "mb": 34,
+  "tech": [
+   "c/c++",
+   "quickshell"
+  ],
+  "qml": 343,
+  "distro": [
+   "arch"
+  ],
+  "hypr": [
+   "conf"
+  ],
+  "imgs": 27,
+  "img_mb": 11,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 1,
+  "anime_sample": [
+   "tests/test_ano_shell.py"
+  ]
+ },
+ {
+  "repo": "almenscorner/dots",
+  "license": "GPL-3.0",
+  "mb": 7,
+  "tech": [
+   "quickshell"
+  ],
+  "qml": 589,
+  "distro": [
+   "arch",
+   "suse"
+  ],
+  "hypr": [],
+  "imgs": 1,
+  "img_mb": 0,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 34,
+  "anime_sample": [
+   "illogical-impulse/config.json",
+   "quickshell/ii/defaults/ai/prompts/ii-Imouto.md",
+   "quickshell/ii/defaults/ai/prompts/nyarch-Acchan.md",
+   "quickshell/ii/modules/common/Config.qml",
+   "quickshell/ii/modules/common/Directories.qml",
+   "quickshell/ii/modules/common/Persistent.qml"
+  ]
+ },
+ {
+  "repo": "amansxcalibur/zenith-shell",
+  "license": "AGPL-3.0",
+  "mb": 3,
+  "tech": [
+   "fabric(py)"
+  ],
+  "qml": 0,
+  "distro": [
+   "arch"
+  ],
+  "hypr": [],
+  "imgs": 6,
+  "img_mb": 0,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "andreumassanet/impasto",
+  "license": "GPL-3.0",
+  "mb": 189,
+  "tech": [
+   "quickshell"
+  ],
+  "qml": 405,
+  "distro": [
+   "arch",
+   "debian"
+  ],
+  "hypr": [
+   "lua"
+  ],
+  "imgs": 67,
+  "img_mb": 191,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "anfsity/Akari",
+  "license": "Apache-2.0",
+  "mb": 8,
+  "tech": [
+   "c/c++",
+   "flutter",
+   "rust"
+  ],
+  "qml": 0,
+  "distro": [
+   "arch",
+   "debian"
+  ],
+  "hypr": [],
+  "imgs": 2,
+  "img_mb": 2,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 1,
+  "anime_sample": [
+   "README.md"
+  ]
+ },
+ {
+  "repo": "atheon006/caelestia-desktop-hud",
+  "license": "GPL-3.0",
+  "mb": 8,
+  "tech": [
+   "quickshell"
+  ],
+  "qml": 10,
+  "distro": [],
+  "hypr": [],
+  "imgs": 5,
+  "img_mb": 8,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 4,
+  "anime_sample": [
+   "README.md",
+   "install.sh",
+   "modules/background/DepthClock.qml",
+   "scripts/depth_preload.py"
+  ]
+ },
+ {
+  "repo": "Axenide/Ambxst",
+  "license": "AGPL-3.0",
+  "mb": 59,
+  "tech": [
+   "go",
+   "nix",
+   "quickshell"
+  ],
+  "qml": 234,
+  "distro": [
+   "arch",
+   "fedora",
+   "nix"
+  ],
+  "hypr": [],
+  "imgs": 22,
+  "img_mb": 15,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "Axenide/Ax-Shell",
+  "license": "AGPL-3.0",
+  "mb": 18,
+  "tech": [
+   "fabric(py)"
+  ],
+  "qml": 0,
+  "distro": [
+   "arch"
+  ],
+  "hypr": [],
+  "imgs": 15,
+  "img_mb": 14,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "Aylur/dotfiles",
+  "license": "CC-NC",
+  "mb": 1,
+  "tech": [
+   "nix"
+  ],
+  "qml": 0,
+  "distro": [
+   "arch",
+   "nix"
+  ],
+  "hypr": [],
+  "imgs": 0,
+  "img_mb": 0,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "AymanLyesri/ArchEclipse",
+  "license": "GPL-3.0",
+  "mb": 30,
+  "tech": [
+   "quickshell"
+  ],
+  "qml": 157,
+  "distro": [
+   "arch"
+  ],
+  "hypr": [
+   "lua"
+  ],
+  "imgs": 21,
+  "img_mb": 27,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 35,
+  "anime_sample": [
+   ".config/hypr/config/windowrule.lua",
+   ".config/hypr/maintenance/components/wallpapers.py",
+   ".config/quickshell/archeclipse/AGENTS.md",
+   ".config/quickshell/archeclipse/profiler/reports/profile-report-archeclipse-2026-10-21-0030.md",
+   ".config/quickshell/archeclipse/scripts/booru.py",
+   ".config/quickshell/archeclipse/scripts/wallhaven.py"
+  ]
+ },
+ {
+  "repo": "Bimbok/Tide-island-extended",
+  "license": "GPL-3.0",
+  "mb": 11,
+  "tech": [
+   "c/c++",
+   "nix",
+   "quickshell"
+  ],
+  "qml": 96,
+  "distro": [
+   "arch",
+   "debian",
+   "fedora",
+   "nix",
+   "suse"
+  ],
+  "hypr": [],
+  "imgs": 31,
+  "img_mb": 6,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 1,
+  "anime_sample": [
+   "qml/lockscreen/Lockscreen.qml"
+  ]
+ },
+ {
+  "repo": "caelestia-dots/shell",
+  "license": "GPL-3.0",
+  "mb": 14,
+  "tech": [
+   "c/c++",
+   "nix",
+   "quickshell"
+  ],
+  "qml": 282,
+  "distro": [
+   "arch",
+   "nix"
+  ],
+  "hypr": [],
+  "imgs": 4,
+  "img_mb": 6,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "caioax/lyne-dots",
+  "license": "GPL-3.0",
+  "mb": 19,
+  "tech": [
+   "quickshell"
+  ],
+  "qml": 313,
+  "distro": [
+   "arch"
+  ],
+  "hypr": [
+   "lua"
+  ],
+  "imgs": 24,
+  "img_mb": 13,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 1,
+  "anime_sample": [
+   "hyprland/.config/hypr/conf/appearance.lua"
+  ]
+ },
+ {
+  "repo": "caioax/sylla",
+  "license": "GPL-3.0",
+  "mb": 1,
+  "tech": [],
+  "qml": 0,
+  "distro": [
+   "arch",
+   "debian",
+   "fedora"
+  ],
+  "hypr": [],
+  "imgs": 0,
+  "img_mb": 0,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "cykler01/cykler-caelestia",
+  "license": "GPL-3.0",
+  "mb": 20,
+  "tech": [
+   "c/c++",
+   "nix",
+   "quickshell"
+  ],
+  "qml": 610,
+  "distro": [
+   "arch",
+   "debian",
+   "fedora",
+   "nix"
+  ],
+  "hypr": [],
+  "imgs": 20,
+  "img_mb": 7,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "DeadZone-0/Yuki",
+  "license": "NONE",
+  "mb": 1,
+  "tech": [
+   "rust"
+  ],
+  "qml": 0,
+  "distro": [],
+  "hypr": [],
+  "imgs": 0,
+  "img_mb": 0,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "dhrruvsharma/shell",
+  "license": "GPL-3.0",
+  "mb": 20,
+  "tech": [
+   "go",
+   "quickshell"
+  ],
+  "qml": 555,
+  "distro": [
+   "arch"
+  ],
+  "hypr": [
+   "conf",
+   "lua"
+  ],
+  "imgs": 19,
+  "img_mb": 10,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 24,
+  "anime_sample": [
+   "quickshell/README.md",
+   "quickshell/components/CoverCard.qml",
+   "quickshell/install.sh",
+   "quickshell/modules/anime/AnimePanel.qml",
+   "quickshell/modules/anime/components/BrowseView.qml",
+   "quickshell/modules/anime/components/DetailView.qml"
+  ]
+ },
+ {
+  "repo": "diegoMalagrida/pocket-dots",
+  "license": "GPL-3.0",
+  "mb": 51,
+  "tech": [
+   "quickshell"
+  ],
+  "qml": 58,
+  "distro": [
+   "arch"
+  ],
+  "hypr": [
+   "conf",
+   "lua"
+  ],
+  "imgs": 37,
+  "img_mb": 44,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 8,
+  "anime_sample": [
+   "home/.config/hypr/hyprland.conf",
+   "home/.config/quickshell/README.md",
+   "home/.config/quickshell/WallpaperPicker.qml",
+   "home/Pictures/wallpapers/anime-6lpgqx.jpg",
+   "home/Pictures/wallpapers/anime-9o9j5x.jpg",
+   "home/Pictures/wallpapers/anime-9o9yw1.jpg"
+  ]
+ },
+ {
+  "repo": "dim-ghub/midnight-shell",
+  "license": "GPL-3.0",
+  "mb": 55,
+  "tech": [
+   "c/c++",
+   "nix",
+   "quickshell"
+  ],
+  "qml": 374,
+  "distro": [
+   "arch",
+   "nix"
+  ],
+  "hypr": [],
+  "imgs": 65,
+  "img_mb": 30,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 2,
+  "anime_sample": [
+   "modules/utilities/Content.qml",
+   "services/WallhavenSearcher.qml"
+  ]
+ },
+ {
+  "repo": "dumpsteredition/omarchy-lens",
+  "license": "MIT",
+  "mb": 1,
+  "tech": [
+   "quickshell"
+  ],
+  "qml": 2,
+  "distro": [],
+  "hypr": [],
+  "imgs": 3,
+  "img_mb": 1,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "duxlabs-dev/dux-shell",
+  "license": "MIT",
+  "mb": 42,
+  "tech": [
+   "go",
+   "nix",
+   "quickshell"
+  ],
+  "qml": 1203,
+  "distro": [
+   "arch",
+   "debian",
+   "fedora",
+   "nix",
+   "suse"
+  ],
+  "hypr": [
+   "lua"
+  ],
+  "imgs": 3,
+  "img_mb": 0,
+  "submodules": true,
+  "lfs": false,
+  "anime_files": 2,
+  "anime_sample": [
+   "quickshell/Modals/DLauncherV2/SpotlightLauncherContent.qml",
+   "quickshell/translations/poexports/fr.json"
+  ]
+ },
+ {
+  "repo": "end-4/dots-hyprland",
+  "license": "GPL-3.0",
+  "mb": 9,
+  "tech": [
+   "nix",
+   "quickshell"
+  ],
+  "qml": 586,
+  "distro": [
+   "arch",
+   "debian",
+   "fedora",
+   "nix",
+   "suse"
+  ],
+  "hypr": [
+   "lua"
+  ],
+  "imgs": 1,
+  "img_mb": 0,
+  "submodules": true,
+  "lfs": false,
+  "anime_files": 33,
+  "anime_sample": [
+   "dots/.config/quickshell/ii/defaults/ai/prompts/ii-Imouto.md",
+   "dots/.config/quickshell/ii/defaults/ai/prompts/nyarch-Acchan.md",
+   "dots/.config/quickshell/ii/modules/common/Config.qml",
+   "dots/.config/quickshell/ii/modules/common/Directories.qml",
+   "dots/.config/quickshell/ii/modules/common/Persistent.qml",
+   "dots/.config/quickshell/ii/modules/ii/background/widgets/clock/CookieClock.qml"
+  ]
+ },
+ {
+  "repo": "EnsixD/Panacea",
+  "license": "MIT",
+  "mb": 453,
+  "tech": [
+   "quickshell"
+  ],
+  "qml": 72,
+  "distro": [
+   "arch",
+   "debian",
+   "fedora",
+   "suse"
+  ],
+  "hypr": [
+   "conf",
+   "lua"
+  ],
+  "imgs": 364,
+  "img_mb": 470,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "erencanucarr/screepy",
+  "license": "MIT",
+  "mb": 5,
+  "tech": [
+   "nix",
+   "rust"
+  ],
+  "qml": 0,
+  "distro": [
+   "arch",
+   "debian",
+   "fedora",
+   "nix"
+  ],
+  "hypr": [],
+  "imgs": 10,
+  "img_mb": 4,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "fufexan/dotfiles",
+  "license": "MIT",
+  "mb": 2,
+  "tech": [
+   "nix",
+   "quickshell"
+  ],
+  "qml": 41,
+  "distro": [
+   "nix"
+  ],
+  "hypr": [
+   "lua"
+  ],
+  "imgs": 0,
+  "img_mb": 0,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "futurekismo-oss/tapes",
+  "license": "GPL-3.0",
+  "mb": 8,
+  "tech": [
+   "nix",
+   "rust"
+  ],
+  "qml": 0,
+  "distro": [
+   "debian",
+   "nix"
+  ],
+  "hypr": [],
+  "imgs": 2,
+  "img_mb": 8,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "GGcoder11mf/maximal-shell",
+  "license": "NONE",
+  "mb": 6,
+  "tech": [
+   "quickshell"
+  ],
+  "qml": 80,
+  "distro": [],
+  "hypr": [],
+  "imgs": 23,
+  "img_mb": 5,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "hmayer/ancient-shell",
+  "license": "MIT",
+  "mb": 5,
+  "tech": [
+   "hyprpanel",
+   "quickshell"
+  ],
+  "qml": 78,
+  "distro": [
+   "arch"
+  ],
+  "hypr": [],
+  "imgs": 2,
+  "img_mb": 2,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "HyDE-Project/HyDE",
+  "license": "GPL-3.0",
+  "mb": 89,
+  "tech": [
+   "ags/astal",
+   "nix",
+   "waybar"
+  ],
+  "qml": 0,
+  "distro": [
+   "arch",
+   "debian",
+   "fedora",
+   "nix",
+   "suse"
+  ],
+  "hypr": [
+   "conf",
+   "lua"
+  ],
+  "imgs": 91,
+  "img_mb": 38,
+  "submodules": true,
+  "lfs": false,
+  "anime_files": 1,
+  "anime_sample": [
+   "Configs/.local/share/hypr/schema/hyprland-lua.json"
+  ]
+ },
+ {
+  "repo": "hyprland-community/awesome-hyprland",
+  "license": "CC-BY",
+  "mb": 1,
+  "tech": [],
+  "qml": 0,
+  "distro": [],
+  "hypr": [],
+  "imgs": 0,
+  "img_mb": 0,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "jacquesh82/hyprdesk",
+  "license": "GPL-3.0",
+  "mb": 77,
+  "tech": [
+   "ags/astal",
+   "hyprpanel",
+   "rust"
+  ],
+  "qml": 0,
+  "distro": [
+   "arch",
+   "debian",
+   "fedora",
+   "suse"
+  ],
+  "hypr": [],
+  "imgs": 59,
+  "img_mb": 50,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 8,
+  "anime_sample": [
+   "assets/screenshots/Turquoise Anime Girl at Sunset Overlook.png",
+   "src/fx.rs",
+   "src/hyprset.rs",
+   "src/portal_impression_carte.rs",
+   "src/ui/chat/appearance.rs",
+   "src/ui/filechooser.rs"
+  ]
+ },
+ {
+  "repo": "Jerzy805/CaelestiaColours",
+  "license": "GPL-3.0",
+  "mb": 2,
+  "tech": [
+   "c/c++"
+  ],
+  "qml": 0,
+  "distro": [
+   "arch"
+  ],
+  "hypr": [],
+  "imgs": 4,
+  "img_mb": 2,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "LierB/dotfiles",
+  "license": "NONE",
+  "mb": 79,
+  "tech": [],
+  "qml": 0,
+  "distro": [
+   "arch"
+  ],
+  "hypr": [
+   "conf"
+  ],
+  "imgs": 51,
+  "img_mb": 81,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 2,
+  "anime_sample": [
+   ".config/fastfetch-theme-selector/FastCat/Large-Themes/start.sh",
+   ".config/fastfetch-theme-selector/FastCat/PREVIEW-THEMES.md"
+  ]
+ },
+ {
+  "repo": "LilaccFlowerr/tapes-deck",
+  "license": "GPL-3.0",
+  "mb": 2,
+  "tech": [
+   "nix",
+   "rust"
+  ],
+  "qml": 0,
+  "distro": [
+   "arch",
+   "debian",
+   "nix"
+  ],
+  "hypr": [],
+  "imgs": 2,
+  "img_mb": 1,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "LinuxBeginnings/Fedora-Hyprland",
+  "license": "GPL-3.0",
+  "mb": 3,
+  "tech": [
+   "ags/astal"
+  ],
+  "qml": 0,
+  "distro": [
+   "fedora"
+  ],
+  "hypr": [],
+  "imgs": 3,
+  "img_mb": 2,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "LinuxBeginnings/Hyprland-Dots",
+  "license": "GPL-3.0",
+  "mb": 130,
+  "tech": [
+   "ags/astal",
+   "quickshell"
+  ],
+  "qml": 55,
+  "distro": [
+   "arch",
+   "debian",
+   "fedora",
+   "suse"
+  ],
+  "hypr": [
+   "lua"
+  ],
+  "imgs": 195,
+  "img_mb": 98,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 2,
+  "anime_sample": [
+   "config/ags/modules/.configuration/user_options.js",
+   "wallpapers/Lofi - Anime Girl2.png"
+  ]
+ },
+ {
+  "repo": "linuxmobile/hyprland-dots",
+  "license": "NONE",
+  "mb": 89,
+  "tech": [
+   "waybar"
+  ],
+  "qml": 0,
+  "distro": [
+   "arch"
+  ],
+  "hypr": [
+   "conf"
+  ],
+  "imgs": 126,
+  "img_mb": 27,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 5,
+  "anime_sample": [
+   ".config/neofetch/config.conf",
+   ".config/spicetify/Extracted/Raw/login/i18n/et.json",
+   ".config/spicetify/Extracted/Raw/xpui/i18n/et.json",
+   ".config/spicetify/Extracted/Themed/login/i18n/et.json",
+   ".config/spicetify/Extracted/Themed/xpui/i18n/et.json"
+  ]
+ },
+ {
+  "repo": "localsend/localsend",
+  "license": "Apache-2.0",
+  "mb": 20,
+  "tech": [
+   "c/c++",
+   "flutter",
+   "rust"
+  ],
+  "qml": 0,
+  "distro": [
+   "debian",
+   "fedora"
+  ],
+  "hypr": [],
+  "imgs": 76,
+  "img_mb": 5,
+  "submodules": true,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "lukpednoi/Anserin",
+  "license": "AGPL-3.0",
+  "mb": 211,
+  "tech": [
+   "c/c++",
+   "quickshell"
+  ],
+  "qml": 606,
+  "distro": [
+   "arch"
+  ],
+  "hypr": [],
+  "imgs": 98,
+  "img_mb": 27,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "Matt-FTW/dotfiles",
+  "license": "GPL-3.0",
+  "mb": 171,
+  "tech": [
+   "waybar"
+  ],
+  "qml": 0,
+  "distro": [
+   "arch"
+  ],
+  "hypr": [
+   "lua"
+  ],
+  "imgs": 265,
+  "img_mb": 158,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 7,
+  "anime_sample": [
+   ".config/browser/extensions/libredirect.json",
+   ".config/browser/extensions/sidebery.json",
+   ".config/browser/extensions/surfingkeys.js",
+   ".config/gallery-dl/config.json",
+   ".config/hypr/theme/walls/.github/README.md",
+   ".config/hypr/theme/walls/anime-skull.png"
+  ]
+ },
+ {
+  "repo": "maxxxbond/pentad",
+  "license": "GPL-3.0",
+  "mb": 24,
+  "tech": [
+   "ags/astal",
+   "c/c++",
+   "quickshell",
+   "rust"
+  ],
+  "qml": 485,
+  "distro": [
+   "arch"
+  ],
+  "hypr": [],
+  "imgs": 18,
+  "img_mb": 6,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "mylinuxforwork/dotfiles",
+  "license": "GPL-3.0",
+  "mb": 93,
+  "tech": [
+   "quickshell"
+  ],
+  "qml": 30,
+  "distro": [
+   "arch",
+   "debian",
+   "fedora",
+   "suse"
+  ],
+  "hypr": [
+   "lua"
+  ],
+  "imgs": 27,
+  "img_mb": 35,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "Necta14/Project-InfinityX-Desktop",
+  "license": "GPL-3.0",
+  "mb": 14,
+  "tech": [
+   "hyprpanel",
+   "quickshell"
+  ],
+  "qml": 772,
+  "distro": [
+   "arch",
+   "suse"
+  ],
+  "hypr": [
+   "lua"
+  ],
+  "imgs": 29,
+  "img_mb": 3,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 41,
+  "anime_sample": [
+   "shell/defaults/ai/prompts/ii-Imouto.md",
+   "shell/defaults/ai/prompts/nyarch-Acchan.md",
+   "shell/docs/configuration.md",
+   "shell/docs/settings/infinity-suite.md",
+   "shell/docs/settings/wallpaper-and-style.md",
+   "shell/docs/tour.md"
+  ]
+ },
+ {
+  "repo": "noctalia-dev/luciole",
+  "license": "MIT",
+  "mb": 20,
+  "tech": [
+   "c/c++",
+   "nix"
+  ],
+  "qml": 0,
+  "distro": [
+   "arch",
+   "debian",
+   "fedora",
+   "nix",
+   "suse"
+  ],
+  "hypr": [],
+  "imgs": 21,
+  "img_mb": 4,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "noctalia-dev/noctalia",
+  "license": "MIT",
+  "mb": 52,
+  "tech": [
+   "c/c++",
+   "nix"
+  ],
+  "qml": 0,
+  "distro": [
+   "arch",
+   "debian",
+   "fedora",
+   "nix",
+   "suse"
+  ],
+  "hypr": [
+   "conf",
+   "lua"
+  ],
+  "imgs": 7,
+  "img_mb": 17,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 3,
+  "anime_sample": [
+   "assets/translations/nl.json",
+   "assets/translations/nn.json",
+   "assets/translations/sv.json"
+  ]
+ },
+ {
+  "repo": "noctalia-dev/noctalia-greeter",
+  "license": "MIT",
+  "mb": 9,
+  "tech": [
+   "c/c++",
+   "nix"
+  ],
+  "qml": 0,
+  "distro": [
+   "arch",
+   "debian",
+   "fedora",
+   "nix",
+   "suse"
+  ],
+  "hypr": [],
+  "imgs": 0,
+  "img_mb": 0,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "noctalia-dev/noctalia-plugins",
+  "license": "NONE",
+  "mb": 132,
+  "tech": [
+   "quickshell"
+  ],
+  "qml": 632,
+  "distro": [
+   "arch",
+   "debian",
+   "fedora",
+   "nix"
+  ],
+  "hypr": [],
+  "imgs": 169,
+  "img_mb": 110,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 3,
+  "anime_sample": [
+   "Bin/i18n-context.txt",
+   "wallcards/i18n/fr.json",
+   "wallcards/i18n/nl.json"
+  ]
+ },
+ {
+  "repo": "noctalia-dev/umbriel",
+  "license": "MIT",
+  "mb": 17,
+  "tech": [
+   "c/c++",
+   "nix"
+  ],
+  "qml": 0,
+  "distro": [
+   "arch",
+   "debian",
+   "fedora",
+   "nix",
+   "suse"
+  ],
+  "hypr": [],
+  "imgs": 16,
+  "img_mb": 2,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "omacom/omarchy",
+  "license": "MIT",
+  "mb": 77,
+  "tech": [
+   "quickshell"
+  ],
+  "qml": 199,
+  "distro": [
+   "arch",
+   "debian"
+  ],
+  "hypr": [
+   "lua"
+  ],
+  "imgs": 154,
+  "img_mb": 14,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 25,
+  "anime_sample": [
+   "default/agents/skills/omarchy-make-theme/SKILL.md",
+   "default/i18n/et/cli.json",
+   "default/i18n/et/shell.json",
+   "default/i18n/sv/cli.json",
+   "manual/da/14-screenshots-recording.md",
+   "manual/da/40-backgrounds.md"
+  ]
+ },
+ {
+  "repo": "omarchy-QOL/syncshell",
+  "license": "MIT",
+  "mb": 68,
+  "tech": [
+   "c/c++",
+   "go",
+   "quickshell",
+   "waybar"
+  ],
+  "qml": 224,
+  "distro": [
+   "arch",
+   "debian",
+   "nix"
+  ],
+  "hypr": [],
+  "imgs": 17,
+  "img_mb": 42,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "pctrade/end4-pC",
+  "license": "GPL-3.0",
+  "mb": 36,
+  "tech": [
+   "quickshell"
+  ],
+  "qml": 647,
+  "distro": [
+   "arch",
+   "debian",
+   "fedora",
+   "suse"
+  ],
+  "hypr": [],
+  "imgs": 7,
+  "img_mb": 8,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 40,
+  "anime_sample": [
+   "defaults/ai/prompts/ii-Imouto.md",
+   "defaults/ai/prompts/nyarch-Acchan.md",
+   "modules/common/Config.qml",
+   "modules/common/Directories.qml",
+   "modules/common/Persistent.qml",
+   "modules/common/widgets/StyledListView.qml"
+  ]
+ },
+ {
+  "repo": "R7rainz/dotfiles",
+  "license": "MIT",
+  "mb": 24,
+  "tech": [
+   "quickshell",
+   "waybar"
+  ],
+  "qml": 14,
+  "distro": [
+   "arch"
+  ],
+  "hypr": [
+   "conf"
+  ],
+  "imgs": 30,
+  "img_mb": 24,
+  "submodules": true,
+  "lfs": false,
+  "anime_files": 1,
+  "anime_sample": [
+   ".config/kotofetch/config.toml"
+  ]
+ },
+ {
+  "repo": "retrozinndev/colorshell",
+  "license": "BSD",
+  "mb": 26,
+  "tech": [
+   "ags/astal",
+   "nix"
+  ],
+  "qml": 0,
+  "distro": [
+   "arch",
+   "nix"
+  ],
+  "hypr": [],
+  "imgs": 11,
+  "img_mb": 25,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "ryoku-dev/ryoku",
+  "license": "GPL-3.0",
+  "mb": 488,
+  "tech": [
+   "c/c++",
+   "go",
+   "nix",
+   "quickshell"
+  ],
+  "qml": 2967,
+  "distro": [
+   "arch",
+   "debian",
+   "fedora",
+   "nix"
+  ],
+  "hypr": [
+   "lua"
+  ],
+  "imgs": 395,
+  "img_mb": 278,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 61,
+  "anime_sample": [
+   "docs/preinstalled.md",
+   "fedora/packages/rpm/fetch/waifu2x-ncnn-vulkan.sh",
+   "nix/packages/default.nix",
+   "nix/packages/ryoku-ryogami.nix",
+   "nix/packages/waifu2x-ncnn-vulkan.nix",
+   "release/CHANGELOG.md"
+  ]
+ },
+ {
+  "repo": "semi710/gdots",
+  "license": "NONE",
+  "mb": 4,
+  "tech": [
+   "waybar"
+  ],
+  "qml": 0,
+  "distro": [
+   "arch"
+  ],
+  "hypr": [
+   "conf"
+  ],
+  "imgs": 15,
+  "img_mb": 1,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "shadowww-dev/DarkShadowShell",
+  "license": "MIT",
+  "mb": 29,
+  "tech": [
+   "nix",
+   "quickshell",
+   "waybar"
+  ],
+  "qml": 298,
+  "distro": [
+   "arch",
+   "debian",
+   "fedora",
+   "nix",
+   "suse"
+  ],
+  "hypr": [
+   "lua"
+  ],
+  "imgs": 66,
+  "img_mb": 17,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 2,
+  "anime_sample": [
+   "config/hypr/hyprland.lua",
+   "quickshell/rice-settings/I18nData.qml"
+  ]
+ },
+ {
+  "repo": "shinkuan/x-shell",
+  "license": "MIT",
+  "mb": 2,
+  "tech": [
+   "quickshell"
+  ],
+  "qml": 123,
+  "distro": [],
+  "hypr": [],
+  "imgs": 0,
+  "img_mb": 0,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "soyeb-jim285/hyprfm",
+  "license": "MIT",
+  "mb": 34,
+  "tech": [
+   "c/c++",
+   "nix"
+  ],
+  "qml": 32,
+  "distro": [
+   "arch",
+   "debian",
+   "fedora",
+   "nix",
+   "suse"
+  ],
+  "hypr": [],
+  "imgs": 38,
+  "img_mb": 32,
+  "submodules": true,
+  "lfs": false,
+  "anime_files": 13,
+  "anime_sample": [
+   "src/qml/Main.qml",
+   "src/qml/components/BulkRenameDialog.qml",
+   "src/qml/components/ContextMenu.qml",
+   "src/qml/components/OperationsBar.qml",
+   "src/qml/components/QuickPreview.qml",
+   "src/qml/components/RemoteConnectDialog.qml"
+  ]
+ },
+ {
+  "repo": "victorsosaMx/HyprlandLUA",
+  "license": "NONE",
+  "mb": 1,
+  "tech": [],
+  "qml": 0,
+  "distro": [
+   "arch"
+  ],
+  "hypr": [
+   "lua"
+  ],
+  "imgs": 0,
+  "img_mb": 0,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ },
+ {
+  "repo": "YaLTeR/niri",
+  "license": "GPL-3.0",
+  "mb": 29,
+  "tech": [
+   "nix",
+   "rust"
+  ],
+  "qml": 0,
+  "distro": [
+   "arch",
+   "debian",
+   "fedora",
+   "nix"
+  ],
+  "hypr": [],
+  "imgs": 27,
+  "img_mb": 3,
+  "submodules": false,
+  "lfs": false,
+  "anime_files": 0,
+  "anime_sample": []
+ }
+]

@@ -1,0 +1,30 @@
+diff --git a/src/caelestia/subcommands/install.py b/src/caelestia/subcommands/install.py
+index 4ca5a1e..f5f3828 100644
+--- a/src/caelestia/subcommands/install.py
++++ b/src/caelestia/subcommands/install.py
+@@ -100,6 +100,10 @@ class Command:
+         self.args = args
+ 
+     def run(self) -> None:
++        # shell-hub: the midnight-shell profile is staged by shell-hub; installing or updating
++        # the dotfiles here would overwrite it (and install packages with an AUR helper).
++        print("Updates come through shell-hub: shell-hub stage midnight-shell")
++        return
+         if self.args.noconfirm:
+             disable_input()
+ 
+diff --git a/src/caelestia/subcommands/update.py b/src/caelestia/subcommands/update.py
+index b99cd82..c4bd4b1 100644
+--- a/src/caelestia/subcommands/update.py
++++ b/src/caelestia/subcommands/update.py
+@@ -23,6 +23,10 @@ class Command:
+         self.args = args
+ 
+     def run(self) -> None:
++        # shell-hub: the midnight-shell profile is staged by shell-hub; installing or updating
++        # the dotfiles here would overwrite it (and install packages with an AUR helper).
++        print("Updates come through shell-hub: shell-hub stage midnight-shell")
++        return
+         if self.args.noconfirm:
+             disable_input()
+ 

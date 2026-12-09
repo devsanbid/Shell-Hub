@@ -1,0 +1,18 @@
+--- a/.config/noctalia/settings.json	2026-12-08 14:27:01.167310076 -0800
++++ b/.config/noctalia/settings.json	2026-12-08 14:27:06.353936278 -0800
+@@ -118,13 +118,13 @@
+                     "emptyColor": "secondary",
+                     "enableScrollWheel": true,
+                     "focusedColor": "error",
+-                    "followFocusedScreen": true,
++                    "followFocusedScreen": false,
+                     "fontWeight": "medium",
+                     "groupedBorderOpacity": 1,
+                     "hideUnoccupied": true,
+                     "iconScale": 0.8,
+                     "id": "Workspace",
+-                    "labelMode": "index",
++                    "labelMode": "name",
+                     "occupiedColor": "secondary",
+                     "pillSize": 0.5800000000000001,
+                     "showApplications": false,

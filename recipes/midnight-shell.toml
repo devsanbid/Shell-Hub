@@ -1,0 +1,201 @@
+# MiDnight: unmaintained Caelestia fork (QuickShare, Wallhaven, video wallpapers, AI sidebar).
+# Installs over the caelestia config id: `qs -c caelestia` is what the `caelestia` CLI runs.
+id = "midnight-shell"
+name = "MiDnight"
+group = "shell"
+parent = "caelestia"
+upstream = "dim-ghub/midnight-shell"
+commit = "f4ade958c169a3d41e25415371fb208710ead5e2"
+license = "GPL-3.0"
+toolkit = "Quickshell (Qt6/QML) + C++ QML plugin (Caelestia.*, adds protobuf + OpenSSL for QuickShare) + M3Shapes; caelestia fork (UNMAINTAINED by author)"
+description = "Caelestia fork (unmaintained), Wallhaven restricted to general SFW wallpapers"
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Caelestia fork with QuickShare"
+# The fork's "MiDnight is unmaintained" notice covers every screen at each
+# start until it's agreed to; shell-hub already says so in this recipe.
+# per-monitor-workspaces.patch: bar lists this monitor's workspaces by id (the fork ignores showUnoccupied), wheel m+-1, window info by name, workspace drawer lists this monitor's workspaces (shell-hub's per-monitor workspace numbering)
+patches = ["midnight-shell/no-unmaintained-notice.patch", "midnight-shell/per-monitor-workspaces.patch"]
+notes = """
+Owns quickshell/caelestia (QML tree only: shell.qml assets components daemons
+modules services utils). While active it replaces the system caelestia-shell copy.
+NEEDS A USER-PREFIX BUILD of the fork's C++ plugin (Caelestia.* QML module, adds protobuf + OpenSSL) because
+the COPR's module lacks the fork's types. Built 2026-12-07 from a copy of the clone's plugin/extras
+in ~/.local/src/midnight-shell (libcava headers from tools/libcava-devel-local.sh) into its OWN
+prefix ~/.local/lib/midnight-shell (cykler-caelestia installs a module also named Caelestia):
+PKG_CONFIG_PATH=$HOME/.local/lib64/pkgconfig cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+-DVERSION=1.0.0 -DGIT_REVISION=<commit> -DENABLE_MODULES="extras;plugin" -DCMAKE_CXX_FLAGS=-I$HOME/.local/include
+-DCMAKE_INSTALL_PREFIX=$HOME/.local/lib/midnight-shell -DINSTALL_QMLDIR=$HOME/.local/lib/midnight-shell/qt6/qml
+-DINSTALL_LIBDIR=$HOME/.local/lib/midnight-shell/caelestia (then cmake --install build).
+VERSION and GIT_REVISION must be passed: otherwise CMake asks GitHub (git ls-remote).
+The build copy drops the Bad Apple shader and the `badapple` default quick toggle from the plugin
+(diff kept in ~/.local/src/midnight-shell/shell-hub-plugin-no-bad-apple.diff).
+run.start sets QML2_IMPORT_PATH/CAELESTIA_LIB_DIR for that. M3Shapes comes from the system caelestia-shell RPM.
+Upstream pairs it with dim-ghub's midnight-cli for the `caelestia` command. The celestelove caelestia-cli
+covers `shell`, `scheme`, `record` and `wallpaper -f/-r/-p`, but NOT two calls the fork's QML makes:
+`caelestia screenshot [--copy] --file <png>` (area picker save) and `caelestia wallpaper --extract-thumbs`
+(video wallpaper thumbnails). Those need midnight-cli (not installed).\nAuthor no longer maintains it.\nAnime removal: the only anime-ish feature is the Wallhaven wallpaper search (categories 111 = general+anime+people, optional sketchy/NSFW purity). Patch no-wallhaven-anime.patch pins categories to general (100) and purity to SFW (100) for every request. There are no booru sites or anime AI personas in this fork (grepped).
+Same missing pieces as caelestia (dots' window rules, wallpaper scripts). Shell options
+share ~/.config/caelestia/shell.json with caelestia.
+"""
+
+[[files]]
+from = "shell.qml"
+to = "quickshell/caelestia/shell.qml"
+
+[[files]]
+from = "assets"
+to = "quickshell/caelestia/assets"
+
+[[files]]
+from = "components"
+to = "quickshell/caelestia/components"
+
+[[files]]
+from = "daemons"
+to = "quickshell/caelestia/daemons"
+
+[[files]]
+from = "modules"
+to = "quickshell/caelestia/modules"
+
+[[files]]
+from = "services"
+to = "quickshell/caelestia/services"
+
+[[files]]
+from = "utils"
+to = "quickshell/caelestia/utils"
+
+[anime]
+delete = ["modules/background/BadApple*.qml"]
+patches = ["midnight-shell/no-wallhaven-anime.patch", "midnight-shell/no-bad-apple.patch"]
+note = "Wallhaven search limited to the general category, safe-for-work purity; the Bad Apple!! (Touhou shadow-art PV) desktop overlay: its four QML files, the shell.qml overlay, the quick-toggle tile and its Utilities settings row (the video itself was already missing from the clone). The fork's C++ plugin source (built from the clone, not staged) still lists a badapple quick toggle and shader; the QML drops that toggle id."
+
+[hypr]
+base = "generic"
+common = true
+lua = """
+-- Caelestia draws its own panels; keep Hyprland from animating them twice.
+hl.layer_rule({
+  name = "caelestia-no-anim",
+  match = { namespace = "^caelestia-.*$" },
+  no_anim = true,
+})
+"""
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "D"
+cmd = "caelestia shell drawers toggle launcher"
+desc = "Launcher"
+
+[[hypr.binds]]
+mods = "SUPER SHIFT"
+key = "C"
+cmd = "caelestia shell drawers toggle dashboard"
+desc = "Dashboard"
+
+[[hypr.binds]]
+mods = "SUPER SHIFT"
+key = "D"
+cmd = "caelestia shell drawers toggle sidebar"
+desc = "Sidebar (notifications)"
+
+[[hypr.binds]]
+mods = "SUPER SHIFT"
+key = "U"
+cmd = "caelestia shell drawers toggle utilities"
+desc = "Utilities"
+
+[[hypr.binds]]
+mods = "CTRL ALT"
+key = "P"
+cmd = "caelestia shell drawers toggle session"
+desc = "Session menu"
+
+[[hypr.binds]]
+mods = "CTRL ALT"
+key = "L"
+cmd = "caelestia shell lock lock"
+desc = "Lock screen"
+
+[[hypr.binds]]
+mods = "CTRL ALT"
+key = "S"
+cmd = "caelestia shell nexus open"
+desc = "Settings (Nexus)"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "N"
+cmd = "caelestia shell notifs toggleDnd"
+desc = "Do not disturb"
+
+[[hypr.binds]]
+mods = "SUPER SHIFT"
+key = "W"
+cmd = "caelestia wallpaper -r"
+desc = "Random wallpaper"
+
+[[hypr.binds]]
+mods = ""
+key = "Print"
+cmd = "caelestia shell picker open"
+desc = "Screenshot (select area)"
+
+[[hypr.binds]]
+mods = "CTRL"
+key = "Print"
+cmd = "caelestia shell picker openFreeze"
+desc = "Screenshot (freeze screen)"
+
+[[hypr.binds]]
+mods = "ALT"
+key = "Print"
+cmd = "caelestia shell picker openClip"
+desc = "Screenshot to clipboard"
+
+[run]
+# The fork's plugin lives in its own prefix, not the shared ~/.local/lib/qt6/qml:
+# cykler-caelestia's plugin is also a QML module named Caelestia and would overwrite it.
+# midnight-cli (the fork's own `caelestia` CLI) runs from its venv and comes first on PATH for the
+# shell: its QML calls `caelestia screenshot --file` and `caelestia wallpaper --extract-thumbs`,
+# which the system caelestia-cli lacks. /usr/bin/caelestia stays as it is for the other profiles.
+start = ["env PATH=$HOME/.local/share/shell-hub/venvs/midnight-cli/bin:$PATH QML2_IMPORT_PATH=$HOME/.local/lib/midnight-shell/qt6/qml CAELESTIA_LIB_DIR=$HOME/.local/lib/midnight-shell/caelestia $HOME/.local/share/shell-hub/venvs/midnight-cli/bin/caelestia shell -d"]
+stop = ["qs -c caelestia", "quickshell .*-c caelestia"]
+# the caelestia CLI launches the shell daemonized and exits
+[run.spawns]
+"env PATH=$HOME/.local/share/shell-hub/venvs/midnight-cli/bin:$PATH QML2_IMPORT_PATH=$HOME/.local/lib/midnight-shell/qt6/qml CAELESTIA_LIB_DIR=$HOME/.local/lib/midnight-shell/caelestia $HOME/.local/share/shell-hub/venvs/midnight-cli/bin/caelestia shell -d" = "qs -c caelestia -n -d"
+
+[daemons]
+notifications = true
+polkit = true         # built-in Quickshell PolkitAgent
+idle = true
+wallpaper = true
+clipboard = false     # UI only; the cliphist writer is the fallback
+osd = true
+lock = true
+bar = true
+
+[[settings]]
+adapter = "lua_table"
+file = "~/.config/shell-hub/common/common_options.lua"
+repo = "common"
+sections = { enabled = "Monitors & input", start_fallback_daemons = "Daemons", shell_hub = "Other" }
+
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/caelestia/shell.json"
+defaults = "recipes/data/caelestia-shell.defaults.json"
+sections = { bar = "Bar", launcher = "Launcher", lock = "Lock & idle", notifs = "Notifications", osd = "Notifications", background = "Wallpapers", appearance = "Appearance", dashboard = "Other", sidebar = "Other", session = "Other", general = "Other", services = "Media", border = "Appearance", nexus = "Other", utilities = "Other", paths = "Other" }
+
+[deps]
+dnf = ["aubio", "ffmpeg", "fish", "google-rubik-fonts", "material-symbols-fonts", "mpvpaper", "protobuf", "quickshell-git", "NetworkManager", "avahi", "bash", "brightnessctl", "cliphist", "ddcutil", "fuzzel", "glib2", "grim", "hyprsunset", "libnotify", "libqalculate", "libsecret", "libxml2", "lm_sensors", "openssl", "pipewire", "qt6-qtbase", "qt6-qtdeclarative", "qt6-qtimageformats", "qt6-qtmultimedia", "qt6-qtsvg", "slurp", "swappy", "tuned-ppd", "unzip", "wl-clipboard", "xkeyboard-config", "yt-dlp"]
+copr = [{ repo = "celestelove/caelestia", packages = ["caelestia-shell", "caelestia-cli", "python3-materialyoucolor", "dart-sass", "cascadia-code-nerd-fonts"] }, { repo = "celestelove/libcava", packages = ["libcava", "libcava-devel"] }, { repo = "celestelove/app2unit", packages = ["app2unit"] }, { repo = "brycensranch/gpu-screen-recorder-git", packages = ["gpu-screen-recorder"] }, { repo = "errornointernet/quickshell", packages = ["quickshell-git"] }]
+local = [
+  { name = "M3Shapes QML module (only for source builds; the COPR RPM bundles it)", method = "cmake --install-prefix ~/.local (or -DINSTALL_QMLDIR=~/.local/lib/qt6/qml); add QML2_IMPORT_PATH/QML_IMPORT_PATH", url = "https://github.com/soramanew/m3shapes", notes = "Pinned commit 32ad9ce328bb77ed349b40a3be10ee9ea610b8ab in caelestia flake.lock. desertedman/m3shapes COPR exists but only fedora-44." },
+  { name = "midnight-cli (provides `caelestia` command for this fork; conflicts with caelestia-cli)", method = "git clone to ~/.local/src/midnight-cli (e6b4900), apply recipes/patches/midnight-shell/midnight-cli-no-update.patch (git apply; `update`/`install` would overwrite the staged profile), python3 -m venv --system-site-packages ~/.local/share/shell-hub/venvs/midnight-cli, then its pip install --no-deps ~/.local/src/midnight-cli (pillow and materialyoucolor come from Fedora). Its own venv, so /usr/bin/caelestia (caelestia-cli) is untouched; run.start puts it first on PATH (done 2026-12-07)", url = "https://github.com/dim-ghub/midnight-cli", notes = "Same deps as caelestia-cli (pillow, materialyoucolor; libnotify swappy grim dart-sass wl-clipboard slurp gpu-screen-recorder glib2 cliphist fuzzel ffmpeg). Not in any COPR; celestelove caelestia-cli is the upstream one and would shadow/conflict." },
+  { name = "midnight-shell", method = "cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/ (for shell-hub: extras;plugin only, into the per-fork prefix in notes, ~/.local/lib/midnight-shell)", url = "https://github.com/dim-ghub/midnight-shell", notes = "Needs Protobuf + OpenSSL dev packages. patch.diff in repo adds QuickShare removeHistoryEntry. Packaged on Arch via pkgit/AUR only." }
+]
+missing = ["asdbctl (Apple Studio Display brightness)"]

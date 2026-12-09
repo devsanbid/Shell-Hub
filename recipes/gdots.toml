@@ -1,0 +1,94 @@
+id = "gdots"
+name = "gdots"
+group = "rice"
+parent = ""
+upstream = "semi710/gdots"
+commit = "cf65b513045aff7ddf32a2cf488202cedcff5c06"
+license = "NONE"
+toolkit = "Waybar + rofi + swaync (or mako) + hyprlock/hypridle, all colored by pywal16 templates"
+description = "waybar + rofi + swaync rice colored by pywal16 (no license: local use only)"
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Classic Waybar and rofi in pywal colors"
+notes = """No license upstream, so local use only. Takes hypr (hyprland.conf + conf.d/ + bin/, converted to Lua by conf2lua), waybar, rofi, swaync, wal (pywal templates) and bin/ (owned as ~/.local/share/gdots/bin instead of ~/.local/bin). Not taken: btop, fontconfig, foot, Mailspring, mako, qt5ct/qt6ct, vimiv, udiskie, zathura configs (user keeps theirs). awww-paths-autostart.patch: swww -> awww, PATH env and bar.sh references -> ~/.local/share/gdots/bin, lxpolkit -> hyprpolkitagent, and the author's personal autostart commented out (rclone gdrive mounts, aa-notify, opentabletdriver, kdeconnect, tmux, firefox/materialgram/vesktop launches, libinput-gestures, hyprpm reload, waydroid desktop-file truncate). The colors come from pywal16 (`wal`, pip install --user pywal16; not in Fedora): hypr sources ~/.cache/wal/pywal-hypr.conf, which does not exist until `walset <image>` has run once; conf2lua reads it at runtime. monitor.conf pins eDP-1 + DP-1 and puts workspaces 1-7 on DP-1: harmless where those do not exist. bar.sh writes ~/.config/waybar/config.jsonc at startup (into the staged copy via the symlink). Wallpaper images are not in the clone; run walset with your own. conf2lua left 2 binds out (SUPER+CTRL+SHIFT+F `workspaceopt`, a keyless pass bind). Anime: no-kaomoji.patch removes the kaomoji picker bind (Alt+Space then period); SUPER+period (rofimoji emoji picker) stays. Live-tested 2026-12-07 (switch, draw, switch back)."""
+
+# per-monitor-workspaces.patch: waybar all-outputs false: the bar lists its own output's workspaces; icons for U+FEFF-marked names too (shell-hub's per-monitor workspace numbering)
+# system-browser.patch: drops `env = BROWSER,firefox`, so links follow the system default browser (xdg-settings / mimeapps.list); Hyprland can't unset hl.env values, so it would stay in every later profile until logout
+patches = ["gdots/awww-paths-autostart.patch", "gdots/per-monitor-workspaces.patch", "gdots/system-browser.patch"]
+
+[[files]]
+from = ".config/waybar"
+to = "waybar"
+
+[[files]]
+from = ".config/rofi"
+to = "rofi"
+
+[[files]]
+from = ".config/swaync"
+to = "swaync"
+
+[[files]]
+from = ".config/wal"
+to = "wal"
+
+[[files]]
+from = "bin"
+to = "~/.local/share/gdots/bin"
+
+[hypr]
+format = "conf"
+from = ".config/hypr"
+entry = "hyprland.conf"
+common = true
+
+[run]
+# The colors come from pywal16 (pipx venv in ~/.local, `wal`). Until a wallpaper has been
+# picked nothing exists in ~/.cache/wal and the CSS imports fail (the bar didn't start;
+# pywal-hypr.conf is the border colors: Hyprland reloads once made in the
+# live test of 2026-12-07), so the first start makes a scheme: the last one (`wal -R`) or
+# the built-in base16-nord theme. Picking a wallpaper replaces it.
+# hypridle: its exec.conf runs `killall hypridle; hypridle` on every load and reload
+start = [
+  "sh -c 'c=\"$HOME/.cache/wal\"; w=\"$HOME/.local/bin/wal\"; if [ ! -f \"$c/pywal-hypr.conf\" ] && [ -x \"$w\" ]; then if [ -f \"$c/colors.json\" ]; then \"$w\" -R -n -s -t -e -q; else \"$w\" --theme base16-nord -n -s -t -e -q; fi; hyprctl reload >/dev/null; fi; [ -f \"$HOME/.config/waybar/colors.css\" ] || cp \"$c/colors-waybar.css\" \"$HOME/.config/waybar/colors.css\"; exec \"$HOME/.local/share/gdots/bin/bar.sh\"'",
+  "swaync",
+  "awww-daemon",
+  "wl-paste --type text --watch cliphist store",
+  "wl-paste --type image --watch cliphist store",
+  "udiskie",
+]
+stop = ["^waybar", "^swaync", "^awww-daemon", "^hypridle", "^wl-paste --type (text|image) --watch cliphist store", "^udiskie"]
+# bar.sh writes the waybar config and starts waybar with setsid, then exits.
+# Polkit: the switcher's hyprpolkitagent fallback (the session may run it as a
+# systemd unit already).
+oneshot = ["sh -c 'c=\"$HOME/.cache/wal\"; w=\"$HOME/.local/bin/wal\"; if [ ! -f \"$c/pywal-hypr.conf\" ] && [ -x \"$w\" ]; then if [ -f \"$c/colors.json\" ]; then \"$w\" -R -n -s -t -e -q; else \"$w\" --theme base16-nord -n -s -t -e -q; fi; hyprctl reload >/dev/null; fi; [ -f \"$HOME/.config/waybar/colors.css\" ] || cp \"$c/colors-waybar.css\" \"$HOME/.config/waybar/colors.css\"; exec \"$HOME/.local/share/gdots/bin/bar.sh\"'"]
+
+[daemons]
+notifications = true   # swaync
+polkit = false         # hyprpolkitagent (systemd user unit / fallback); the shell has no agent
+idle = true            # hypridle
+wallpaper = true       # awww-daemon
+clipboard = true       # wl-paste | cliphist store
+osd = false
+lock = false
+bar = true             # waybar via bar.sh
+
+[anime]
+delete = []
+patches = ["gdots/no-kaomoji.patch"]
+note = "kaomoji picker bind (HLeader submap: period -> rofimoji -f kaomoji); SUPER+period stays a plain emoji picker. .config/rofimoji.rc (lists kaomoji) is not taken."
+
+[deps]
+dnf = ["android-tools", "fcitx5", "foot", "grimblast", "hyprland-contrib", "kde-connect", "kdeconnectd", "lxpolkit", "mako", "rclone", "rofimoji", "udiskie", "unrar", "vimiv", "zathura", "ImageMagick", "SwayNotificationCenter", "bluez", "brightnessctl", "cliphist", "fd-find", "firefox", "geoclue2", "grim", "hypridle", "hyprland", "hyprlock", "hyprpicker", "jq", "kvantum", "libnotify", "mpv", "nwg-look", "pipewire", "pipewire-pulseaudio", "python3-pillow", "qt6ct", "rofi", "slurp", "socat", "swappy", "tmux", "unzip", "waybar", "wl-clipboard", "wlogout", "xdg-desktop-portal-hyprland"]
+copr = [{ repo = "sdegler/hyprland", packages = ["grimblast", "hyprland-contrib", "hyprland-plugins"] }, { repo = "errornointernet/packages", packages = ["wl-screenrec"] }, { repo = "atim/libinput-gestures", packages = ["libinput-gestures"] }, { repo = "boobaa/scrcpy", packages = ["scrcpy"] }]
+local = [
+  { name = "pywal16 (wal)", method = "pip install --user pywal16", url = "https://github.com/eylles/pywal16", notes = "REQUIRED: templates use .lighten()/.darken() only available in pywal16, not plain pywal; no Fedora package" },
+  { name = "hyprshade", method = "pipx install hyprshade (or pip install --user hyprshade)", url = "https://github.com/loqusion/hyprshade", notes = "night-light/shader tool; hypr config runs `hyprshade auto`" },
+  { name = "gradience", method = "flatpak install flathub com.github.GradienceTeam.Gradience (upstream archived) or gradience-cli via pipx", url = "https://github.com/GradienceTeam/Gradience", notes = "only used by after-wal for GTK libadwaita colors; optional" },
+  { name = "batify", method = "make install PREFIX=~/.local", url = "https://github.com/Ventto/batify", notes = "battery notifier, optional" },
+  { name = "xstow", method = "build from source or just use GNU stow (dnf: stow)", url = "https://github.com/majorkingleo/xstow", notes = "stow replaces it" },
+  { name = "networkmanager-dmenu", method = "git clone, copy script to ~/.local/bin", url = "https://github.com/firecat53/networkmanager-dmenu", notes = "optional" },
+  { name = "hyprland-scratchpad", method = "cargo install / script", url = "https://github.com/hyprland-community", notes = "unverified source, used for scratchpad binds" },
+  { name = "JetBrainsMono Nerd Font", method = "download release to ~/.local/share/fonts", url = "https://github.com/ryanoasis/nerd-fonts", notes = "waybar/foot/fontconfig use it; MonoLisa is commercial and has a commented fallback" },
+  { name = "opentabletdriver", method = "release tarball / COPR (optional)", url = "https://opentabletdriver.net", notes = "optional hardware" }
+]
+missing = ["MonoLisa Script"]

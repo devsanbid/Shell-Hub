@@ -1,0 +1,122 @@
+diff --color -ruN a/dotfiles/.config/quickshell/StatusbarApp/StatusbarWindow.qml b/dotfiles/.config/quickshell/StatusbarApp/StatusbarWindow.qml
+--- a/dotfiles/.config/quickshell/StatusbarApp/StatusbarWindow.qml
++++ b/dotfiles/.config/quickshell/StatusbarApp/StatusbarWindow.qml
+@@ -349,6 +349,7 @@
+         id: cWorkspaces
+         WorkspacesModule {
+             minWorkspaces: root.settings.workspaces.count
++            monitor: Hyprland.monitorFor(root.screen)
+         }
+     }
+     Component { id: cLauncher;   LauncherModule {} }
+diff --color -ruN a/dotfiles/.config/quickshell/StatusbarApp/WorkspacesModule.qml b/dotfiles/.config/quickshell/StatusbarApp/WorkspacesModule.qml
+--- a/dotfiles/.config/quickshell/StatusbarApp/WorkspacesModule.qml
++++ b/dotfiles/.config/quickshell/StatusbarApp/WorkspacesModule.qml
+@@ -11,8 +11,12 @@
+     // Minimum number of workspaces to always display, even when empty. The list
+     // still grows beyond this to reveal any higher-numbered workspace that
+     // exists (e.g. switching to workspace 6 while this is 5 adds a 6th dot).
++    // shell-hub: no longer used; the bar shows the workspaces that exist.
+     property int minWorkspaces: 5
+ 
++    // shell-hub: the Hyprland monitor of the bar this module sits in.
++    property var monitor: null
++
+     // The individual workspace buttons, exposed so StatusbarWindow can splice
+     // them into its keyboard-navigation list. Rebuilt whenever workspaces are
+     // added or removed.
+@@ -25,60 +29,51 @@
+         wsRoot.navButtons = a
+     }
+ 
+-    // The workspace ids to render: 1..N, where N is at least minWorkspaces and
+-    // extends to cover the highest-numbered workspace that currently exists.
+-    readonly property var workspaceIds: {
+-        let maxId = Math.max(1, wsRoot.minWorkspaces)
+-        const list = Hyprland.workspaces.values
+-        for (let i = 0; i < list.length; i++)
+-            if (list[i].id > maxId)
+-                maxId = list[i].id
+-        let ids = []
+-        for (let id = 1; id <= maxId; id++)
+-            ids.push(id)
+-        return ids
+-    }
+-
+-    // The live Hyprland workspace for an id, or null when it is empty (Hyprland
+-    // only tracks workspaces that hold windows or are focused).
+-    function workspaceById(id: int): var {
+-        const list = Hyprland.workspaces.values
+-        for (let i = 0; i < list.length; i++)
+-            if (list[i].id === id)
+-                return list[i]
+-        return null
++    // shell-hub: the workspaces to render: the ones that exist on this bar's
++    // monitor (special ones left out), by id. Each monitor numbers its own
++    // from 1: the button shows the workspace's name ("1", "2-3" …), not its id.
++    readonly property var workspaceList: {
++        const mon = wsRoot.monitor || Hyprland.focusedMonitor
++        const name = mon ? mon.name : ""
++        let list = []
++        const all = Hyprland.workspaces.values
++        for (let i = 0; i < all.length; i++)
++            if (all[i].id > 0 && all[i].monitor && all[i].monitor.name === name)
++                list.push(all[i])
++        return list.sort((a, b) => a.id - b.id)
+     }
+ 
+     Repeater {
+         id: rep
+-        model: wsRoot.workspaceIds
++        model: wsRoot.workspaceList
+ 
+         onItemAdded: wsRoot.rebuildNavButtons()
+         onItemRemoved: wsRoot.rebuildNavButtons()
+ 
+         delegate: Rectangle {
+             id: ws
+-            required property var modelData   // the workspace id (int)
++            required property var modelData   // the HyprlandWorkspace
+             // Set by StatusbarWindow's keyboard navigation.
+             property bool focused: false
+ 
+-            // Whether this workspace is the currently focused one.
+-            readonly property bool isActive: Hyprland.focusedWorkspace
+-                && Hyprland.focusedWorkspace.id === ws.modelData
+-            // Whether the workspace currently holds windows (exists in Hyprland).
+-            readonly property bool occupied: wsRoot.workspaceById(ws.modelData) !== null
++            // Whether this workspace is the one shown on this bar's monitor
++            // (shell-hub: each bar marks its own monitor's, not only the focused one).
++            readonly property bool isActive: ws.modelData.active
++            // Whether the workspace currently holds windows.
++            readonly property bool occupied: ws.modelData.toplevels.values.length > 0
+ 
+             // Run this workspace's action (mouse click or keyboard Return).
+             // Hyprland with Lua dispatchers ignores the plain "workspace N"
+             // string, so branch on usingLua the same way the overview does.
+             function activate(): void {
+                 if (Hyprland.usingLua)
+-                    Hyprland.dispatch("hl.dsp.focus({workspace = '" + ws.modelData + "'})")
++                    Hyprland.dispatch("hl.dsp.focus({workspace = '" + ws.modelData.id + "'})")
+                 else
+-                    Hyprland.dispatch("workspace " + ws.modelData)
++                    Hyprland.dispatch("workspace " + ws.modelData.id)
+             }
+ 
+-            implicitWidth: 26
++            // shell-hub: wider for a "2-3" name, a circle for one digit
++            implicitWidth: Math.max(26, wsLabel.implicitWidth + 12)
+             implicitHeight: 26
+             radius: 13
+ 
+@@ -120,8 +115,9 @@
+             }
+ 
+             Text {
++                id: wsLabel
+                 anchors.centerIn: parent
+-                text: ws.modelData
++                text: ws.modelData.name
+                 color: ws.isActive ? Theme.background : Theme.on_background
+                 font.family: Theme.fontFamily
+                 font.pixelSize: 13

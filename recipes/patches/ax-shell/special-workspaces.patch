@@ -1,0 +1,25 @@
+diff -ru a/modules/dock.py b/modules/dock.py
+--- a/modules/dock.py
++++ b/modules/dock.py
+@@ -507,7 +507,7 @@
+ 
+         clients = self.get_clients()
+         current_ws = self.get_workspace()
+-        ws_clients = [w for w in clients if w["workspace"]["id"] == current_ws]
++        ws_clients = [w for w in clients if w["workspace"].get("id") == current_ws]  # shell-hub: special workspaces have no id (Hyprland 0.57)
+ 
+         if self.always_show:
+             if not self.dock_revealer.get_reveal_child():
+diff -ru a/modules/overview.py b/modules/overview.py
+--- a/modules/overview.py
++++ b/modules/overview.py
+@@ -392,7 +392,8 @@
+         
+         # Filter clients to only show those in this monitor's workspace range
+         for client in json.loads(connection.send_command("j/clients").reply.decode()):
+-            workspace_id = client["workspace"]["id"]
++            # shell-hub: Hyprland 0.57 gives special workspaces no id
++            workspace_id = client["workspace"].get("id", -1)
+             if workspace_id > 0 and self.workspace_start <= workspace_id <= self.workspace_end:
+                 btn = HyprlandWindowButton(
+                     window=self,

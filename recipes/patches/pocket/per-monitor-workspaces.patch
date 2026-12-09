@@ -1,0 +1,266 @@
+diff --color -ruN a/home/.config/hypr/hyprland.lua b/home/.config/hypr/hyprland.lua
+--- a/home/.config/hypr/hyprland.lua
++++ b/home/.config/hypr/hyprland.lua
+@@ -384,9 +384,11 @@
+ --
+ -- It is not done here because the names belong to one particular machine and
+ -- this file is shared by the laptop and the tower.
+-for i = 1, 3 do
+-    hl.workspace_rule({ workspace = tostring(i), persistent = true })
+-end
++--
++-- shell-hub: no persistent workspaces. shell-hub's workspace engine gives
++-- every monitor its own workspaces (111, 121 … on the first, 211 … on the
++-- second, named "1", "2" …); pinning 1, 2 and 3 here would put three stray
++-- workspaces on whichever monitor Hyprland picks.
+ 
+ 
+ ---- LAYOUTS ----
+diff --color -ruN a/home/.config/quickshell/LauncherPanel.qml b/home/.config/quickshell/LauncherPanel.qml
+--- a/home/.config/quickshell/LauncherPanel.qml
++++ b/home/.config/quickshell/LauncherPanel.qml
+@@ -1137,7 +1137,7 @@
+ 
+                     Text {
+                         anchors.centerIn: parent
+-                        text: String(winRow.modelData.ws)
++                        text: winRow.modelData.wsName
+                         color: winRow.modelData.ws === ShellState.activeWs ? Colors.accentInk : Colors.label3
+                         font.family: Appearance.fontUI
+                         font.pixelSize: Appearance.fsXS
+diff --color -ruN a/home/.config/quickshell/NotchContent.qml b/home/.config/quickshell/NotchContent.qml
+--- a/home/.config/quickshell/NotchContent.qml
++++ b/home/.config/quickshell/NotchContent.qml
+@@ -388,7 +388,7 @@
+             }
+             Text {
+                 anchors.verticalCenter: parent.verticalCenter
+-                text: String(ShellState.activeWs)
++                text: ShellState.activeWsName
+                 color: Colors.accentInk
+                 font.family: Appearance.fontUI
+                 font.pixelSize: 20
+diff --color -ruN a/home/.config/quickshell/ShellState.qml b/home/.config/quickshell/ShellState.qml
+--- a/home/.config/quickshell/ShellState.qml
++++ b/home/.config/quickshell/ShellState.qml
+@@ -689,7 +689,8 @@
+             // ask for: a bare number for "go to 3", but a STRING for symbolic
+             // targets such as `e+1`. Without the quotes, Lua reads `e` as a
+             // variable that does not exist and blows up with a syntax error.
+-            Hyprland.dispatch('hl.dsp.focus({ workspace = "e' + (dir > 0 ? "+1" : "-1") + '" })');
++            // shell-hub: `m` (this monitor's workspaces), not `e` (every monitor's)
++            Hyprland.dispatch('hl.dsp.focus({ workspace = "m' + (dir > 0 ? "+1" : "-1") + '" })');
+             // The flash is requested AT ONCE, without waiting for Hyprland to
+             // answer: the face reads the active workspace through a live binding,
+             // so if the first frame arrives with the old number it corrects
+@@ -700,6 +701,9 @@
+     }
+ 
+     readonly property int activeWs: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1
++    // What a workspace is CALLED, which is what gets shown: with shell-hub's
++    // workspace engine the id is 111, 121 … and the name is "1", "2" …
++    readonly property string activeWsName: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.name : "1"
+ 
+     // ───────────────── focused monitor ─────────────────
+     // With several screens, the bar is drawn on ALL of them but the panels and
+@@ -2474,6 +2478,7 @@
+                     return s.startsWith("0x") ? s : "0x" + s;
+                 })(),
+                 ws: t.workspace.id,
++                wsName: t.workspace.name,
+                 cls: cls,
+                 title: (t.title && t.title.length > 0) ? String(t.title) : cls,
+                 icon: root.iconForClass(cls),
+diff --color -ruN a/home/.config/quickshell/StageWindow.qml b/home/.config/quickshell/StageWindow.qml
+--- a/home/.config/quickshell/StageWindow.qml
++++ b/home/.config/quickshell/StageWindow.qml
+@@ -233,7 +233,7 @@
+                                     readonly property int px: Appearance.clockPixelSize(Appearance.fsS)
+                                     anchors.centerIn: parent
+                                     anchors.verticalCenterOffset: Appearance.clockNudge(px)
+-                                    text: chip.modelData.id
++                                    text: chip.modelData.name
+                                     font.family: Appearance.fontClock
+                                     font.pixelSize: px
+                                     color: emptyMouse.containsMouse ? Colors.label : Colors.label2
+@@ -246,7 +246,7 @@
+                                     onClicked: win.choose(chip.modelData.id)
+                                 }
+                                 ToolTip.visible: emptyMouse.containsMouse
+-                                ToolTip.text: I18n.tr("Escritorio vacío {0}", chip.modelData.id)
++                                ToolTip.text: I18n.tr("Escritorio vacío {0}", chip.modelData.name)
+                                 ToolTip.delay: 600
+                             }
+                         }
+diff --color -ruN a/home/.config/quickshell/StageWorkspace.qml b/home/.config/quickshell/StageWorkspace.qml
+--- a/home/.config/quickshell/StageWorkspace.qml
++++ b/home/.config/quickshell/StageWorkspace.qml
+@@ -97,7 +97,7 @@
+             readonly property int px: Appearance.clockPixelSize(Appearance.fsS)
+             anchors.centerIn: parent
+             anchors.verticalCenterOffset: Appearance.clockNudge(px)
+-            text: root.workspace ? root.workspace.id : ""
++            text: root.workspace ? root.workspace.name : ""
+             font.family: Appearance.fontClock
+             font.pixelSize: px
+             color: Colors.label
+@@ -113,5 +113,5 @@
+     }
+     ToolTip.visible: hovered
+     ToolTip.delay: 650
+-    ToolTip.text: I18n.tr("Escritorio {0}", workspace ? workspace.id : "") + " · " + appName
++    ToolTip.text: I18n.tr("Escritorio {0}", workspace ? workspace.name : "") + " · " + appName
+ }
+diff --color -ruN a/home/.config/quickshell/OverviewPanel.qml b/home/.config/quickshell/OverviewPanel.qml
+--- a/home/.config/quickshell/OverviewPanel.qml
++++ b/home/.config/quickshell/OverviewPanel.qml
+@@ -69,7 +69,44 @@
+     // It comes from ShellState and is not recomputed here: the notch's "ws"
+     // face reads the same value, and two derivations of the same thing is
+     // exactly how things start to drift out of sync.
+-    readonly property int activeWs: ShellState.activeWs
++    // shell-hub: every monitor numbers its own workspaces (ids 111, 121 … named
++    // "1", "2" …), so a cell is a PLACE (1..cells) and `ws` below means a place:
++    // the cells are this monitor's workspaces (id > 0) by id, ten at a time, and
++    // the cell after the last one opens a new workspace. idAt() and placeOf()
++    // convert; only real ids are dispatched.
++    readonly property int activeWs: root.placeOf(ShellState.activeWs)
++    readonly property var wsList: [...Hyprland.workspaces.values].filter(w => w.id > 0
++        && (ShellState.focusedMon === "" || (w.monitor && w.monitor.name === ShellState.focusedMon)))
++        .sort((a, b) => a.id - b.id)
++    readonly property int pageStart: Math.floor(Math.max(0, wsList.findIndex(w => w.id === ShellState.activeWs)) / cells) * cells
++    // The next row of the workspace engine (slot * 100 + (last row + 1) * 10 + 1),
++    // or one past the highest id when ids are plain 1..N.
++    readonly property int newId: {
++        const last = wsList.length ? wsList[wsList.length - 1].id : 0;
++        if (last >= 100) return last % 100 < 90 ? Math.floor(last / 10) * 10 + 11 : -1;
++        return Math.max(0, ...[...Hyprland.workspaces.values].map(w => w.id)) + 1;
++    }
++    function idAt(place) {
++        const i = root.pageStart + place - 1;
++        if (place < 1 || place > root.cells) return -1;
++        return i < root.wsList.length ? root.wsList[i].id : (i === root.wsList.length ? root.newId : -1);
++    }
++    function placeOf(id) {
++        const i = root.wsList.findIndex(w => w.id === id);
++        return i >= root.pageStart && i < root.pageStart + root.cells ? i - root.pageStart + 1 : -1;
++    }
++    // The name without the engine's U+FEFF marks; the new cell shows the name it will get.
++    function labelAt(place) {
++        const i = root.pageStart + place - 1;
++        const id = root.idAt(place);
++        if (id < 1) return "";
++        if (i < root.wsList.length) return String(root.wsList[i].name).replace(/\uFEFF/g, "");
++        return id >= 100 ? String(Math.floor(id % 100 / 10)) : String(id);
++    }
++    function placeNamed(name) {
++        for (let p = 1; p <= root.cells; p++) if (root.labelAt(p) === name) return p;
++        return -1;
++    }
+ 
+     // Hyprland 0.55+ interprets `dispatch` as a Lua expression. Quickshell
+     // sends whatever Hyprland.dispatch() receives as is, so `hl.dsp.*`
+@@ -80,8 +117,9 @@
+ 
+     // Special workspaces are filtered out (negative id: the AI scratchpad, for
+     // example) along with those that fall outside the grid.
++    // shell-hub: the grid is this monitor's page of workspaces (placeOf).
+     readonly property var wins: [...Hyprland.toplevels.values].filter(t =>
+-        t.workspace && t.workspace.id >= 1 && t.workspace.id <= root.cells && t.wayland)
++        t.workspace && root.placeOf(t.workspace.id) >= 1 && t.wayland)
+ 
+     ScriptModel { id: winModel; values: root.wins }
+ 
+@@ -130,8 +168,9 @@
+     }
+ 
+     function goTo(ws) {
+-        if (ws < 1) return;
+-        root.pendingWs = ws;
++        const id = root.idAt(ws);   // shell-hub: `ws` is a place; go to its real id
++        if (id < 1) return;
++        root.pendingWs = id;
+         root.pendingAddr = "";
+         ShellState.closePanel();
+         deferred.restart();
+@@ -146,7 +185,7 @@
+ 
+     function countIn(ws) {
+         let n = 0;
+-        for (const t of root.wins) if (t.workspace.id === ws) n++;
++        for (const t of root.wins) if (t.workspace.id === root.idAt(ws)) n++;
+         return n;
+     }
+ 
+@@ -172,7 +211,7 @@
+         clearHover();
+         if (!root.active) return;
+         Hyprland.refreshToplevels();
+-        root.selWs = root.activeWs;
++        root.selWs = Math.max(1, root.activeWs);   // shell-hub: a place, 1 when not on the page
+         keys.forceActiveFocus();
+         refocus.restart();   // safety net: the layer takes a moment to accept focus
+     }
+@@ -198,9 +237,10 @@
+         Keys.onEnterPressed: root.goTo(root.selWs)
+         // 1..9 and 0 jump straight there, just like Super+1..0 outside the
+         // overview: the shortcut already in your fingers still works in here.
++        // shell-hub: by name ("1", "2" …), the way the engine's Super+1..9 count rows.
+         Keys.onPressed: function (e) {
+-            if (e.key >= Qt.Key_1 && e.key <= Qt.Key_9) { root.goTo(e.key - Qt.Key_0); e.accepted = true; }
+-            else if (e.key === Qt.Key_0) { root.goTo(root.cells); e.accepted = true; }
++            if (e.key >= Qt.Key_1 && e.key <= Qt.Key_9) { root.goTo(root.placeNamed(String(e.key - Qt.Key_0))); e.accepted = true; }
++            else if (e.key === Qt.Key_0) { root.goTo(root.placeNamed("10")); e.accepted = true; }
+         }
+     }
+ 
+@@ -272,7 +312,7 @@
+                 Text {
+                     anchors.centerIn: parent
+                     visible: cell.empty
+-                    text: String(cell.ws)
++                    text: root.labelAt(cell.ws)
+                     color: Colors.label3
+                     font.family: Appearance.fontUI
+                     font.pixelSize: Math.round(root.cellH * 0.34)
+@@ -319,7 +359,7 @@
+                     const a = String(modelData.address || "");
+                     return a.startsWith("0x") ? a : "0x" + a;
+                 }
+-                readonly property int ws: modelData.workspace ? modelData.workspace.id : -1
++                readonly property int ws: modelData.workspace ? root.placeOf(modelData.workspace.id) : -1
+                 readonly property bool floating: !!(client && client.floating)
+ 
+                 client: modelData.lastIpcObject
+@@ -453,6 +493,7 @@
+         // if you switch workspace with the overview open, the frame TRAVELS the
+         // path, so you see where you are coming from.
+         Rectangle {
++            visible: root.activeWs >= 1   // shell-hub: the active workspace is on this page
+             property real tx: root.wsX(root.activeWs)
+             property real ty: root.wsY(root.activeWs)
+             x: tx; y: ty
+@@ -524,19 +565,20 @@
+             return;
+         }
+ 
+-        if (target >= 1 && target !== tile.ws) {
++        const targetId = root.idAt(target);   // shell-hub: the place's real id
++        if (target >= 1 && target !== tile.ws && targetId >= 1) {
+             if (tile.floating) {
+                 // First the workspace and then the position: when changing
+                 // workspace Hyprland repositions floating windows, so doing it
+                 // the other way round would lose the spot where you left it.
+                 const p = root.desktopPos(tile, target);
+                 tile.setHint(p.x, p.y);
+-                Hyprland.dispatch("hl.dsp.window.move({ workspace = " + target
++                Hyprland.dispatch("hl.dsp.window.move({ workspace = " + targetId
+                     + ", follow = false, window = " + root.winSelector(tile.addr) + " })");
+                 Hyprland.dispatch("hl.dsp.window.move({ x = " + p.x + ", y = " + p.y
+                     + ", relative = false, window = " + root.winSelector(tile.addr) + " })");
+             } else {
+-                Hyprland.dispatch("hl.dsp.window.move({ workspace = " + target
++                Hyprland.dispatch("hl.dsp.window.move({ workspace = " + targetId
+                     + ", follow = false, window = " + root.winSelector(tile.addr) + " })");
+             }
+         } else if (target === tile.ws && tile.floating) {

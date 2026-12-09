@@ -1,0 +1,254 @@
+diff --color -ruN a/modules/bar.py b/modules/bar.py
+--- a/modules/bar.py
++++ b/modules/bar.py
+@@ -99,11 +99,10 @@
+         self.dock_instance = None
+         self.integrated_dock_widget = None
+ 
+-        # Calculate workspace range based on monitor_id
+-        # Monitor 0: workspaces 1-10, Monitor 1: workspaces 11-20, etc.
+-        start_workspace = self.monitor_id * 10 + 1
+-        end_workspace = start_workspace + 10
+-        workspace_range = range(start_workspace, end_workspace)
++        # shell-hub: no fixed range of ids per monitor. Each bar shows the workspaces that exist on its own
++        # monitor, by id, labeled by their Hyprland name (shell-hub's workspace engine gives every monitor its own
++        # ids, e.g. 111, 121, 122 named "1", "2", "2-2"; without it they are 1, 2, 3 ...).
++        self.connection = get_hyprland_connection()
+ 
+         self.workspaces = Workspaces(
+             name="workspaces",
+@@ -112,23 +111,8 @@
+             v_align="fill",
+             orientation="h" if not data.VERTICAL else "v",
+             spacing=8,
+-            buttons=[
+-                WorkspaceButton(
+-                    h_expand=False,
+-                    v_expand=False,
+-                    h_align="center",
+-                    v_align="center",
+-                    id=i,
+-                    label=None,
+-                    style_classes=["vertical"] if data.VERTICAL else None,
+-                )
+-                for i in workspace_range
+-            ],
+-            buttons_factory=(
+-                None
+-                if data.BAR_HIDE_SPECIAL_WORKSPACE
+-                else Workspaces.default_buttons_factory
+-            ),
++            buttons=None,
++            buttons_factory=lambda ws_id: self.ws_button(ws_id, numbered=False),
+         )
+ 
+         self.workspaces_num = Workspaces(
+@@ -138,28 +122,12 @@
+             v_align="fill",
+             orientation="h" if not data.VERTICAL else "v",
+             spacing=0 if not data.BAR_WORKSPACE_USE_CHINESE_NUMERALS else 4,
+-            buttons=[
+-                WorkspaceButton(
+-                    h_expand=False,
+-                    v_expand=False,
+-                    h_align="center",
+-                    v_align="center",
+-                    id=i,
+-                    label=(
+-                        CHINESE_NUMERALS[(i - start_workspace)]
+-                        if data.BAR_WORKSPACE_USE_CHINESE_NUMERALS
+-                        and 0 <= (i - start_workspace) < len(CHINESE_NUMERALS)
+-                        else str(i)
+-                    ),
+-                )
+-                for i in workspace_range
+-            ],
+-            buttons_factory=(
+-                None
+-                if data.BAR_HIDE_SPECIAL_WORKSPACE
+-                else Workspaces.default_buttons_factory
+-            ),
++            buttons=None,
++            buttons_factory=lambda ws_id: self.ws_button(ws_id, numbered=True),
+         )
++        # a workspace moved to another monitor or renamed: ask the factory again
++        self.connection.connect("event::moveworkspacev2", self.on_workspace_changed)
++        self.connection.connect("event::renameworkspace", self.on_workspace_changed)
+ 
+         self.ws_container = Box(
+             name="workspaces-container",
+@@ -620,6 +588,52 @@
+                 # Focus the notch window to bring it to front
+                 GLib.idle_add(lambda: exec_shell_command_async("hyprctl dispatch focuswindow class:notch") if self.notch else None)
+ 
++    # shell-hub: the name of this bar's monitor (Ax-Shell's monitor_id is its place in Hyprland's monitor list,
++    # utils/monitor_manager.py)
++    def ws_monitor(self):
++        try:
++            return json.loads(self.connection.send_command("j/monitors").reply.decode())[self.monitor_id]["name"]
++        except (IndexError, KeyError, ValueError):
++            return None
++
++    # shell-hub: a button for a workspace on this bar's monitor (None for any other, and for special workspaces)
++    def ws_button(self, ws_id: int, numbered: bool):
++        if ws_id <= 0:
++            return None
++        workspaces = json.loads(self.connection.send_command("j/workspaces").reply.decode())
++        ws = next((w for w in workspaces if w.get("id") == ws_id), None)
++        monitor = self.ws_monitor()
++        if not ws or (monitor and ws.get("monitor") != monitor):
++            return None
++        label = None
++        if numbered:
++            # without the U+FEFF marks shell-hub's engine adds to keep names unique across monitors
++            label = (ws.get("name") or str(ws_id)).replace("\ufeff", "")
++            row, sep, rest = label.partition("-")
++            if data.BAR_WORKSPACE_USE_CHINESE_NUMERALS and row.isdigit() and 1 <= int(row) <= len(CHINESE_NUMERALS):
++                label = CHINESE_NUMERALS[int(row) - 1] + sep + rest
++        return WorkspaceButton(
++            h_expand=False,
++            v_expand=False,
++            h_align="center",
++            v_align="center",
++            id=ws_id,
++            label=label,
++            style_classes=["vertical"] if data.VERTICAL and not numbered else None,
++        )
++
++    # shell-hub: drop the workspace's button and let the factory decide again (its monitor or name changed)
++    def on_workspace_changed(self, _, event: HyprlandEvent):
++        if not event.data or not event.data[0].isdigit():
++            return
++        ws_id = int(event.data[0])
++        for widget in (self.workspaces, self.workspaces_num):
++            was_active = widget._active_workspace == ws_id
++            widget.workspace_destroyed(ws_id)
++            widget.workspace_created(ws_id)
++            if was_active and (btn := widget._buttons.get(ws_id)):
++                btn.active = True
++
+     def chinese_numbers(self):
+         if data.BAR_WORKSPACE_USE_CHINESE_NUMERALS:
+             self.workspaces_num.add_style_class("chinese")
+--- a/modules/overview.py
++++ b/modules/overview.py
+@@ -174,6 +174,17 @@
+         connection.send_command(f"/dispatch focuswindow address:{self.address}")
+ 
+ 
++# shell-hub: a window dropped on a workspace goes there by its real id. Under Hyprland's Lua config only a Lua
++# dispatcher works (the plain one does nothing), so use the same check and command form as Fabric's workspace buttons.
++def move_window_to(workspace_id: int, address: str):
++    if connection.supports_lua:
++        connection.send_command(
++            f'batch/dispatch hl.dsp.window.move({{ workspace = {workspace_id}, follow = false, window = "address:{address}" }})'
++        )
++    else:
++        connection.send_command(f"/dispatch movetoworkspacesilent {workspace_id},address:{address}")
++
++
+ class WorkspaceEventBox(EventBox):
+     def __init__(self, workspace_id: int, fixed: Gtk.Fixed | None = None, monitor_width: int = None, monitor_height: int = None, monitor_scale: float = 1.0):
+         self.fixed = fixed
+@@ -199,8 +210,8 @@
+                 v_expand=True,
+                 markup=icons.circle_plus,
+             ),
+-            on_drag_data_received=lambda _w, _c, _x, _y, data, *_: connection.send_command(
+-                f"/dispatch movetoworkspacesilent {workspace_id},address:{data.get_data().decode()}"
++            on_drag_data_received=lambda _w, _c, _x, _y, data, *_: move_window_to(
++                workspace_id, data.get_data().decode()
+             ),
+         )
+         self.drag_dest_set(
+@@ -252,6 +263,9 @@
+         connection.connect("event::openwindow", self.do_update)
+         connection.connect("event::closewindow", self.do_update)
+         connection.connect("event::movewindow", self.do_update)
++        # shell-hub: the overview shows the workspaces that exist on this monitor, so redraw when they change
++        for event in ("createworkspacev2", "destroyworkspacev2", "moveworkspacev2", "renameworkspace"):
++            connection.connect(f"event::{event}", self.do_update)
+         self.update()
+         
+     def _normalize_window_class(self, class_name):
+@@ -367,6 +381,37 @@
+             rows = 2
+             cols = 5
+ 
++        # shell-hub: the workspaces that exist on this monitor, sorted by id, instead of the fixed range
++        # monitor_id*10+1..+10 (shell-hub's workspace engine gives every monitor its own ids, e.g. 111, 121, 122
++        # named "1", "2", "2-2"; without it they are 1, 2, 3 ...). monitor_id is the monitor's place in Hyprland's
++        # monitor list (utils/monitor_manager.py), as in the bar. Plus one empty workspace (the "+" box) to drop a
++        # window on: the engine's next row after the last one with windows (S*100 + (row + 1)*10 + 1), or with plain
++        # ids the lowest free id. `cols` to a row, as many rows as they need.
++        monitor_list = json.loads(connection.send_command("j/monitors").reply.decode())
++        monitor_name = monitor_list[self.monitor_id]["name"] if 0 <= self.monitor_id < len(monitor_list) else None
++        all_workspaces = json.loads(connection.send_command("j/workspaces").reply.decode())
++        workspaces = [
++            w
++            for w in all_workspaces
++            if w.get("id", -1) > 0 and (monitor_name is None or w.get("monitor") == monitor_name)
++        ]
++        ws_ids = [w["id"] for w in workspaces]
++        free = 0
++        if max([0] + ws_ids) >= 100:
++            last = max([0] + [w["id"] for w in workspaces if w.get("windows", 0) > 0])
++            if last >= 100 and last % 100 < 90:
++                free = last // 10 * 10 + 11
++        elif ws_ids:
++            used = [w.get("id") for w in all_workspaces]
++            free = 1
++            while free in used:
++                free += 1
++        if free > 0 and free not in ws_ids:
++            # the name the engine will give it (its row)
++            workspaces.append({"id": free, "name": str(free % 100 // 10 if free >= 100 else free)})
++        workspaces.sort(key=lambda w: w["id"])
++        rows = max(1, -(-len(workspaces) // cols))
++
+         self.children = [Box(spacing=8) for _ in range(rows)]
+ 
+         # Get monitor dimensions and scale for scaling
+@@ -387,14 +432,14 @@
+ 
+         monitors = {
+             monitor["id"]: (monitor["x"], monitor["y"], monitor["transform"])
+-            for monitor in json.loads(connection.send_command("j/monitors").reply.decode())
++            for monitor in monitor_list
+         }
+         
+         # Filter clients to only show those in this monitor's workspace range
+         for client in json.loads(connection.send_command("j/clients").reply.decode()):
+             # shell-hub: Hyprland 0.57 gives special workspaces no id
+             workspace_id = client["workspace"].get("id", -1)
+-            if workspace_id > 0 and self.workspace_start <= workspace_id <= self.workspace_end:
++            if workspace_id > 0 and workspace_id in ws_ids:
+                 btn = HyprlandWindowButton(
+                     window=self,
+                     title=client["title"],
+@@ -414,19 +459,18 @@
+                 )
+ 
+         # Generate workspaces only for this monitor's range
+-        for w_id in range(self.workspace_start, self.workspace_end + 1):
+-            idx = w_id - self.workspace_start
+-            if rows == 2:
+-                row = 0 if idx < cols else 1
+-            else:
+-                row = idx // cols
++        for idx, ws in enumerate(workspaces):
++            w_id = ws["id"]
++            # shell-hub: the name without the U+FEFF marks shell-hub's engine adds to keep names unique
++            w_name = (ws.get("name") or str(w_id)).replace("\ufeff", "")
++            row = idx // cols
+             overview_row = self.children[row]
+             overview_row.add(
+                 Box(
+                     name="overview-workspace-box",
+                     orientation="vertical",
+                     children=[
+-                        Label(name="overview-workspace-label", label=f"Workspace {w_id}"),
++                        Label(name="overview-workspace-label", label=f"Workspace {w_name}"),
+                         WorkspaceEventBox(
+                             w_id,
+                             self.workspace_boxes.get(w_id),

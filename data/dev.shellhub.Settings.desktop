@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Shell Hub Settings
+GenericName=Desktop Shell Settings
+Comment=Options and keybinds of every Hyprland shell in one place
+Exec=shell-hub settings
+Icon=preferences-desktop
+Terminal=false
+Categories=Settings;DesktopSettings;GTK;
+Keywords=hyprland;shell;keybinds;wallpaper;bar;noctalia;caelestia;
+StartupNotify=true
+StartupWMClass=dev.shellhub.Settings

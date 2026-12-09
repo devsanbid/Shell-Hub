@@ -1,0 +1,120 @@
+--- a/quickshell/rice-desktop/Bar.qml
++++ b/quickshell/rice-desktop/Bar.qml
+@@ -315,6 +315,9 @@
+     readonly property int focusedId: Wm.focusedId
+     function occupied(id) { return Wm.occupied(id) }
+     function maxWs() { return Wm.maxWs(bar.nws) }
++    // shell-hub: the workspaces of this bar's screen ({ id, name }, by id) and the one it shows
++    readonly property var wsList: Wm.wsList(bar.screen, bar.nws)
++    readonly property int wsActive: Wm.activeOn(bar.screen)
+     // ws-go: Hyprland (its Lua dispatchers) or niri (focus-workspace)
+     function goWs(id) { Wm.goWs(id) }
+     function run(cmd) { Quickshell.execDetached(["bash", "-c", cmd]) }
+--- a/quickshell/rice-desktop/VBar.qml
++++ b/quickshell/rice-desktop/VBar.qml
+@@ -56,6 +56,9 @@
+     readonly property color bg: Look.sq ? gp.minSurface : (goo ? gp.surface : Qt.rgba(0.05, 0.05, 0.05, alpha))
+     readonly property color line: goo ? "transparent" : Qt.rgba(1, 1, 1, 0.07)
+     readonly property int nws: bc.workspaces ? bc.workspaces : 5
++    // shell-hub: the workspaces of this screen ({ id, name }, by id) and the one it shows
++    readonly property var wsList: Wm.wsList(vb.screen, vb.nws)
++    readonly property int wsActive: Wm.activeOn(vb.screen)
+     function noClock(l) { return (l || []).map(function(m) { return m === "clock" ? "island" : m }) }
+     readonly property var lay: bc.layout ? ({ top: noClock(bc.layout.left), mid: noClock(bc.layout.center), bottom: noClock(bc.layout.right) })
+         : ({ top: ["launcher", "workspaces"], mid: ["island"], bottom: ["music", "tray", "volume", "bluetooth", "network", "battery", "notifications", "power"] })
+@@ -313,10 +316,10 @@
+         Column {
+             spacing: 4
+             Repeater {
+-                model: Wm.maxWs(vb.nws)
++                model: vb.wsList.length
+                 delegate: Item {
+-                    readonly property int wid: index + 1
+-                    readonly property bool act: Wm.focusedId === wid
++                    readonly property int wid: vb.wsList[index] ? vb.wsList[index].id : 0
++                    readonly property bool act: vb.wsActive === wid
+                     readonly property bool occ: Wm.occupied(wid)
+                     width: vb.barW - 10; height: act ? 34 : 16
+                     Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+--- a/quickshell/rice-desktop/Wm.qml
++++ b/quickshell/rice-desktop/Wm.qml
+@@ -140,6 +140,25 @@
+         for (let i = 0; i < l.length; i++) if (l[i].id > m && l[i].id <= 20) m = l[i].id
+         return m
+     }
++    // shell-hub: the workspaces of one screen, each { id, name }, by id. Hyprland: the ones on that monitor (not
++    // the special ones), shown by their name; niri: 1 ... maxWs on the focused monitor, as before.
++    function wsList(scr, min) {
++        if (niri) {
++            const n = maxWs(min), o = []
++            for (let i = 1; i <= n; i++) o.push({ id: i, name: String(i) })
++            return o
++        }
++        const mon = scr ? Hyprland.monitorFor(scr) : Hyprland.focusedMonitor
++        const l = Hyprland.workspaces.values, o = []
++        for (let i = 0; i < l.length; i++) if (l[i].id > 0 && l[i].monitor === mon) o.push({ id: l[i].id, name: l[i].name })
++        return o.sort((a, b) => a.id - b.id)
++    }
++    // shell-hub: the workspace one screen shows (Hyprland: its monitor's active one; niri: focusedId, as before)
++    function activeOn(scr) {
++        if (niri) return focusedId
++        const mon = scr ? Hyprland.monitorFor(scr) : Hyprland.focusedMonitor
++        return mon && mon.activeWorkspace ? mon.activeWorkspace.id : -1
++    }
+     // the focused window: its title and app
+     readonly property var focusedWindow: {
+         tick; titleTick
+--- a/quickshell/rice-desktop/WsStrip.qml
++++ b/quickshell/rice-desktop/WsStrip.qml
+@@ -28,8 +28,10 @@
+     readonly property color wFaint: host.goo ? gp.track : Qt.rgba(0.965, 0.961, 0.957, 0.24)
+     // every workspace has the same width, so nothing in the row moves; what moves is one marker that slides
+     readonly property real cw: dots ? 16 : (pac ? 22 : (st === "lines" ? 12 : (st === "bubbles" ? 27 : (st === "numpills" ? 26 : (st === "rings" || st === "squares" ? 20 : 22)))))
+-    readonly property int count: host.maxWs()
+-    readonly property int fi: host.focusedId - 1
++    // shell-hub: the workspaces of the bar's screen ({ id, name }, by id); fi: the place of the one it shows
++    readonly property var ws: host.wsList
++    readonly property int count: ws.length
++    readonly property int fi: ws.findIndex(w => w.id === host.wsActive)
+     readonly property bool fiOk: fi >= 0 && fi < count
+     width: wsRow.width; height: wsm.h
+ 
+@@ -83,8 +85,9 @@
+             model: wsm.count
+             delegate: Item {
+                 id: cell
+-                readonly property int wid: index + 1
+-                readonly property bool act: host.focusedId === wid
++                readonly property var ent: wsm.ws[index] || ({ id: 0, name: "" })
++                readonly property int wid: ent.id
++                readonly property bool act: host.wsActive === wid
+                 readonly property bool occ: host.occupied(wid)
+                 width: (wsm.dots || wsm.st === "numpills") && act ? 40 : wsm.cw; height: wsm.h
+                 Behavior on width { enabled: wsm.dots || wsm.st === "numpills"; NumberAnimation { duration: host.wsDur; easing.type: host.wsEase; easing.overshoot: 1.4 } }
+@@ -98,7 +101,7 @@
+                     color: host.goo ? (act ? host.wsTint(wid) : (occ ? gp.inkContainer : gp.track))
+                                    : (act ? host.wsTint(wid) : (occ ? Qt.rgba(0.965, 0.961, 0.957, 0.62) : Qt.rgba(0.965, 0.961, 0.957, 0.24)))
+                     // Google: the active workspace shows its number
+-                    Text { anchors.centerIn: parent; visible: host.goo; opacity: act ? 1 : 0; text: String(wid)
++                    Text { anchors.centerIn: parent; visible: host.goo; opacity: act ? 1 : 0; text: ent.name
+                         color: gp.inkPrimary; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.Bold
+                         Behavior on opacity { NumberAnimation { duration: 200 } } }
+                     scale: wm.containsMouse && !act ? 1.18 : 1
+@@ -126,7 +129,7 @@
+                 Text {
+                     visible: !wsm.dots && !wsm.pac && !wsm.gen
+                     anchors.centerIn: parent
+-                    text: wsm.st === "numbers" ? String(wid) : String.fromCharCode(64 + wid)
++                    text: wsm.st === "numbers" ? ent.name : ent.name.replace(/^\d+/, n => String.fromCharCode(64 + Number(n)))
+                     font.family: Fonts.main; font.pixelSize: 14; font.weight: act ? Font.Bold : Font.Medium
+                     color: host.goo ? (act ? gp.inkPrimary : (occ ? gp.fg : gp.dim)) : (act ? host.fg : (occ ? Qt.rgba(0.965, 0.961, 0.957, 0.9) : Qt.rgba(0.965, 0.961, 0.957, 0.32)))
+                     scale: act ? (host.goo ? 1 : 1.18) : (wm.containsMouse ? 1.12 : 1)
+@@ -162,7 +165,7 @@
+                 Text {
+                     anchors.centerIn: parent
+                     visible: gw.visible && (gw.st === "bubbles" || gw.st === "numpills")
+-                    text: String(wid)
++                    text: ent.name
+                     font.family: Fonts.main; font.pixelSize: 12; font.weight: act ? Font.Bold : Font.Medium
+                     color: act ? gp.inkPrimary : (occ ? host.fg : host.dim)
+                     Behavior on color { ColorAnimation { duration: host.wsDur } }

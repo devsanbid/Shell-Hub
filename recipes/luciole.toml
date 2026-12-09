@@ -1,0 +1,24 @@
+id = "luciole"
+name = "Luciole"
+group = "app"
+parent = ""
+upstream = "noctalia-dev/luciole"
+commit = "ae974b98f667d22dfe687f9f1e1eebd67d90e3a6"
+license = "MIT"
+toolkit = "native C++23 Wayland app on Noctalia's own GLES UI library (no Qt/GTK)"
+description = "Native C++ file manager from the Noctalia project. App, works on any shell."
+status = "staged"
+notes = """Nothing is staged. Installed from COPR lemmy/favorites (luciole-git, builds from git head); the meson source build into ~/.local is the fallback, see [deps].local. Optional portal file chooser: dev.noctalia.luciole-chooser."""
+
+[app]
+install = "copr:lemmy/favorites:luciole-git"
+run = "luciole"
+
+[deps]
+dnf = ["7zip", "bat", "bubblewrap", "ffmpeg-free", "gcc-c++", "gvfs", "meson", "ninja-build", "poppler-utils", "wayland-devel"]
+copr = [{ repo = "lemmy/favorites", packages = ["luciole-git"] }]
+local = [
+  { name = "luciole (source, alternative to COPR)", method = "meson setup build --buildtype=release --prefix=$HOME/.local -Dtests=disabled -Dnative_optimizations=false; meson compile -C build; meson install -C build. Needs C++23 compiler (gcc 16.2 installed here: ok), Meson >= 1.1", url = "https://github.com/noctalia-dev/luciole", notes = "Build deps (Fedora names): wayland-protocols-devel (>=1.49), mesa-libEGL-devel, libglvnd-devel, freetype-devel, fontconfig-devel, cairo-devel, pango-devel (>=1.50), harfbuzz-devel, libxkbcommon-devel, glib2-devel (>=2.76), json-devel (nlohmann), libcurl-devel, libxml2-devel, gdk-pixbuf2-devel, tomlplusplus-devel, libarchive-devel, xz-devel, librsvg2-devel, libwebp-devel, libjxl-devel, libacl-devel, libpng-devel, libepoxy-devel, stb (stb_image_resize2.h). Not all names verified." },
+  { name = "luciole-nightly (Terra repo)", method = "Terra repo (not enabled here) provides `dnf install luciole-nightly`", url = "https://wiki.fyralabs.com/Terra", notes = "alternative; COPR is simpler since COPRs are already in use" }
+]
+missing = []

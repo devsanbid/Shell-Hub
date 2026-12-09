@@ -1,0 +1,134 @@
+id = "anserin"
+name = "Anserin"
+group = "shell"
+parent = ""
+upstream = "lukpednoi/Anserin"
+commit = "6e730f7cb9beeea972f1780abee1043b85437378"
+license = "AGPL-3.0"
+toolkit = "quickshell (QML, Qt6) + native C++ Qt plugins (built on first run via cmake) + python helpers; QMLTermWidget"
+description = "Anserin: Quickshell shell with duck mascot, widgets, control center, lock, own notifications/polkit/idle/wallpaper."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Playful shell with widgets and a control center"
+notes = """
+- The whole repo is owned at ~/.local/share/anserin (its bin/, scripts/ and src/ find each other by realpath, so the tree must stay together). The ~/.local/bin/anserin symlink is NOT created (a staged copy would break the realpath logic): binds and [run] call the full path, bin/anserin puts its own bin dir on PATH for its helpers.
+- First start builds a native helper (src/scripts/build-core.py: cmake + c++ + Qt/PipeWire/libsndfile/Wayland/libsystemd headers) into the staged tree's .lab-data/core-build, which can take minutes and fails without the -devel packages (see [deps]).
+- Start uses `anserin -start` (swap-in): it fades in, starts anserind (quickshell -p src/quickshell/Shell.qml) and, upstream, ends on its LOCK SCREEN (its login path). Here [run].env ANSERIN_STARTUP_LOCK=0 skips that lock (patch startup-lock-optional): a switch away from a locked Anserin killed the lock client and left Hyprland on its "lockscreen app died" screen until a TTY login cleared it (2026-12-07 15:21-15:28). Its lock bind still works; shell-hub won't switch while the session is locked.
+- Upstream's Hyprland integration is a marked block added to hyprland.lua calling `anserin login` at hyprland.start. Here the generic base plus [run].start (-start, equivalent when nothing else is running) replaces it, and the binds are data. Terminal groups, Scrollable Tiling and Infinite Desktop (src/scripts/*.lua, config/terminal/desktop-profile.lua) need extra Lua wired into hyprland.lua and are NOT hooked in.
+- Settings/state live in ~/.config/anserin/settings.json, ~/.local/state/anserin and ~/.cache/anserin: user data, not owned. config/kitty, cava, fastfetch, sddm and terminal templates are not taken (shared apps stay the user's); the shell's kitty-based terminal groups lack their profile.
+- Clipboard: watchers (wl-paste | cliphist) are not started by the shell, so daemons.clipboard = false and the switcher's fallback runs; the shell only has the UI.
+- `anserin -up` (install/update.sh) git-pulls into the install dir; switched off by [anime] no-updater.patch (updates come through shell-hub).
+- The README says Arch only; verified nothing at runtime on Fedora yet.
+"""
+
+# startup-marker-info.patch: the start script waits for a console.log marker that
+# Fedora's quickshell hides (debug level), so the shell never started (live test 2026-12-07).
+# per-monitor-workspaces.patch: workspace slots map to this monitor's ids, Numbers faces show names (shell-hub's per-monitor workspace numbering)
+patches = ["anserin/startup-marker-info.patch", "anserin/startup-lock-optional.patch", "anserin/per-monitor-workspaces.patch"]
+
+[[files]]
+from = "."
+to = "~/.local/share/anserin"
+
+[hypr]
+base = "generic"
+common = true
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "space"
+cmd = "$HOME/.local/share/anserin/bin/anserin msg toggle launcher"
+desc = "Launcher"
+
+[[hypr.binds]]
+mods = "SUPER + SHIFT"
+key = "V"
+cmd = "$HOME/.local/share/anserin/bin/anserin msg toggle clipboard"
+desc = "Clipboard history"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "N"
+cmd = "$HOME/.local/share/anserin/bin/anserin msg toggle network"
+desc = "Network panel"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "W"
+cmd = "$HOME/.local/share/anserin/bin/anserin msg toggle wallpaper"
+desc = "Wallpaper picker"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "F1"
+cmd = "$HOME/.local/share/anserin/bin/anserin msg toggle guide"
+desc = "Guide"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "L"
+cmd = "$HOME/.local/share/anserin/bin/anserin lock"
+desc = "Lock screen"
+
+[[hypr.binds]]
+mods = "SUPER + SHIFT"
+key = "R"
+cmd = "$HOME/.local/share/anserin/bin/anserin reload"
+desc = "Reload shell"
+
+[[hypr.binds]]
+mods = "SUPER + SHIFT"
+key = "S"
+cmd = "$HOME/.local/share/anserin/bin/anserin screenshot"
+desc = "Screenshot"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "Escape"
+cmd = "$HOME/.local/share/anserin/bin/anserin msg close"
+desc = "Close open panel"
+
+[run]
+start = ["$HOME/.local/share/anserin/bin/anserin -start"]
+# no lock screen at start: switching away from a locked Anserin killed the
+# lock and left Hyprland on "lockscreen app died" (2026-12-07). 1 = upstream's
+# login behavior (lock right after start).
+env = { ANSERIN_STARTUP_LOCK = "0" }
+stop = ["\\.local/share/anserin/"]
+
+[daemons]
+notifications = true
+polkit = true
+idle = true
+wallpaper = true
+clipboard = false
+osd = true
+lock = true
+bar = true
+
+[anime]
+delete = [
+  "config/fastfetch/ascii/anime-eyes.txt",
+  "config/fastfetch/ascii/anime-face.txt",
+  "config/fastfetch/ascii/berserk.txt",
+  "config/fastfetch/ascii/emu.txt",
+  "config/fastfetch/ascii/gojo2.txt",
+  "config/fastfetch/ascii/l.txt",
+  "config/fastfetch/ascii/ohayou.txt",
+]
+# no-updater.patch is not anime itself: the updater would put the unpatched upstream back over the profile.
+patches = ["anserin/no-updater.patch", "anserin/no-anime-fastfetch.patch"]
+note = "self-update off: 'anserin -up' (install/update.sh, git pull of lukpednoi/Anserin) only says 'Updates come through shell-hub: shell-hub stage anserin'; services/system/Updates.qml no longer fetches updates.json (and remote post pictures) from GitHub at start and every 6 hours, ignores an old cached copy, and its Update action (notification button, Update page) shows that same line. The Update page still lists this copy's own release posts. install/install.sh is left: run from the staged copy it uses that copy and downloads nothing. Anime fastfetch logos removed: the ascii art anime-eyes, anime-face, berserk (Berserk brand), emu (Emu Otori), gojo2 (Gojo, Jujutsu Kaisen), l (Death Note) and ohayou; vampire-teeth.txt stays and is the new default logo (fastfetch.py, TerminalAppearance.qml, settings.json) instead of berserk.txt."
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/anserin/settings.json"
+defaults = "upstream/lukpednoi__Anserin/config/anserin/settings.json"
+
+[deps]
+dnf = ["acpi", "adw-gtk3-theme", "ffmpeg", "inotify-tools", "libsndfile-devel", "matugen", "pipewire-devel", "power-profiles-daemon", "qmltermwidget", "qt5-qtquickcontrols", "qt6-qtbase-devel", "qt6-qtbase-private-devel", "qt6-qtdeclarative-devel", "qt6-qtmultimedia-devel", "satty", "wf-recorder", "zbar", "ImageMagick", "NetworkManager", "adwaita-mono-fonts", "adwaita-sans-fonts", "alsa-utils", "bc", "bluez", "brightnessctl", "cava", "cliphist", "cmake", "ddcutil", "fastfetch", "fd-find", "file", "gcc-c++", "git", "grim", "hypridle", "hyprland", "iw", "jq", "kitty", "libnotify", "lm_sensors", "nautilus", "pamixer", "pavucontrol", "pipewire", "pipewire-alsa", "pipewire-pulseaudio", "pkgconf", "playerctl", "psmisc", "pulseaudio-libs", "python3-gobject", "python3-jeepney", "python3-pillow", "python3-psutil", "python3-websockets", "qt5-qtgraphicaleffects", "qt5-qtquickcontrols2", "qt5-qtwayland", "qt5ct", "qt6-qt5compat", "qt6-qtbase", "qt6-qtdeclarative", "qt6-qtmultimedia", "qt6-qtshadertools", "qt6-qtsvg", "qt6-qtwayland", "qt6-qtwebsockets", "qt6ct", "quickshell", "ripgrep", "slurp", "socat", "systemd-devel", "unzip", "wayland-devel", "wget2-wget", "wireplumber", "wl-clipboard", "wmctrl", "xdg-desktop-portal-gtk"]
+copr = [{ repo = "brycensranch/gpu-screen-recorder-git", packages = ["gpu-screen-recorder"] }]
+local = [
+  { name = "wl-gammarelay-rs", method = "cargo install wl-gammarelay-rs --root ~/.local", url = "https://github.com/MaxVerevkin/wl-gammarelay-rs", notes = "optional night light; there are COPR builds (mecattaf/duoRPM, solopasha/playground) but unverified contents" },
+  { name = "anserin native plugins", method = "built automatically by src/scripts/build-core.py and build-glass-video.py with cmake into ~/.cache/anserin; needs devel headers (listed in dnf)", url = "https://github.com/lukpednoi/Anserin", notes = "requires cmake, c++, wayland-scanner (wayland-devel), Qt6 Qml/Quick/Multimedia/Gui dev, libpipewire-0.3, sndfile, wayland-client, libsystemd headers" }
+]
+missing = []

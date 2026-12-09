@@ -1,0 +1,99 @@
+# shiori-shell: full Arch rice on Quickshell (own Lua Hyprland config, pywal theming, MPD stage).
+# Staged as a profile: hypr/, wal/ and quickshell/shiori. Your kitty/nvim/tmux/yazi/mpd configs are NOT
+# taken (their configs in the repo are skipped); the shell's start.sh opens a kitty "stage" on workspace 1.
+id = "shiori"
+name = "shiori-shell"
+group = "shell"
+parent = ""
+upstream = "7azu/shiori-shell"
+commit = "5875295d472c25ce7c1673b1212ef62c9794ff11"
+license = "GPL-3.0"
+toolkit = "quickshell (Qt6/QML)"
+description = "Quickshell shell with its own Lua Hyprland config, pywal colors, lock screen, pickers and a terminal/music stage on workspace 1."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Bar with pickers and pywal colors"
+notes = """
+- Shell lives in quickshell/shiori (upstream expects ~/.config/quickshell root); paths.patch rewrites
+  every ~/.config/quickshell/ reference in hypr/, wal/ and the QML/scripts, and quickshell.sh now runs `qs -c shiori`.
+- Lock screen needs /etc/pam.d/quickshell-lock (install.sh writes it with sudo): not done by shell-hub. Without it the lock falls back / fails. TODO: add a root step to the installer plan.
+- Needs pywal16 (`wal`) from ~/.local; start.sh falls back to the `wal` on PATH.
+- start.sh opens kitty/rmpc/tmux+nvim on login/switch (workspace 1 'stage'); kitty/rmpc/nvim/mpd configs are not owned by this profile.
+- Anime: Wallhaven 'Anime' category removed (WallhavenState/FilterBar), anime notification glyphs, animefetch-art, anime wording. Default wallpaper (Evangelion fan art) was already removed from the clone.
+"""
+# survey: start_cmd = "~/.config/hypr/scripts/quickshell.sh -n   (wrapper: monitor-order.sh then exec qs -n; started from hypr/modules/autostart.lua). Plain equivalent: qs -n"
+# per-monitor-workspaces.patch: bar lists its monitor's workspaces, kanji from the name, lit tile = that monitor's active, overview cards are this monitor's workspaces by name (shell-hub's per-monitor workspace numbering)
+patches = ["shiori/paths.patch", "shiori/no-hypr-wallpaper.patch", "shiori/per-monitor-workspaces.patch"]
+
+[[files]]
+from = "quickshell"
+to = "quickshell/shiori"
+
+[[files]]
+from = "wal"
+to = "wal"
+
+[hypr]
+format = "lua"
+from = "hypr"
+entry = "hyprland.lua"
+common = true
+
+[run]
+# hyprland.start does not fire on reload, so run what autostart.lua runs.
+start = [
+  "$HOME/.config/hypr/scripts/start.sh",
+  "$HOME/.config/hypr/scripts/vpn-state.sh restore",
+  "$HOME/.config/hypr/scripts/quickshell.sh -n",
+  "wl-paste --type text --watch $HOME/.config/quickshell/shiori/scripts/clip_store.sh text",
+  "wl-paste --type image --watch $HOME/.config/quickshell/shiori/scripts/clip_store.sh image",
+  "$HOME/.config/hypr/scripts/idle.sh",
+]
+stop = [
+  "qs -c shiori",
+  # quickshell.sh runs monitor-order.sh, then execs qs -c shiori: stop it if
+  # a switch comes before the exec.
+  "hypr/scripts/quickshell.sh",
+  "^qs .*quickshell/shiori/lock.qml",
+  "hypr/scripts/idle.sh",
+  "^hypridle$",
+  "^awww-daemon",
+  "hypridle -c .*shiori-hypridle.conf",
+  "wl-paste --type (text|image) --watch .*shiori/scripts/clip_store.sh",
+  # start.sh (slow) and its kitty stage windows were left running (live test 2026-12-07)
+  "hypr/scripts/start.sh",
+  "^kitty --class kitty-stage",
+]
+# start.sh starts awww-daemon, the wallpaper and the stage windows, then exits
+oneshot = ["$HOME/.config/hypr/scripts/start.sh", "$HOME/.config/hypr/scripts/vpn-state.sh restore"]
+
+[daemons]
+notifications = true   # quickshell NotificationServer
+polkit = true          # start.sh starts hyprpolkitagent.service
+idle = true            # idle.sh -> hypridle
+wallpaper = true       # start.sh: awww-daemon
+clipboard = true       # wl-paste --watch clip_store.sh (own store)
+osd = true
+lock = true
+bar = true
+
+[anime]
+patches = ["shiori/no-anime.patch", "shiori/no-anilist.patch"]
+delete = []
+note = "Wallhaven picker 'Anime' category (and its filter button), anime glyphs/wording, animefetch-art, the anilist.co entry of the Zen browser site colors (wal/zen/sites.json)"
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/shiori-shell/settings.json"
+defaults = "upstream/7azu__shiori-shell/quickshell/defaults/settings.json"
+
+[deps]
+dnf = ["HandBrake", "chafa", "fcitx5", "fcitx5-configtool", "fcitx5-gtk", "fcitx5-qt", "gocryptfs", "google-noto-sans-fonts", "mpc", "mpd", "neovim", "rclone", "swayimg", "tree-sitter-cli", "ImageMagick", "NetworkManager", "awww", "bluez", "cava", "cliphist", "curl", "fastfetch", "fd-find", "ffmpeg-free", "ffmpegthumbnailer", "fzf", "gcc", "git", "google-noto-color-emoji-fonts", "google-noto-sans-cjk-fonts", "grim", "hypridle", "hyprland", "hyprpolkitagent", "hyprsunset", "jq", "kitty", "libnotify", "make", "mpv", "pipewire", "pipewire-pulseaudio", "playerctl", "python3", "qt6-qt5compat", "qt6-qtbase", "qt6-qtdeclarative", "qt6-qtimageformats", "qt6-qtmultimedia", "qt6-qtsvg", "qt6-qtwayland", "qt6ct", "quickshell", "ripgrep", "slurp", "tmux", "unzip", "upower", "uv", "wireplumber", "wl-clipboard", "xdg-desktop-portal-gtk", "xdg-desktop-portal-hyprland", "xdg-user-dirs", "xdg-utils", "yazi", "yt-dlp"]
+copr = [{ repo = "atim/starship", packages = ["starship"] }, { repo = "sdegler/hyprland", packages = ["satty"] }]
+local = [
+  { name = "JetBrainsMono Nerd Font", method = "download tar.xz to ~/.local/share/fonts/JetBrainsMonoNF, then fc-cache -f", url = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz", notes = "Not packaged in Fedora; jetbrains-mono-fonts (non-Nerd) is installed but lacks glyphs." },
+  { name = "pywal16 (wal)", method = "pip install --user pywal16", url = "https://github.com/eylles/pywal16", notes = "Arch's python-pywal16; Fedora has no pywal package." },
+  { name = "rmpc (MPD client)", method = "cargo install rmpc --locked", url = "https://github.com/mierak/rmpc", notes = "cargo from dnf (cargo/rust)." },
+  { name = "mpd-mpris", method = "go install github.com/natsukagami/mpd-mpris/cmd/mpd-mpris@latest", url = "https://github.com/natsukagami/mpd-mpris", notes = "Binary lands in ~/go/bin; symlink to ~/.local/bin." },
+  { name = "xdg-desktop-portal-termfilechooser (optional, yazi file picker)", method = "git clone; meson setup build --prefix=$HOME/.local; ninja -C build install", url = "https://github.com/hunkyburrito/xdg-desktop-portal-termfilechooser", notes = "Maintained fork (original: GermainZ/xdg-desktop-portal-termfilechooser). Portal file must be put under ~/.local/share/xdg-desktop-portal/portals/." }
+]
+missing = ["linux-wallpaperengine (optional)"]

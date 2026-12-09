@@ -1,0 +1,115 @@
+id = "ml4w"
+name = "ML4W dotfiles"
+group = "shell"
+parent = ""
+upstream = "mylinuxforwork/dotfiles"
+commit = "543bafd3971c34bbca5d90df9de2237ffe843c7a"
+license = "GPL-3.0"
+toolkit = "quickshell (QML statusbar/sidebar/dock/overview) + optional waybar; rofi/walker launcher; bash scripts; GTK4/libadwaita Flatpak companion apps"
+description = "ML4W OS Hyprland dotfiles: Quickshell statusbar/sidebar/welcome/wallpaper apps on a modular Lua Hyprland config, swaync, matugen colors, awww wallpapers."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Status bar, sidebar, dock and a welcome app"
+notes = """
+- Upstream wants the Quickshell tree at ~/.config/quickshell/shell.qml (default instance) and calls `qs ipc call ...` without -c. patches/ml4w/qs-name.patch renames it to quickshell/ml4w: every `qs ipc call` / execDetached(["qs","ipc",..]) gets `-c ml4w`, the bare `qs &` in ml4w-autostart becomes `qs -c ml4w &`, and `killall qs` / `pgrep -x qs` only touch that instance. Calls with `-p ~/.local/share/<other app>` are left alone.
+- Not in this repo (separate ML4W projects, expected under ~/.local/share): ml4w-dotfiles-settings (the settings app), quickshell-overview (SUPER+Tab), hypr-app-switcher (ALT+Tab), and the ml4w-dock / ml4w-powermenu / ml4w-walker launchers. ml4w-autostart starts them and the keybinds call them; missing ones just fail. The settings window, overview, app switcher and dock are therefore unavailable until those are installed.
+- Taken: hypr, ml4w (scripts, settings, themes, library), quickshell/ml4w, waybar, rofi, walker, swaync, wlogout, matugen. The user already has swaync, rofi and wlogout configs: while ML4W is active these paths are ML4W's. Not taken (shared apps): kitty, fish, bashrc/zshrc, gtk-3.0/gtk-4.0, qt6ct, xsettingsd, fastfetch, btop, vim, ohmyposh, chromium/edge flags, ml4w-dotfiles-settings, .Xresources, .gtkrc-2.0. hypr/scripts/gtk.sh (run at login) still writes GTK settings through gsettings; the switcher does not run it.
+- Wallpapers were moved out of the clone (including ml4w/wallpapers/default.jpg that ml4w-autostart and ml4w-wallpaper fall back to): until the user points ~/.config/ml4w/settings/wallpaper-folder at pictures, matugen has nothing to theme from and the statusbar stays uncolored. Colors come from matugen + awww (both need installing; awww-daemon is started here).
+- Polkit: the autostart.lua line that starts hyprpolkitagent.service or /usr/lib/polkit-gnome is removed by patches/ml4w/fedora.patch; the switcher's hyprpolkitagent fallback runs (daemons.polkit = false). hypr/scripts/xdg.sh portal paths /usr/lib -> /usr/libexec. systemd: only `systemctl --user stop/start xdg-desktop-portal*` at login (Hyprland's own startup list); nothing is written to ~/.config/systemd.
+- Login startup is hypr/conf/autostart.lua (portal restart, awww-daemon, listeners, ml4w-autostart, swaync, hypridle, cliphist). The switcher repeats the useful parts through [run].start (no portal restart, no cursor, no gtk.sh, no nm-applet beyond what ml4w-autostart starts).
+- ml4w-autostart starts nm-applet, so a tray applet appears; it also runs the Welcome app once (~/.cache/ml4w-welcome-autostart suppresses it).
+- No [[settings]]: ~/.config/ml4w/settings is a folder of one-value text files, not a json/lua table.
+- Arch-only helper scripts (ml4w-pacman, ml4w-arch-*, ml4w-install-sddm, ml4w-nvidia) are present but only matter on Arch.
+"""
+# per-monitor-workspaces.patch: Quickshell bar per monitor by id, labeled by name, marks its monitor's active one; no fixed 1..N (shell-hub's per-monitor workspace numbering)
+patches = ["ml4w/qs-name.patch", "ml4w/fedora.patch", "ml4w/per-monitor-workspaces.patch"]
+
+[[files]]
+from = "dotfiles/.config/hypr"
+to = "hypr"
+
+[[files]]
+from = "dotfiles/.config/ml4w"
+to = "ml4w"
+
+[[files]]
+from = "dotfiles/.config/quickshell"
+to = "quickshell/ml4w"
+
+[[files]]
+from = "dotfiles/.config/waybar"
+to = "waybar"
+
+[[files]]
+from = "dotfiles/.config/rofi"
+to = "rofi"
+
+[[files]]
+from = "dotfiles/.config/walker"
+to = "walker"
+
+[[files]]
+from = "dotfiles/.config/swaync"
+to = "swaync"
+
+[[files]]
+from = "dotfiles/.config/wlogout"
+to = "wlogout"
+
+[[files]]
+from = "dotfiles/.config/matugen"
+to = "matugen"
+
+[hypr]
+from = "dotfiles/.config/hypr"
+format = "lua"
+entry = "hyprland.lua"
+common = true
+
+[run]
+start = [
+  "awww-daemon",
+  "$HOME/.config/ml4w/listeners.sh --startall",
+  "$HOME/.config/ml4w/scripts/ml4w-autostart",
+  "swaync",
+  "hypridle",
+  "wl-paste --watch cliphist store",
+]
+stop = [
+  "qs -c ml4w",
+  "ml4w/listeners/",
+  "ml4w/scripts/ml4w-autostart",
+  "^swaync$",
+  "^waybar",
+  "^awww-daemon",
+  "^hypridle$",
+  "wl-paste --watch cliphist store",
+  # ml4w-autostart's nm-applet --indicator and brightness.sh daemon were left running (live test 2026-12-07)
+  "^nm-applet",
+  "hypr/scripts/brightness.sh",
+]
+# listeners.sh --startall starts each ml4w/listeners/*.sh with nohup and exits
+oneshot = ["$HOME/.config/ml4w/listeners.sh --startall"]
+
+[daemons]
+notifications = true   # swaync
+polkit = false         # patched out; hyprpolkitagent fallback
+idle = true            # hypridle
+wallpaper = true       # awww-daemon + ml4w-wallpaper
+clipboard = true       # wl-paste --watch cliphist store
+osd = false
+lock = true            # hyprlock via ml4w scripts
+bar = true
+
+[deps]
+dnf = ["NetworkManager-tui", "adw-gtk3-theme", "cargo", "eza", "figlet", "htop", "hyprshutdown", "hyprsysteminfo", "inotify-tools", "libadwaita-devel", "matugen", "neovim", "openssl-devel", "python3-devel", "qt6-qtvirtualkeyboard", "tesseract", "udiskie", "vim-enhanced", "vlc", "xclip", "ImageMagick", "SwayNotificationCenter", "awww", "blueman", "breeze-icon-theme", "brightnessctl", "btop", "cairo-gobject-devel", "cliphist", "curl", "ddcutil", "fastfetch", "firefox", "flatpak", "fontawesome-fonts-all", "fuse", "fzf", "gcc", "git", "gnome-text-editor", "gobject-introspection-devel", "grim", "gtk-layer-shell", "gtk3", "gtk4", "gvfs", "gvfs-mtp", "hypridle", "hyprland", "hyprland-guiutils", "hyprlock", "hyprpaper", "hyprpicker", "hyprpolkitagent", "hyprsunset", "jq", "kitty", "libnotify", "libsecret", "lua", "nautilus", "network-manager-applet", "nm-connection-editor", "nwg-look", "pavucontrol", "pipx", "pkgconf-pkg-config", "python3-gobject", "python3-i3ipc", "python3-pip", "python3-setuptools", "qt5-qtgraphicaleffects", "qt5-qtwayland", "qt6-qt5compat", "qt6-qtdeclarative", "qt6-qtmultimedia", "qt6-qtsvg", "qt6-qtwayland", "qt6ct", "quickshell", "rofi", "rsync", "slurp", "tar", "tesseract-langpack-eng", "tumbler", "udisks2", "unzip", "uwsm", "waybar", "wget2-wget", "wl-clipboard", "wlogout", "xdg-desktop-portal-gtk", "xdg-desktop-portal-hyprland", "xdg-user-dirs", "zsh"]
+copr = [{ repo = "lionheartp/Hyprland", packages = ["awww", "cliphist", "hypridle", "hyprland", "hyprland-guiutils", "hyprlock", "hyprpaper", "hyprpicker", "hyprpolkitagent", "hyprshutdown", "hyprsunset", "hyprsysteminfo", "nwg-look", "qt6ct", "quickshell", "uwsm"] }, { repo = "peterwu/rendezvous", packages = ["bibata-cursor-themes"] }, { repo = "che/nerd-fonts", packages = ["nerd-fonts"] }, { repo = "erikreider/SwayNotificationCenter", packages = ["SwayNotificationCenter"] }, { repo = "tofik/nwg-shell", packages = ["nwg-displays", "nwg-look"] }]
+local = [
+  { name = "matugen >= 4.0.0", method = "cargo install matugen (ML4W post-fedora.sh does --force) or use COPR avengemedia/danklinux matugen 4.2.0 / Fedora matugen 3.1.0 (too old)", url = "https://github.com/InioX/matugen", notes = "Fedora repo has 3.1.0 which is below the 4.0.0 ML4W requires; avengemedia COPR (enabled here) provides 4.2.0 so it is satisfied by `dnf install matugen` pulled from that repo - check version" },
+  { name = "nwg-displays (latest)", method = "python3 -m pip install --user --break-system-packages git+https://github.com/nwg-piotr/nwg-displays", url = "https://github.com/nwg-piotr/nwg-displays", notes = "post-fedora.sh removes the rpm and pip installs" },
+  { name = "pywalfox", method = "pip install --user pywalfox; pywalfox install", url = "https://github.com/Frewacom/pywalfox", notes = "optional Firefox theming (post-fedora.sh uses sudo pip)" },
+  { name = "grimblast", method = "setup/clean-install-grimblast.sh (installs script to ~/.local/bin or /usr/local/bin)", url = "https://github.com/hyprwm/contrib", notes = "screenshot helper; also hyprland-contrib RPM in lionheartp COPR / available repos" },
+  { name = "JetBrains Mono, FiraCode, Fira Sans, Material Icons", method = "fonts copied from setup/fonts to /usr/share/fonts (sudo) - use ~/.local/share/fonts instead; jetbrains-mono-fonts is in Fedora", url = "https://github.com/mylinuxforwork/dotfiles/tree/main/setup/fonts", notes = "fonts ship inside the repo" },
+  { name = "ml4w-walker (walker + elephant)", method = "curl -s https://raw.githubusercontent.com/mylinuxforwork/ml4w-walker/main/install.sh | bash  (ML4W setup/post.sh) - optional, launcher falls back to rofi", url = "https://github.com/mylinuxforwork/ml4w-walker", notes = "walker/elephant are not in Fedora repos" },
+  { name = "ML4W companion apps (settings, welcome, sidebar, calendar, hyprland settings)", method = "flatpak install flathub com.ml4w.settings com.ml4w.welcome com.ml4w.sidebar com.ml4w.calendar com.ml4w.hyprlandsettings", url = "https://flathub.org/", notes = "optional GTK4 apps used by menus; the quickshell sidebar/statusbar do not need them" }
+]
+missing = ["walker/elephant"]

@@ -1,0 +1,301 @@
+--- a/.config/quickshell/archeclipse/widgets/bar/Workspaces.qml	2026-12-07 00:40:09.794932653 -0800
++++ b/.config/quickshell/archeclipse/widgets/bar/Workspaces.qml	2026-12-08 14:38:00.690111384 -0800
+@@ -15,7 +15,15 @@
+     // mirrored (strip above the row, wave climbs). Every anchor below follows this.
+     property bool topBar: true
+ 
+-    property int count: 10
++    // shell-hub: one slot per workspace that exists on this monitor, by id
++    // (per-monitor ids like 111, 121 ...), instead of workspaces 1-10; the
++    // first half sits left of the special slot, the rest right of it.
++    readonly property var wsIds: {
++        Hyprland.workspaces.values;
++        return Hyprland.workspaces.values.filter(w => w.id > 0 && w.monitor?.name === root.monitorName).map(w => w.id).sort((a, b) => a - b);
++    }
++    readonly property int half: Math.ceil(root.wsIds.length / 2)
++    property int count: Math.max(1, root.wsIds.length)
+     property real barHeight: 2
+     property real iconSize: 11
+     property real btnSpacing: 0
+@@ -69,8 +77,10 @@
+ 
+     // --- derived wave geometry ---
+     // Normal slots map 1-5 → 0-4, the narrow special takes 5, 6-10 follow as 6-10.
++    // shell-hub: the same over wsIds, with the special at `half`.
+     function slotIndex(wid) {
+-        return wid <= 5 ? wid - 1 : wid;
++        const i = root.wsIds.indexOf(wid);
++        return i < 0 ? -1 : (i < root.half ? i : i + 1);
+     }
+     // Button the wave radiates from: hover wins, then special focus, else the
+     // nearest edge (slot MouseAreas track it, the strip HoverHandler clears it).
+@@ -79,7 +89,7 @@
+         if (root.hoverAnchor >= 0)
+             return root.hoverAnchor;
+         if (root.specialFocusedHere)
+-            return 5;
++            return root.half;
+         return Math.max(0, Math.min(root.count, root.slotIndex(root.focusedId)));
+     }
+     // Full height of a button's content (icon holder + gap + bar).
+@@ -145,13 +155,13 @@
+     readonly property var clientCounts: {
+         Hyprland.toplevels.values;
+         const m = {};
+-        for (let i = 1; i <= root.count; i++)
++        for (const i of root.wsIds)
+             m[i] = 0;
+         for (const t of Hyprland.toplevels.values) {
+             if (t.monitor?.name !== root.monitorName)
+                 continue;
+             const id = t.workspace?.id ?? -1;
+-            if (id >= 1 && id <= root.count)
++            if (m[id] !== undefined)
+                 m[id]++;
+         }
+         return m;
+@@ -166,7 +176,7 @@
+         const prev = root._counts;
+         const nb = Object.assign({}, root.blinking);
+         let touch = false;
+-        for (let i = 1; i <= root.count; i++) {
++        for (const i of root.wsIds) {
+             const o = prev[i] ?? 0, n = cur[i] ?? 0;
+             if (n > o && i !== root.focusedId) {
+                 // A new client on an unfocused workspace rides its own button
+@@ -301,14 +311,14 @@
+     readonly property var wsData: {
+         Hyprland.toplevels.values;
+         Hyprland.workspaces.values;
+-        const out = [];
+-        for (let i = 1; i <= root.count; i++) {
++        const out = {};
++        for (const i of root.wsIds) {
+             const tops = Hyprland.toplevels.values.filter(t => (t.workspace?.id ?? -1) === i);
+-            out.push({
++            out[i] = {
+                 id: i,
+                 occupied: tops.length > 0,
+                 icon: tops.length > 0 ? WorkspaceIcons.forToplevel(tops[0]) : WorkspaceIcons.emptyIcon
+-            });
++            };
+         }
+         return out;
+     }
+@@ -351,12 +361,12 @@
+             readonly property int wid: modelData
+             readonly property bool focused: root.focusedId === wid
+             readonly property bool occupied: {
+-                const d = root.wsData[wid - 1];
++                const d = root.wsData[wid];
+                 return d ? d.occupied : false;
+             }
+             readonly property bool alerting: root.blinking[slot.wid] !== undefined
+             readonly property string iconText: {
+-                const d = root.wsData[wid - 1];
++                const d = root.wsData[wid];
+                 return d ? d.icon : WorkspaceIcons.emptyIcon;
+             }
+ 
+@@ -525,7 +535,7 @@
+         readonly property real specialW: strip.normalW * root.specialRatio
+ 
+         Repeater {
+-            model: [1, 2, 3, 4, 5]
++            model: root.wsIds.slice(0, root.half)
+             delegate: wsSlot
+         }
+ 
+@@ -536,7 +546,7 @@
+             height: strip.height
+ 
+             // Same wave as the slots at index 5; its bar is 1px taller, hence +1.
+-            readonly property int ring: Math.min(root.maxRings, Math.abs(5 - root.focusIndex))
++            readonly property int ring: Math.min(root.maxRings, Math.abs(root.half - root.focusIndex))
+             readonly property real targetH: root.expandedHeight - root.waveStep * specialSlot.ring + 1
+             readonly property bool open: root.specialOpen
+             // Open special overrides the wave: this tab hangs alone, the rest stays
+@@ -647,12 +657,12 @@
+                 hoverEnabled: true
+                 cursorShape: Qt.PointingHandCursor
+                 onClicked: Hyprland.dispatch("hl.dsp.workspace.toggle_special()")
+-                onEntered: root.hoverAnchor = 5
++                onEntered: root.hoverAnchor = root.half
+             }
+         }
+ 
+         Repeater {
+-            model: [6, 7, 8, 9, 10]
++            model: root.wsIds.slice(root.half)
+             delegate: wsSlot
+         }
+     }
+--- a/.config/quickshell/archeclipse/widgets/overview/OverviewBody.qml
++++ b/.config/quickshell/archeclipse/widgets/overview/OverviewBody.qml
+@@ -28,9 +28,37 @@
+     readonly property real monH: (body.mon?.height ?? 0) > 0 ? body.mon.height : 1080
+ 
+     // ---- grid: all 10 workspaces, 5 columns × dynamic rows ----
++    // shell-hub: a card per workspace that exists on this monitor, by id (per-monitor ids like
++    // 111, 121 ...), instead of workspaces 1-10, labeled by name without the engine's U+FEFF marks.
++    // Plus one empty card to go to or drop a window on: the engine's next row after the last one
++    // with windows (S*100 + (row + 1)*10 + 1), or with plain ids the lowest free id.
++    readonly property var wsIds: {
++        Hyprland.workspaces.values;
++        const mine = Hyprland.workspaces.values.filter(w => w.id > 0 && w.monitor?.name === body.mon?.name);
++        const ids = mine.map(w => w.id);
++        let free = 0;
++        if (Math.max(0, ...ids) >= 100) {
++            const last = Math.max(0, ...mine.filter(w => w.toplevels.values.length > 0).map(w => w.id));
++            if (last >= 100 && last % 100 < 90)
++                free = Math.floor(last / 10) * 10 + 11;
++        } else if (ids.length > 0) {
++            const used = Hyprland.workspaces.values.map(w => w.id);
++            free = 1;
++            while (used.includes(free))
++                free++;
++        }
++        if (free > 0 && !ids.includes(free))
++            ids.push(free);
++        return ids.sort((a, b) => a - b);
++    }
++    // One not made yet gets the name the engine will give it (its row).
++    function wsName(id) {
++        const ws = Hyprland.workspaces.values.find(w => w.id === id);
++        return ws ? String(ws.name).replace(/\uFEFF/g, "") : String(id >= 100 ? Math.floor(id % 100 / 10) : id);
++    }
+     readonly property int cols: 5
+-    readonly property int rows: Math.ceil(10 / body.cols)
+-    readonly property int focusedId: Hyprland.focusedWorkspace?.id ?? 1
++    readonly property int rows: Math.max(1, Math.ceil(body.wsIds.length / body.cols))
++    readonly property int focusedId: body.mon?.activeWorkspace?.id ?? Hyprland.focusedWorkspace?.id ?? 1
+ 
+     // ---- card metrics (island is 920 wide; see OverviewIsland) ----
+     readonly property real gap: Theme.spaceSm + 4
+@@ -95,7 +123,7 @@
+             if (!g)
+                 continue;
+             const wsId = g.workspace?.id ?? -1;
+-            if (wsId < 1 || wsId > 10)
++            if (!body.wsIds.includes(wsId))
+                 continue;
+             if ((g.monitor ?? -1) !== body.monId)
+                 continue;
+@@ -123,9 +151,9 @@
+         const gx = px, gy = py;
+         const col = Math.floor(gx / (body.cardW + body.gap));
+         const row = Math.floor(gy / (body.cardH + body.gap));
+-        if (col < 0 || col >= body.cols || row < 0 || row > 1)
++        if (col < 0 || col >= body.cols || row < 0 || row >= body.rows)
+             return -1;
+-        return row * body.cols + col + 1;
++        return body.wsIds[row * body.cols + col] ?? -1;
+     }
+     // Returns true when the window moved away (tile vanishes with it).
+     function finishDrag(fromWs, addr, wrap) {
+@@ -158,7 +186,7 @@
+         body.dsp(`hl.dsp.window.close({window = "address:0x${body.normAddr(addr)}"})`);
+     }
+     function moveWindow(fromWs, addr, targetWs) {
+-        if (targetWs === fromWs || targetWs < 1 || targetWs > 10)
++        if (targetWs === fromWs || !body.wsIds.includes(targetWs))
+             return;
+         body.dsp(`hl.dsp.window.move({workspace = ${targetWs}, follow = false, window = "address:0x${body.normAddr(addr)}"})`);
+     }
+@@ -178,11 +206,11 @@
+             rowSpacing: body.gap
+ 
+             Repeater {
+-                model: 10
++                model: body.wsIds
+                 delegate: Rectangle {
+                     id: wsCard
+                     required property int modelData
+-                    readonly property int wid: modelData + 1
++                    readonly property int wid: modelData
+                     readonly property bool isFocused: wsCard.wid === body.focusedId
+                     readonly property var wins: body.allWins.filter(w => w.ws === wsCard.wid)
+                     readonly property int winCount: wsCard.wins.length
+@@ -229,7 +257,7 @@
+                     Text {
+                         anchors.centerIn: parent
+                         visible: wsCard.winCount === 0
+-                        text: wsCard.wid
++                        text: body.wsName(wsCard.wid)
+                         color: Theme.muted
+                         opacity: wsCard.isFocused ? 0.2 : 0.12
+                         font.family: Theme.fontFamily
+@@ -257,7 +285,7 @@
+                             Text {
+                                 id: wsNum
+                                 anchors.centerIn: parent
+-                                text: wsCard.wid
++                                text: body.wsName(wsCard.wid)
+                                 color: wsCard.isFocused ? Theme.accentFg : Theme.fgDim
+                                 font.family: Theme.fontFamily
+                                 font.pixelSize: Theme.typeCaption
+--- a/.config/quickshell/archeclipse/widgets/wallpaperPanel/WallpaperPanelBody.qml
++++ b/.config/quickshell/archeclipse/widgets/wallpaperPanel/WallpaperPanelBody.qml
+@@ -269,6 +269,27 @@
+     }
+ 
+     property var currentWallpapers: []           // path per workspace index, this monitor
++    // shell-hub: the workspace id in each line's `w-<id>` key (index + 1 when a line has none, as
++    // before). Display only: tiles and badges show that workspace's name (per-monitor ids like 111
++    // read "1"), and the file and the set command are unchanged.
++    property var currentWallpaperIds: []
++    function _parseCurrentIds(text) {
++        const raw = String(text || "").split("\n");
++        if (raw.length > 0 && raw[raw.length - 1] === "")
++            raw.pop();
++        return raw.map((line, i) => {
++            const m = /^\s*w-(\d+)\s*=/.exec(line);
++            return m ? Number(m[1]) : i + 1;
++        });
++    }
++    function wsIdAt(i) {
++        return root.currentWallpaperIds[i] ?? (i + 1);
++    }
++    function wsLabelAt(i) {
++        const id = root.wsIdAt(i);
++        const ws = Hyprland.workspaces.values.find(w => w.id === id);
++        return ws ? String(ws.name).replace(/\uFEFF/g, "") : String(id);
++    }
+ 
+     Component.onCompleted: {
+         // Shared store is primed at shell boot; ensure it here too for
+@@ -368,6 +389,7 @@
+         if (seq !== root._currentSeq)
+             return;
+         try {
++            root.currentWallpaperIds = root._parseCurrentIds(text);
+             root.currentWallpapers = root._parseCurrentDefaults(text).map(String);
+         } catch (e) {
+             root.notifyError("fetching current wallpapers", e);
+@@ -1415,7 +1437,7 @@
+                             const cur = root.currentWallpapers;
+                             for (let i = 0; i < cur.length; i++) {
+                                 if (cur[i] !== "" && cur[i] === tile.modelData)
+-                                    ids.push(String(i + 1));
++                                    ids.push(root.wsLabelAt(i));
+                             }
+                             return ids;
+                         }
+@@ -1819,7 +1841,7 @@
+                             id: wsTile
+                             required property string modelData
+                             required property int index
+-                            readonly property bool isFocused: Hyprland.focusedWorkspace?.id === index + 1
++                            readonly property bool isFocused: Hyprland.focusedWorkspace?.id === root.wsIdAt(index)
+                             // Original for images, first-frame thumb for videos: a live AppVideo here
+                             // decoded every workspace video forever (~10% CPU and ~1GB RSS each).
+                             readonly property string wsSource: wsTile.modelData === "" ? "" : (root.isVideoFile(wsTile.modelData) ? root.thumbFor(wsTile.modelData) : wsTile.modelData)
+@@ -1843,7 +1865,7 @@
+                                 // cached in AppImage). Videos use the first-frame thumb, no decoder.
+                                 source: wsTile.wsSource === "" ? "" : "file://" + wsTile.wsSource
+                                 sourceWidth: wsTile.width
+-                                badges: [(wsTile.index + 1).toString()]
++                                badges: [root.wsLabelAt(wsTile.index)]
+                             }
+                             Text {
+                                 // Video icon until the background thumb run delivers a frame (or

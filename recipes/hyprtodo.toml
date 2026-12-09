@@ -1,0 +1,47 @@
+id = "hyprtodo"
+name = "hyprtodo"
+group = "addon"
+parent = ""
+upstream = "0xbad4/hyprtodo"
+commit = "cd5eebe1c1c348acb862c25c689d52e8b23fa151"
+license = "MIT"
+toolkit = "Quickshell (QML) popup + sh wrapper (add-on, not a full shell)"
+description = "Floating to-do list popup (SUPER+N). Works under any shell; nothing resident."
+status = "staged"
+tagline = "Pop-up to-do list on Super+N"
+notes = """Add-on, attach = all. Upstream's install.sh writes a ~/.local/bin/hyprtodo wrapper (bin/hyprtodo with @QS_CONFIG@ substituted); here the bind runs the wrapper's steps inline (mkdir the data dir, `qs --no-duplicate -p ~/.config/quickshell/hyprtodo`), so only quickshell/hyprtodo is owned. Tasks live in ~/.local/share/hyprtodo/todos.json (not owned, survives switching). Window rule (title ^hyprtodo$) is in [hypr].lua. SUPER+N is upstream's key and may collide with a shell's own bind. Not tested via `addon enable` (not written yet)."""
+
+[addon]
+attach = "all"
+
+[[files]]
+from = "src"
+to = "quickshell/hyprtodo"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "N"
+cmd = 'sh -c "mkdir -p \"$HOME/.local/share/hyprtodo\" && HYPRTODO_FILE=\"$HOME/.local/share/hyprtodo/todos.json\" exec qs --no-duplicate -p \"$HOME/.config/quickshell/hyprtodo\""'
+desc = "To-do list"
+
+[hypr]
+lua = """
+hl.window_rule({
+  name  = "hyprtodo",
+  match = { title = "^hyprtodo$" },
+  float = true,
+  center = true,
+  rounding = 12,
+  border_size = 2,
+})
+"""
+
+[run]
+start = []
+stop = ["qs .*quickshell/hyprtodo"]
+
+[deps]
+dnf = ["hyprland", "qt6-qtdeclarative", "quickshell"]
+copr = [{ repo = "errornointernet/quickshell", packages = ["quickshell"] }]
+local = []
+missing = []

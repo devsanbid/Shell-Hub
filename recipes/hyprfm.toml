@@ -1,0 +1,24 @@
+id = "hyprfm"
+name = "HyprFM"
+group = "app"
+parent = ""
+upstream = "soyeb-jim285/hyprfm"
+commit = "21dcdc35bcac0b3b98eb5e547dc5344b6afed973"
+license = "MIT"
+toolkit = "Qt6/QML (C++ app, own 'quill' QML component lib, optional libghostty terminal via Zig)"
+description = "Qt6 file manager. App, works on any shell."
+status = "staged"
+notes = """Nothing is staged. Install the release AppImage into ~/Applications (hyprimgl lists it), or build from source into ~/.local, or the project's own flatpak remote; see [deps].local. The built-in terminal needs Zig and is skipped otherwise."""
+
+[app]
+install = "local:appimage"
+run = "hyprfm"
+
+[deps]
+dnf = ["perl-Image-ExifTool", "bat", "cmake", "fd-find", "ffmpeg-free", "git", "glib2", "glib2-devel", "gvfs", "gvfs-mtp", "gvfs-smb", "kf6-kwindowsystem", "md4c", "ninja-build", "poppler-utils", "qt6-qtbase", "qt6-qtdeclarative", "qt6-qtsvg", "qt6-qtwayland", "udisks2", "wl-clipboard", "xdg-utils"]
+copr = []
+local = [
+  { name = "hyprfm (easiest: AppImage)", method = "curl -LO \"$(curl -fsSL https://api.github.com/repos/soyeb-jim285/hyprfm/releases/latest | grep -o 'https://[^\"]*\\.AppImage')\"; chmod +x; put in ~/Applications (also picked up by hyprimgl). AppImage needs FUSE (installed) or --appimage-extract-and-run.", url = "https://github.com/soyeb-jim285/hyprfm/releases", notes = "Alternative: flatpak (own signed repo flatpak.hyprfm.soyebjim.me + Flathub KDE runtime) or source build." },
+  { name = "hyprfm (source build)", method = "git clone --recursive https://github.com/soyeb-jim285/hyprfm; cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=OFF -DCMAKE_INSTALL_PREFIX=$HOME/.local; cmake --build build; cmake --install build", url = "https://github.com/soyeb-jim285/hyprfm", notes = "needs dnf: qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtsvg-devel kf6-kwindowsystem-devel (optional, blur) glib2-devel cmake ninja-build; submodules quill and quill-icons required. Zig 0.17 (Fedora 'zig' version may differ) needed for built-in terminal, otherwise terminal is disabled; build downloads Ghostty." }
+]
+missing = []

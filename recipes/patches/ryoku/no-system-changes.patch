@@ -1,0 +1,268 @@
+diff -ruN a/ryoku/cli/internal/host/command.go b/ryoku/cli/internal/host/command.go
+--- a/ryoku/cli/internal/host/command.go	2026-12-07 00:40:54.728289218 -0800
++++ b/ryoku/cli/internal/host/command.go	2026-12-07 15:01:32.211191083 -0800
+@@ -95,6 +95,11 @@
+ 		fmt.Fprint(a.cfg.Stdout, Usage)
+ 		return ExitOK
+ 	}
++	// shell-hub: see shellhub.go; this profile changes no packages, units or boot files.
++	if msg := shellHubRefusal(args); msg != "" {
++		fmt.Fprintln(a.cfg.Stderr, msg)
++		return ExitFailure
++	}
+ 	switch args[0] {
+ 	case "init":
+ 		if len(args) != 1 {
+diff -ruN a/ryoku/cli/internal/host/shellhub.go b/ryoku/cli/internal/host/shellhub.go
+--- a/ryoku/cli/internal/host/shellhub.go	1969-12-31 16:00:00.000000000 -0800
++++ b/ryoku/cli/internal/host/shellhub.go	2026-12-07 15:01:32.211228774 -0800
+@@ -0,0 +1,71 @@
++package host
++
++// shell-hub: Ryoku runs here as a shell-hub profile on a desktop it does not
++// own. ryoku-host keeps its read-only queries and its user-scope service
++// controls, but refuses what would change the system or the whole session:
++// the Ryoku package repository (channel/url/sync: Ryoku's updater), package
++// installs and removals, enabling, disabling or reconciling units, system-scope
++// unit changes, the session environment handoff, and initramfs rebuilds.
++
++const shellHubUpdates = "Updates come through shell-hub: shell-hub stage ryoku"
++
++func shellHubRefusal(args []string) string {
++	if len(args) == 0 {
++		return ""
++	}
++	sub := ""
++	if len(args) > 1 {
++		sub = args[1]
++	}
++	switch args[0] {
++	case "repo":
++		switch sub {
++		case "set-channel", "set-url", "sync":
++			return shellHubUpdates
++		}
++	case "pkg":
++		switch sub {
++		case "install", "install-file", "remove":
++			return "shell-hub: packages come through shell-hub (shell-hub install); this profile does not install or remove them"
++		}
++	case "svc":
++		system, check := false, false
++		verb := ""
++		for _, a := range args[1:] {
++			switch a {
++			case "--system":
++				system = true
++			case "--check":
++				check = true
++			case "--user", "--now":
++			default:
++				if verb == "" {
++					verb = a
++				}
++			}
++		}
++		switch verb {
++		case "is-active", "is-enabled", "is-failed", "failed", "env", "":
++			return ""
++		case "reconcile":
++			if check {
++				return ""
++			}
++		}
++		switch verb {
++		case "enable", "disable", "reconcile", "daemon-reload":
++			return "shell-hub: this profile does not enable, disable or reconcile services"
++		}
++		if system {
++			return "shell-hub: this profile does not change system services"
++		}
++	case "session":
++		switch sub {
++		case "start", "ensure", "fix-wrappers":
++			return "shell-hub: the session is set up by shell-hub, not by this profile"
++		}
++	case "initramfs":
++		return "shell-hub: this profile does not rebuild the initramfs"
++	}
++	return ""
++}
+diff -ruN a/ryoku/cli/main.go b/ryoku/cli/main.go
+--- a/ryoku/cli/main.go	2026-12-07 15:01:32.207908671 -0800
++++ b/ryoku/cli/main.go	2026-12-07 15:01:32.211084023 -0800
+@@ -60,6 +60,14 @@
+ 		fmt.Fprintln(os.Stderr, shellHubUpdates)
+ 		os.Exit(1)
+ 	}
++	// shell-hub: nor does it repair or convert the system: `doctor` reconciles a
++	// whole Ryoku install (boot, packages, services, ~/.config), `wm use` installs
++	// and switches compositors, and `keyring set|init|apply-pam` reseeds the GNOME
++	// keyring and its PAM wiring (the secret service is shell-hub's choice).
++	if msg := shellHubRefusal(os.Args[1:]); msg != "" {
++		fmt.Fprintln(os.Stderr, msg)
++		os.Exit(1)
++	}
+ 	switch os.Args[1] {
+ 	case "update":
+ 		err = updater.Update(os.Args[2:])
+@@ -124,6 +132,27 @@
+ 
+ const shellHubUpdates = "Updates come through shell-hub: shell-hub stage ryoku"
+ 
++func shellHubRefusal(args []string) string {
++	sub := ""
++	if len(args) > 1 {
++		sub = args[1]
++	}
++	switch args[0] {
++	case "doctor":
++		return "shell-hub: `ryoku doctor` repairs a Ryoku install; it is off in this shell-hub profile"
++	case "wm":
++		if sub == "use" {
++			return "shell-hub: compositors are switched with shell-hub, not `ryoku wm use`"
++		}
++	case "keyring":
++		switch sub {
++		case "set", "init", "apply-pam":
++			return "shell-hub: the keyring and its PAM setup are not changed by this profile"
++		}
++	}
++	return ""
++}
++
+ func usage() {
+ 	fmt.Print(i18n.T("Usage: ryoku <command>\n\n  update         update the Ryoku packages (or channel commits), redeploy, reload\n  update --system  the same, plus your distribution's package upgrade\n  update --wait wait for a channel build or source check to finish\n  update --force  update despite an in-progress build or source check\n  update -v      the same, streaming the full raw output instead of the summary\n  update --gui   run the update in the background, driven from Ryoku Hub\n  track <chan>   packages: stable|unstable|v<tag>; add --source to build from a checkout\n  rollback       list releases and snapshots; --to <tag> moves back to a release; [id] guides a snapshot restore\n  status         show channel, installed/latest version, pending changes, snapshot count\n  version        <version> [<commit>]; --pretty -> <version> · <commit>, --branch -> channel\n  owner          <path>... [--json] | --map: classify config ownership\n  materialize    (internal) compose immutable base + user_edits into ~/.config\n  doctor         converge drift (--check reports only; --explain shows every reconciler)\n  wm             list|status|caps|config|act ... (provider-backed window-manager seam)\n  host           internal host abstraction used by scripts and the Hub\n  bind            set|reset <action> <chord>; list [--json]\n  plugin          new|validate|add|remove|share ...\n  bar             add|remove|move|show|hide|list|settings|position|form ...\n  help           show this help\n"))
+ }
+diff -ruN a/ryoku/hub/backend/lock.go b/ryoku/hub/backend/lock.go
+--- a/ryoku/hub/backend/lock.go	2026-12-07 00:40:54.741451179 -0800
++++ b/ryoku/hub/backend/lock.go	2026-12-07 15:01:32.211338484 -0800
+@@ -94,6 +94,10 @@
+ 		}
+ 		return setLockSkin(args[1])
+ 	case "apply-greeter":
++		// shell-hub: never install a greeter theme or rewrite the display manager config
++		if true {
++			return fmt.Errorf("shell-hub: the sign-in screen is not changed by this profile")
++		}
+ 		if len(args) < 3 {
+ 			return fmt.Errorf("lock apply-greeter needs a slug and true or false")
+ 		}
+@@ -372,9 +376,8 @@
+ 	}
+ 	// the Hub marks the skin active on this line, while the admin prompt waits
+ 	fmt.Println(lockSessionApplied)
+-	if err := escalateGreeter(slug, clockFormat24h()); err != nil {
+-		return fmt.Errorf("lock skin set for this session; the sign-in screen keeps its old one: %w", err)
+-	}
++	// shell-hub: the sign-in screen (SDDM theme and /etc/sddm.conf.d) is not
++	// changed from this profile; only the in-session lock takes the skin.
+ 	return nil
+ }
+ 
+diff -ruN a/ryoku/hyprland/modules/autostart.lua b/ryoku/hyprland/modules/autostart.lua
+--- a/ryoku/hyprland/modules/autostart.lua	2026-12-07 15:01:32.208340004 -0800
++++ b/ryoku/hyprland/modules/autostart.lua	2026-12-07 15:01:32.210935022 -0800
+@@ -1,10 +1,12 @@
+ -- The Hyprland provider's login bootstrap; a second compositor ships its own.
+ hl.on("hyprland.start", function()
+-    -- Start the GNOME keyring's secrets + pkcs11 agents before anything that
+-    -- might ask for a stored secret. Idempotent: if PAM already started it at
+-    -- login (unlock-on-login mode), this just re-prints its env and exits.
+-    hl.exec_cmd("gnome-keyring-daemon --start --components=secrets,pkcs11")
+-    hl.exec_cmd("ryoku-wm-hyprland act cursor.set Bibata-Modern-Ice 24")
++    -- shell-hub: no gnome-keyring start (the session's secret service is shell-hub's
++    -- choice) and no cursor change (shell-hub's common layer sets the cursor).
++    -- shell-hub: no systemd session target runs here: start Ryoku's wallpaper daemon
++    -- and its shell supervisor (which launches `qs -c shell`) directly. A live switch
++    -- starts the same two from the recipe's [run].start.
++    hl.exec_cmd("ryogami")
++    hl.exec_cmd("env QT_MEDIA_BACKEND=ffmpeg QT_FFMPEG_DECODING_HW_DEVICE_TYPES= ryoku-shell daemon")
+     hl.exec_cmd("gsettings set org.gnome.desktop.interface color-scheme prefer-dark")
+     -- adw-gtk3-dark, not Adwaita-dark: stock Adwaita GTK3 hardcodes its colours,
+     -- so the palette Ryoku generates barely reaches GTK3 apps, while adw-gtk3
+@@ -15,40 +17,26 @@
+     -- Papirus-Dark overlay under ~/.local/share/icons tinted to the palette and
+     -- selects it. Rebuilt on every palette change by the shell's matugen hook.
+     hl.exec_cmd("command -v ryoku-cmd-folders >/dev/null 2>&1 && ryoku-cmd-folders")
+-    -- The shared entrypoint keeps this config init-neutral while preserving
+-    -- the ordered environment handoff and stale-session restart on every
+-    -- supported service supervisor.
+-    hl.exec_cmd("ryoku-host session start xdg-desktop-portal-hyprland.service xdg-desktop-portal-gtk.service")
++    -- shell-hub: no `ryoku-host session start` (it imports this config's environment
++    -- into the systemd user manager and restarts the portals of the whole session).
+     -- Polkit authentication is answered by the shell's own agent (the island
+     -- that matches the rest of the desktop), so the stock Qt agent must not
+     -- take the session's single agent slot. Stopping it is idempotent and
+     -- harmless when it was never started.
+     -- shell-hub: ryoku-shell's agent isn't run by this profile; keep hyprpolkitagent
+-    hl.exec_cmd("command -v ryoku-monitor >/dev/null 2>&1 && ryoku-monitor autoscale")
++    -- shell-hub: no `ryoku-monitor autoscale` (it re-scales and re-lays out the
++    -- outputs live; shell-hub's common layer owns the monitor layout).
+     -- per-output tiling kept while the display link is off; does nothing when linked
+     hl.exec_cmd("command -v ryoku-output-tiling >/dev/null 2>&1 && ryoku-output-tiling restore")
+-    -- Per-device Bluetooth codec memory. WirePlumber restores a device's PROFILE
+-    -- across reconnects but not its A2DP codec, so a user who picked one has to
+-    -- pick it again every single time the buds come back. `watch` reconciles on
+-    -- every card event and owns a per-user lock, so compositor reloads cannot
+-    -- create duplicate subscriptions.
+-    hl.exec_cmd("command -v ryoku-bt-audio >/dev/null 2>&1 && ryoku-bt-audio watch")
+-    -- Keyring default: no app ever prompts for a keyring password out of the box.
+-    -- `keyring init` records the mode once and seeds a blank passwordless default
+-    -- keyring for never-ask (idempotent; a no-op once a mode is chosen). Best
+-    -- effort: an old ryoku without the subcommand just fails silently here.
+-    hl.exec_cmd("command -v ryoku >/dev/null 2>&1 && ryoku keyring init")
+-    hl.exec_cmd("command -v ryoku-gpu >/dev/null 2>&1 && ryoku-gpu persist")
+-    -- Power knobs the kernel forgets across a reboot: the battery charge ceiling
+-    -- and the PCIe link policy are plain sysfs values, so a stored choice has to
+-    -- be pushed back at login or it silently lapses. A no-op with no
+-    -- ~/.config/ryoku/power.json, and on a desktop or a box without the knobs.
+-    hl.exec_cmd("command -v ryoku-power >/dev/null 2>&1 && ryoku-power apply")
++    -- shell-hub: not run in this profile: `ryoku-bt-audio watch` (a resident
++    -- WirePlumber watcher), `ryoku keyring init` (seeds a passwordless default
++    -- GNOME keyring), `ryoku-gpu persist` (writes GPU pins, also into ~/.config/niri)
++    -- and `ryoku-power apply` (battery and PCIe sysfs knobs through polkit).
+     -- Device lighting: push the stored look back at the keyboards and mice the
+     -- user put under Ryoku's control (wallpaper picker > Settings > Lighting). A no-op, and
+     -- no OpenRGB at all, until lighting is on with a device adopted.
+     hl.exec_cmd("command -v ryoku-hub >/dev/null 2>&1 && ryoku-hub lighting apply")
+-    hl.exec_cmd("command -v ryoku-mic >/dev/null 2>&1 && ryoku-mic")
++    -- shell-hub: no `ryoku-mic` (it lowers the default microphone's volume).
+     -- Night light: hyprsunset is a plain process a reboot drops, so restore the
+     -- warm screen when the user left it on. A no-op when it was off or absent.
+     hl.exec_cmd("command -v ryoku-cmd-nightlight >/dev/null 2>&1 && ryoku-cmd-nightlight restore")
+@@ -66,6 +54,6 @@
+     -- ryoku-session-intro so every compositor's autostart calls the same
+     -- script. Bump the tour version in the helper when the tour changes
+     -- materially (beta 18 = 18).
+-    hl.exec_cmd("command -v ryoku-session-intro >/dev/null 2>&1 && ryoku-session-intro welcome")
+-    hl.exec_cmd("command -v ryoku-session-intro >/dev/null 2>&1 && ryoku-session-intro keys-hint")
++    -- shell-hub: not run: ryoku-session-intro starts with `ryoku-host svc reconcile
++    -- --user` (enables Ryoku's systemd user units) before the tour and the hint.
+ end)
+diff -ruN a/ryoku/hyprland/modules/displays.lua b/ryoku/hyprland/modules/displays.lua
+--- a/ryoku/hyprland/modules/displays.lua	2026-12-07 00:40:54.756718856 -0800
++++ b/ryoku/hyprland/modules/displays.lua	2026-12-07 15:01:32.211029222 -0800
+@@ -5,8 +5,5 @@
+ -- Ryogami's now: it adopts a hotplugged output and tears down a removed one on
+ -- its own, so no repaint nudge is sent from here (a live scale change is not yet
+ -- re-fit -- a known renderer gap).
+-local function rescale()
+-    hl.exec_cmd("command -v ryoku-monitor >/dev/null 2>&1 && ryoku-monitor autoscale")
+-end
+-hl.on("monitor.added", rescale)
+-hl.on("monitor.removed", rescale)
++-- shell-hub: off. shell-hub's common layer owns the monitor layout; autoscale
++-- would re-scale and move the outputs live on every hotplug.
+diff -ruN a/ryoku/hyprland/modules/env.lua b/ryoku/hyprland/modules/env.lua
+--- a/ryoku/hyprland/modules/env.lua	2026-12-07 15:01:32.210326938 -0800
++++ b/ryoku/hyprland/modules/env.lua	2026-12-07 15:01:32.210871951 -0800
+@@ -75,7 +75,7 @@
+ -- administrator password is asked for on a Ryoku island instead of the stock
+ -- agent's grey dialog. The daemon reads it at startup; without it the daemon
+ -- leaves the slot alone.
+-hl.env("RYOKU_POLKIT_AGENT", "1")
++-- shell-hub: no RYOKU_POLKIT_AGENT; the session keeps hyprpolkitagent
+ hl.env("QML2_IMPORT_PATH", os.getenv("HOME") .. "/.local/lib/ryoku/qt6/qml")
+ 
+ -- deploy.sh builds the ryoku-* binaries into ~/.local/bin; put it first so the

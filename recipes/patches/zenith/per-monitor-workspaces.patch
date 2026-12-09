@@ -1,0 +1,70 @@
+--- a/modules/workspaces/hyprland.py
++++ b/modules/workspaces/hyprland.py
+@@ -11,6 +11,9 @@
+     get_hyprland_connection,
+ )
+ 
++from .workspace_button import WorkspaceButton
++from gi.repository import Gdk  # type: ignore  # after workspace_button picks Gtk 3.0
++
+ 
+ def query(name: str):
+     return json.loads(get_hyprland_connection().send_command(f"j/{name}").reply)
+@@ -19,6 +22,10 @@
+ # fabric's own crashes on named and special workspaces, they have no number
+ class HyprlandWorkspaces(FabricWorkspaces):
+     def __init__(self, *args, **kwargs):
++        # shell-hub: no fixed buttons 1..10. Only the workspaces that exist on this bar's monitor get a
++        # button, sorted by id (shell-hub's workspace engine gives every monitor its own ids: 111, 121 ...).
++        kwargs["buttons"] = None
++        kwargs["buttons_factory"] = lambda ws_id: self.make_button(ws_id)
+         super().__init__(*args, **kwargs)
+         self.connection = get_hyprland_connection()
+ 
+@@ -30,6 +37,8 @@
+                 "event::createworkspacev2": self.on_create_workspace,
+                 "event::destroyworkspacev2": self.on_destroy_workspace,
+                 "event::urgent": self.on_urgent,
++                "event::moveworkspacev2": self.on_workspace_changed,
++                "event::renameworkspace": self.on_workspace_changed,
+             },
+         )
+         self.connect("scroll-event", self.do_handle_scroll)
+@@ -38,6 +47,37 @@
+             self.emit_numbered(self.workspace_created, workspace.get("id"))
+         self.emit_numbered(self.workspace_activated, query("activeworkspace").get("id"))
+ 
++    # shell-hub: the Hyprland monitor this bar is on (its GDK monitor's position; before the bar is shown,
++    # the focused monitor, which is where Hyprland puts it)
++    def bar_monitor(self) -> str | None:
++        monitors = query("monitors")
++        window = self.get_window()
++        if window is not None:
++            geometry = Gdk.Display.get_default().get_monitor_at_window(window).get_geometry()
++            for monitor in monitors:
++                if (monitor.get("x"), monitor.get("y")) == (geometry.x, geometry.y):
++                    return monitor.get("name")
++        return next((m.get("name") for m in monitors if m.get("focused")), None)
++
++    # shell-hub: a button only for a workspace on this bar's monitor (None for the others)
++    def make_button(self, ws_id: int):
++        ws = next((w for w in query("workspaces") if w.get("id") == ws_id), None)
++        monitor = self.bar_monitor()
++        if ws_id <= 0 or not ws or (monitor and ws.get("monitor") != monitor):
++            return None
++        return WorkspaceButton(id=ws_id)
++
++    # shell-hub: a workspace moved to another monitor (or was renamed): drop its button and ask again
++    def on_workspace_changed(self, _, event: HyprlandEvent):
++        if not str(event.data[0]).isdigit():
++            return
++        ws_id = int(event.data[0])
++        was_active = self._active_workspace == ws_id
++        self.workspace_destroyed(ws_id)
++        self.workspace_created(ws_id)
++        if was_active and (btn := self._buttons.get(ws_id)):
++            btn.active = True
++
+     @staticmethod
+     def emit_numbered(signal, ws_id: int | str | None):
+         if str(ws_id).isdigit():

@@ -1,0 +1,88 @@
+diff -ruN a/bin/rice-theme b/bin/rice-theme
+--- a/bin/rice-theme	2026-12-07 00:40:19.876994922 -0800
++++ b/bin/rice-theme	2026-12-07 12:33:21.675743345 -0800
+@@ -899,6 +899,9 @@
+     """a wallpaper of the repo by its name: the copy the installer put in your Wallpapers folder, else downloaded"""
+     if not re.match(r"^[\w.-]{1,80}\.(jpg|jpeg|png|webp)$", name or ""):
+         return ""
++    # shell-hub: the anime wallpapers removed with the Manga and Teal Street presets are never downloaded again
++    if name.lower() in ("manga-mono.jpg", "teal-street.jpg"):
++        return ""
+     try:
+         pics = subprocess.run(["xdg-user-dir", "PICTURES"], capture_output=True, text=True, timeout=3).stdout.strip()
+     except Exception:
+diff -ruN a/bin/rice-update b/bin/rice-update
+--- a/bin/rice-update	2026-12-07 00:40:19.876994922 -0800
++++ b/bin/rice-update	2026-12-07 12:33:21.675665354 -0800
+@@ -587,8 +587,35 @@
+                       "show": bool(items) and not first and seen != ver and ver == inst}))
+ 
+ 
++# shell-hub: this copy is staged by shell-hub, which re-applies its patches (the anime removal among them) on
++# every stage. Updating from GitHub would bring back what was removed, so nothing here checks GitHub or installs.
++SHELLHUB_MSG = "Updates come through shell-hub: shell-hub stage darkshadow"
++
++
++def shellhub_notice():
++    print(SHELLHUB_MSG)
++    if shutil.which("notify-send"):
++        subprocess.call(["notify-send", "-a", APP, APP, SHELLHUB_MSG],
++                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
++
++
+ def main(a):
+     cmd = a[1] if len(a) > 1 else ""
++    if cmd == "check":
++        have = installed()
++        st = {"installed": have, "latest": have, "update": False, "changes": 0, "commit": "", "news": [],
++              "checked": int(time.time()), "error": SHELLHUB_MSG}
++        print(json.dumps(st) if "--json" in a else SHELLHUB_MSG)
++        return
++    if cmd == "watch":
++        if len(a) > 2 and a[2] == "state":
++            print(json.dumps({"watch": False, "every_minutes": cfg()["every_minutes"]}))
++        elif len(a) > 2 and a[2] in ("on", "off"):
++            print(SHELLHUB_MSG)
++        return       # no background checks
++    if cmd not in ("whatsnew", "whatsnew-seen", "-h", "--help", "help"):
++        shellhub_notice()
++        return
+     if cmd == "whatsnew":
+         whatsnew(a[2] if len(a) > 2 else None)
+         return
+diff -ruN a/quickshell/rice-settings/AboutPage.qml b/quickshell/rice-settings/AboutPage.qml
+--- a/quickshell/rice-settings/AboutPage.qml	2026-12-07 00:40:19.885994977 -0800
++++ b/quickshell/rice-settings/AboutPage.qml	2026-12-07 12:33:21.675910746 -0800
+@@ -75,7 +75,6 @@
+                 Row {
+                     spacing: 8
+                     topPadding: 4
+-                    Btn { text: I18n.t("Update Center"); sym: "system_update_alt"; icon: "\uf021"; primary: true; onClicked: page.ctl.page = 35 }
+                     Btn { text: I18n.t("GitHub"); sym: "code"; icon: ""; onClicked: page.open("https://github.com/shadowww-dev/DarkShadowShell") }
+                 }
+             }
+diff -ruN a/quickshell/rice-settings/RegionPage.qml b/quickshell/rice-settings/RegionPage.qml
+--- a/quickshell/rice-settings/RegionPage.qml	2026-12-07 00:40:19.886994984 -0800
++++ b/quickshell/rice-settings/RegionPage.qml	2026-12-07 12:33:21.675936796 -0800
+@@ -121,6 +121,7 @@
+             onToggled: function(v) { page.runBin(["rice-lyrics", v ? "on" : "off"], v ? I18n.t("Lyrics lookups on") : I18n.t("Lyrics lookups off")) }
+         }
+         ToggleRow {
++            visible: false   // shell-hub: updates come through shell-hub, so no update checks
+             label: I18n.t("Check for updates"); desc: I18n.t("Asks GitHub once a day whether a new version is out, and tells you")
+             checked: !(page.on.updates && page.on.updates.watch === false)
+             onToggled: function(v) { page.runBin(["rice-update", "watch", v ? "on" : "off"], v ? I18n.t("Update checks on") : I18n.t("Update checks off")) }
+diff -ruN a/quickshell/rice-settings/shell.qml b/quickshell/rice-settings/shell.qml
+--- a/quickshell/rice-settings/shell.qml	2026-12-07 00:40:19.887994989 -0800
++++ b/quickshell/rice-settings/shell.qml	2026-12-07 12:33:21.675873516 -0800
+@@ -447,8 +447,8 @@
+         { group: "snd", name: "Sound & language", icon: "\uf028", sym: "graphic_eq", pages: [1, 46, 10, 26], caption: I18n.t("Sounds, the equalizer, notifications, language and region") },
+         { group: "sys", name: "System", icon: "\uf013", sym: "settings", pages: [41, 43, 44, 38, 30, 31, 28, 5, 23, 15], caption: I18n.t("Care, profiles, screen time, your account, keybinds, languages, monitors, recording, keyboard and services") },
+         { group: "game", name: "Gaming", icon: "\uf11b", sym: "sports_esports", pages: [16], caption: I18n.t("Play without distractions") },
+-        { group: "about", name: "About", icon: "\uf05a", sym: "info", pages: [17], caption: I18n.t("Version, system and credits") },
+-        { group: "upd", name: "Update Center", icon: "\uf021", sym: "system_update_alt", pages: [35], caption: I18n.t("Get the newest version, right here") }
++        { group: "about", name: "About", icon: "\uf05a", sym: "info", pages: [17], caption: I18n.t("Version, system and credits") }
++        // shell-hub: no Update Center (updates come through shell-hub: shell-hub stage darkshadow)
+     ]
+     // the navigation rail: Home, then one stop per group (Gaming hub and About are groups with one page)
+     readonly property var rail: [{ gid: "", name: "Home", icon: "\uf015", sym: "home", pages: [0], caption: I18n.t("Your desktop at a glance") }]

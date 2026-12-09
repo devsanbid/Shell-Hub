@@ -1,0 +1,255 @@
+diff -ruN a/home/.config/hypr/hypridle.conf b/home/.config/hypr/hypridle.conf
+--- a/home/.config/hypr/hypridle.conf	1969-12-31 16:00:00.000000000 -0800
++++ b/home/.config/hypr/hypridle.conf	2026-12-07 12:46:41.835166934 -0800
+@@ -0,0 +1,52 @@
++# hypridle — idle management (lock / screen off / suspend)
++# docs: https://wiki.hypr.land/Hypr-Ecosystem/hypridle/
++
++general {
++    lock_cmd = pidof hyprlock || hyprlock        # avoids launching several hyprlocks at once
++    before_sleep_cmd = loginctl lock-session     # locks BEFORE suspending
++    # Lua syntax (Hyprland 0.55+). A bare `dpms on` is a syntax error in Lua
++    # and hyprctl exits with code 7 without doing anything: the screen would
++    # stay BLACK on resume from suspend. It is the costliest failure on this
++    # list, because it looks as if the laptop does not wake up.
++    after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({ action = "on" })'   # turns the screen on at wake-up
++    ignore_wayland_inhibit = false               # honours Waybar's caffeine cup
++}
++
++# 5 min → dims the brightness (a gentle warning that it is about to lock)
++#
++# The guard is NOT redundant. A desktop machine has no internal panel, which
++# means there is no /sys/class/backlight at all — and brightnessctl WITHOUT A
++# CLASS walks the classes in order (backlight, then leds) and takes the first
++# one that has anything. Without the guard, after five minutes of not touching
++# anything the tower would start turning off the caps-lock LED and "restoring"
++# it on return: a lock warning nobody understands and that leaves the keyboard
++# changed on top of that.
++#
++# Belt and braces: the grep decides WHETHER anything is done, and `-c backlight`
++# decides ON WHAT. `-l` lists every device with its class and exits with code 0
++# even when there is no backlight one, so what rules is the grep, not the exit
++# code. With a panel: the usual warning. Without one: nothing, silently.
++listener {
++    timeout = 300
++    on-timeout = brightnessctl -l 2>/dev/null | grep -q "class 'backlight'" && brightnessctl -c backlight -s set 10%
++    on-resume = brightnessctl -l 2>/dev/null | grep -q "class 'backlight'" && brightnessctl -c backlight -r
++}
++
++# 6 min → locks the session
++listener {
++    timeout = 360
++    on-timeout = loginctl lock-session
++}
++
++# 7 min → turns the screen off
++listener {
++    timeout = 420
++    on-timeout = hyprctl dispatch 'hl.dsp.dpms({ action = "off" })'
++    on-resume = hyprctl dispatch 'hl.dsp.dpms({ action = "on" })'
++}
++
++# 20 min → suspends the machine
++listener {
++    timeout = 1200
++    on-timeout = systemctl suspend
++}
+diff -ruN a/home/.config/hypr/hyprland.conf b/home/.config/hypr/hyprland.conf
+--- a/home/.config/hypr/hyprland.conf	2026-12-07 12:46:41.836365162 -0800
++++ b/home/.config/hypr/hyprland.conf	2026-12-07 12:46:41.836761665 -0800
+@@ -240,7 +240,7 @@
+ # ==========================================================================
+ #  MOTION. The same scale as quickshell/Appearance.qml.
+ #  Speed is in DECISECONDS: 1.3 = 130 ms. They are literally the same four
+-#  numbers as the tokens in ~/.config/quickshell/Appearance.qml, so that a
++#  numbers as the tokens in ~/.config/quickshell/pocket/Appearance.qml, so that a
+ #  window and the notch move to the same pulse.
+ #
+ #     RESPONSE   1.3 / 1.3    focus, zoom, border colour
+@@ -506,7 +506,7 @@
+ 
+ bind = $mainMod, P, pseudo, # dwindle
+ bind = $mainMod, J, layoutmsg, togglesplit # dwindle
+-bind = $mainMod, G, exec, ~/.config/quickshell/reload.sh   # recarga Quickshell (barra + notch)
++bind = $mainMod, G, exec, ~/.config/quickshell/pocket/reload.sh   # recarga Quickshell (barra + notch)
+ bind = $mainMod, W, global, quickshell:bar   # ocultar/mostrar la barra superior
+ 
+ # Move focus with mainMod + SHIFT + arrow keys
+diff -ruN a/home/.config/hypr/hyprland.lua b/home/.config/hypr/hyprland.lua
+--- a/home/.config/hypr/hyprland.lua	2026-12-07 12:46:41.837911813 -0800
++++ b/home/.config/hypr/hyprland.lua	2026-12-07 12:46:41.838261815 -0800
+@@ -223,7 +223,7 @@
+ -- ==========================================================================
+ --  MOTION. The same scale as quickshell/Appearance.qml.
+ --  Speed is in DECISECONDS: 1.3 = 130 ms. They are literally the same four
+---  numbers as the tokens in ~/.config/quickshell/Appearance.qml, so that a
++--  numbers as the tokens in ~/.config/quickshell/pocket/Appearance.qml, so that a
+ --  window and the notch move to the same pulse.
+ --
+ --     RESPONSE   1.3 / 1.3    focus, zoom, border colour
+@@ -574,10 +574,10 @@
+ hl.bind(mainMod .. " + SHIFT + V", hl.dsp.global("quickshell:clipboard"))
+ 
+ -- Basics
+-hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd("uwsm app -- " .. terminal))
++hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))
+ hl.bind(mainMod .. " + C", hl.dsp.window.close())
+ hl.bind(mainMod .. " + M", hl.dsp.exit())
+-hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("uwsm app -- " .. fileManager))
++hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
+ 
+ 
+ -- Local AI: a panel that knows this system. Special workspace so that the
+@@ -597,7 +597,7 @@
+ hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("~/.config/hypr/scripts/toggle-float-centered.sh"))
+ hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
+ hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))
+-hl.bind(mainMod .. " + G", hl.dsp.exec_cmd("~/.config/quickshell/reload.sh"))
++hl.bind(mainMod .. " + G", hl.dsp.exec_cmd("~/.config/quickshell/pocket/reload.sh"))
+ 
+ -- Quickshell (bar + notch). 'global' reaches the shell over IPC.
+ hl.bind(mainMod .. " + R",         hl.dsp.global("quickshell:launcher"))   -- launcher from the notch
+diff -ruN a/home/.config/hypr/hyprlock.conf b/home/.config/hypr/hyprlock.conf
+--- a/home/.config/hypr/hyprlock.conf	2026-12-07 12:46:41.839423633 -0800
++++ b/home/.config/hypr/hyprlock.conf	2026-12-07 12:46:41.839783805 -0800
+@@ -41,7 +41,7 @@
+ # the desktop.
+ background {
+     monitor =
+-    path = /home/diego/.cache/wal/lockbg
++    path = ~/.cache/wal/lockbg
+     blur_passes = 2
+     blur_size = 4
+     noise = 0.008
+diff -ruN a/home/.config/quickshell/Config.qml b/home/.config/quickshell/Config.qml
+--- a/home/.config/quickshell/Config.qml	2026-12-07 12:46:41.840922083 -0800
++++ b/home/.config/quickshell/Config.qml	2026-12-07 12:46:41.841267515 -0800
+@@ -4,7 +4,7 @@
+ // here and is saved to ~/.config/quickshell-rice.json. The Settings app writes
+ // to this and the bar and the notch react live.
+ //
+-// MIND the path: the file lives OUTSIDE ~/.config/quickshell/ on purpose.
++// MIND the path: the file lives OUTSIDE ~/.config/quickshell/pocket/ on purpose.
+ // Quickshell watches its configuration directory to hot-reload, and saving in
+ // there every time you move a slider would trigger a reload for every pixel.
+ pragma Singleton
+diff -ruN a/home/.config/quickshell/Displays.qml b/home/.config/quickshell/Displays.qml
+--- a/home/.config/quickshell/Displays.qml	2026-12-07 12:46:41.842400413 -0800
++++ b/home/.config/quickshell/Displays.qml	2026-12-07 12:46:41.842765345 -0800
+@@ -34,7 +34,7 @@
+     id: root
+ 
+     readonly property string home: Quickshell.env("HOME")
+-    readonly property string tool: root.home + "/.config/quickshell/scripts/monitors.py"
++    readonly property string tool: root.home + "/.config/quickshell/pocket/scripts/monitors.py"
+ 
+     // Everything plugged in, on or not, exactly as monitors.py reports it.
+     property var monitors: []
+diff -ruN a/home/.config/quickshell/reload.sh b/home/.config/quickshell/reload.sh
+--- a/home/.config/quickshell/reload.sh	2026-12-07 12:46:41.843939584 -0800
++++ b/home/.config/quickshell/reload.sh	2026-12-07 12:46:41.844281096 -0800
+@@ -45,7 +45,7 @@
+         # keeps hold of the lock for as long as it lives and the next Super+G
+         # finds the flock taken and does nothing. The shortcut stopped working
+         # after the first time.
+-        setsid -f qs -n >/dev/null 2>&1 </dev/null 9>&-
++        setsid -f qs -c pocket -n >/dev/null 2>&1 </dev/null 9>&-
+     fi
+ fi
+ 
+diff -ruN a/home/.config/quickshell/SettingsAbout.qml b/home/.config/quickshell/SettingsAbout.qml
+--- a/home/.config/quickshell/SettingsAbout.qml	2026-12-07 12:46:41.845450724 -0800
++++ b/home/.config/quickshell/SettingsAbout.qml	2026-12-07 12:46:41.845819596 -0800
+@@ -154,7 +154,7 @@
+             SettingsControls.Row_ {
+                 label: I18n.tr("Código del shell")
+                 hint: I18n.tr("Barra, notch, paneles, lanzador, selector de fondos y esta misma ventana.")
+-                SettingsControls.Val_ { text: "~/.config/quickshell/" }
++                SettingsControls.Val_ { text: "~/.config/quickshell/pocket/" }
+             }
+             SettingsControls.Row_ {
+                 // ONLY IF THE FILE IS REALLY THERE.
+diff -ruN a/home/.config/quickshell/ShellState.qml b/home/.config/quickshell/ShellState.qml
+--- a/home/.config/quickshell/ShellState.qml	2026-12-07 12:46:41.846967574 -0800
++++ b/home/.config/quickshell/ShellState.qml	2026-12-07 12:46:41.847352716 -0800
+@@ -912,7 +912,7 @@
+ 
+     Process {
+         id: cavaProc
+-        command: ["cava", "-p", root.home + "/.config/quickshell/scripts/cava.conf"]
++        command: ["cava", "-p", root.home + "/.config/quickshell/pocket/scripts/cava.conf"]
+         stdout: SplitParser {
+             onRead: function (line) {
+                 const parts = line.split(";");
+@@ -1023,7 +1023,7 @@
+     // that the very same day.
+     Process {
+         id: sysstatsProc
+-        command: [root.home + "/.config/quickshell/scripts/sysstats.sh"]
++        command: [root.home + "/.config/quickshell/pocket/scripts/sysstats.sh"]
+         running: true
+         // Relaunch with a 2 s breather. The breather matters: if the script
+         // were really broken (a syntax error, a missing binary) without it we
+@@ -1995,7 +1995,7 @@
+     property bool githubLoading: false
+     Process {
+         id: githubProc
+-        command: [Quickshell.env("HOME") + "/.config/quickshell/scripts/github-stats.py"]
++        command: [Quickshell.env("HOME") + "/.config/quickshell/pocket/scripts/github-stats.py"]
+         stdout: StdioCollector {
+             onStreamFinished: {
+                 try {
+@@ -2198,7 +2198,7 @@
+     // rofi scripts. Nothing is decoded here: an image entry is binary, and
+     // putting binaries into a QML string is asking for something to break
+     // silently. The script delivers id, type, thumbnail path and label.
+-    readonly property string clipTool: root.home + "/.config/quickshell/scripts/cliphist-tool.sh"
++    readonly property string clipTool: root.home + "/.config/quickshell/pocket/scripts/cliphist-tool.sh"
+ 
+     property var clipItems: []
+     property bool clipLoading: false
+diff -ruN a/home/.config/quickshell/TopShell.qml b/home/.config/quickshell/TopShell.qml
+--- a/home/.config/quickshell/TopShell.qml	2026-12-07 12:46:41.848536044 -0800
++++ b/home/.config/quickshell/TopShell.qml	2026-12-07 12:46:41.848894367 -0800
+@@ -15,7 +15,7 @@
+ //
+ // One single window (caelestia/drawers approach): one state, one mask, one
+ // fullscreen handling. Data and state in ShellState.qml.
+-// Test in isolation:  qs -p ~/.config/quickshell/TopShell.qml
++// Test in isolation:  qs -p ~/.config/quickshell/pocket/TopShell.qml
+ import Quickshell
+ import Quickshell.Wayland
+ import Quickshell.Hyprland
+diff -ruN a/home/.config/systemd/user/bt-agent.service b/home/.config/systemd/user/bt-agent.service
+--- a/home/.config/systemd/user/bt-agent.service	2026-12-07 12:46:41.850040755 -0800
++++ b/home/.config/systemd/user/bt-agent.service	2026-12-07 12:46:41.850391577 -0800
+@@ -11,7 +11,7 @@
+ # there, the agent keeps pairing (blind, with no face in the notch) instead of
+ # not pairing at all.
+ Description=Bluetooth pairing agent (notch)
+-Documentation=file:///home/diego/.config/quickshell/scripts/bt-agent.py
++Documentation=file:///home/diego/.config/quickshell/pocket/scripts/bt-agent.py
+ PartOf=graphical-session.target
+ After=graphical-session.target
+ ConditionEnvironment=WAYLAND_DISPLAY
+@@ -21,7 +21,7 @@
+ 
+ [Service]
+ Type=simple
+-ExecStart=/usr/bin/python3 %h/.config/quickshell/scripts/bt-agent.py
++ExecStart=/usr/bin/python3 %h/.config/quickshell/pocket/scripts/bt-agent.py
+ Restart=on-failure
+ RestartSec=2s
+ Slice=session.slice
+diff -ruN a/home/.config/systemd/user/quickshell.service b/home/.config/systemd/user/quickshell.service
+--- a/home/.config/systemd/user/quickshell.service	2026-12-07 12:46:41.851507305 -0800
++++ b/home/.config/systemd/user/quickshell.service	2026-12-07 12:46:41.851856627 -0800
+@@ -11,7 +11,7 @@
+ # is already running, so this unit and the habit of relaunching from the
+ # terminal live together without ending up with two bars.
+ Description=Quickshell: bar, notch and panels
+-Documentation=file:///home/diego/.config/quickshell/README.md
++Documentation=file:///home/diego/.config/quickshell/pocket/README.md
+ PartOf=graphical-session.target
+ After=graphical-session.target
+ ConditionEnvironment=WAYLAND_DISPLAY

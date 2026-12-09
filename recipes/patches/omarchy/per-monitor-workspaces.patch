@@ -1,0 +1,223 @@
+diff --color -ruN a/bin/omarchy-hyprland-window-close-all b/bin/omarchy-hyprland-window-close-all
+--- a/bin/omarchy-hyprland-window-close-all
++++ b/bin/omarchy-hyprland-window-close-all
+@@ -20,8 +20,8 @@
+   hyprctl --batch "$batch" >/dev/null
+ fi
+ 
+-# Move to the focused monitor's first workspace
+-hyprctl dispatch 'o.workspaces.focus(1)' >/dev/null 2>&1 || hyprctl dispatch workspace 1
++# shell-hub: stay on the workspace each monitor shows (upstream went to
++# workspace 1, which the workspace engine doesn't use)
+ 
+ if [[ -n ${waiter:-} ]]; then
+   # No matching process means the applications have already exited.
+diff --color -ruN a/default/hypr/monitor-workspaces.lua b/default/hypr/monitor-workspaces.lua
+--- a/default/hypr/monitor-workspaces.lua
++++ b/default/hypr/monitor-workspaces.lua
+@@ -26,6 +26,10 @@
+ local paths = require("default.hypr.paths")
+ 
+ local SLOTS = 10
++-- shell-hub: off. Its workspace engine (or plain Hyprland numbering when the
++-- engine is off) owns the numbers, so nothing here renumbers, moves or creates
++-- workspaces: no blocks of ten, and Super + 3 is just workspace 3.
++local PER_MONITOR = false
+ local STATE_DIR = paths.state_home .. "/omarchy/monitors"
+ local STATE_FILE = STATE_DIR .. "/workspaces"
+ local MERGED_FILE = STATE_DIR .. "/workspaces-merged"
+@@ -302,6 +306,9 @@
+ 
+ -- The workspace id of a slot on a monitor.
+ function M.workspace_id(monitor, slot)
++  if not PER_MONITOR then
++    return slot
++  end
+   local by_connector = assign(connected())
+   return (by_connector[monitor.name] or 0) * SLOTS + slot
+ end
+@@ -348,6 +355,9 @@
+ -- with any workspace it finds, or a fresh one with the lowest free number, so
+ -- put the monitor back on one of its own.
+ local function settle(monitor, monitors, by_connector)
++  if not PER_MONITOR then
++    return
++  end
+   local block = by_connector[monitor.name]
+   local active = monitor.active_workspace
+ 
+@@ -361,6 +371,9 @@
+ -- keeps Hyprland from swapping the two monitors' workspaces when it is visible
+ -- over there.
+ local function reclaim(monitor, id)
++  if not PER_MONITOR then
++    return
++  end
+   local workspace = hl.get_workspace(id)
+   if not workspace or (workspace.monitor and workspace.monitor.name == monitor.name) then
+     return
+@@ -378,6 +391,9 @@
+ -- Renumber a workspace into a block, keeping its slot when that one is free and
+ -- taking the first free one otherwise. False when all ten are taken.
+ local function adopt(workspace, block)
++  if not PER_MONITOR then
++    return false
++  end
+   local wanted = block * SLOTS + (workspace.id - 1) % SLOTS + 1
+   local candidates = { wanted }
+   for slot = 1, SLOTS do
+@@ -543,6 +559,11 @@
+   end
+ 
+   local by_connector, identities = assign(monitors)
++  -- shell-hub: the state file (connector -> identity) stays up to date for
++  -- omarchy-hyprland-monitor-identity; the workspaces are left alone.
++  if not PER_MONITOR then
++    return
++  end
+   local focused_window = hl.get_active_window()
+   local focused_monitor = hl.get_active_monitor()
+   local focused_name = focused_monitor and focused_monitor.name
+diff --color -ruN a/shell/plugins/bar/widgets/Workspaces.qml b/shell/plugins/bar/widgets/Workspaces.qml
+--- a/shell/plugins/bar/widgets/Workspaces.qml
++++ b/shell/plugins/bar/widgets/Workspaces.qml
+@@ -10,12 +10,11 @@
+   id: root
+   moduleName: "omarchy.workspaces"
+ 
+-  // Every monitor has workspaces 1-10 of its own, which Hyprland numbers in a
+-  // block of ten per monitor: 1-10, 11-20, and so on (see
+-  // default/hypr/monitor-workspaces.lua). Each bar shows its own monitor's block,
+-  // numbered 1-10, and the one that monitor shows, whichever monitor has focus.
+-  readonly property int slots: 10
+-
++  // shell-hub: each bar shows the workspaces that exist on its own monitor, by
++  // id, each under its Hyprland name. shell-hub's workspace engine numbers them
++  // 111, 121 … per monitor and names them "1", "2", "2-3" …; without it they are
++  // 1, 2, 3 … named the same. The one the monitor shows is marked, whichever
++  // monitor has focus.
+   readonly property var monitor: {
+     var window = root.QsWindow.window
+     var screen = window ? window.screen : null
+@@ -23,49 +22,10 @@
+   }
+   readonly property string monitorName: root.monitor ? root.monitor.name : ""
+ 
+-  // Connector -> block, from the file Hyprland keeps them in.
+-  property var blocks: ({})
+-
+-  function readBlocks(text) {
+-    var next = {}
+-    var lines = String(text || "").split("\n")
+-    for (var i = 0; i < lines.length; i++) {
+-      var fields = lines[i].split("\t")
+-      if (fields.length >= 3 && fields[1] !== "") next[fields[1]] = parseInt(fields[0], 10)
+-    }
+-    root.blocks = next
+-  }
+-
+-  FileView {
+-    path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy/monitors/workspaces"
+-    watchChanges: true
+-    printErrors: false
+-    onFileChanged: reload()
+-    onLoaded: root.readBlocks(text())
+-    onLoadFailed: root.readBlocks("")
+-  }
+-
+-  function blockOf(id) {
+-    return Math.floor((id - 1) / root.slots)
+-  }
+-
+-  function slotOf(id) {
+-    return (id - 1) % root.slots + 1
+-  }
+-
+   function activeWorkspaceId() {
+     return root.monitor && root.monitor.activeWorkspace ? root.monitor.activeWorkspace.id : -1
+   }
+ 
+-  // Until Hyprland has written the file, the workspace a monitor shows is in
+-  // its own block.
+-  readonly property int block: {
+-    var block = root.blocks[root.monitorName]
+-    if (block !== undefined) return block
+-    var active = root.activeWorkspaceId()
+-    return active > 0 ? root.blockOf(active) : 0
+-  }
+-
+   function workspaceById(id) {
+     var values = Hyprland.workspaces.values
+     for (var i = 0; i < values.length; i++) {
+@@ -75,28 +35,17 @@
+     return null
+   }
+ 
+-  // The first five of the monitor's own, and any of the rest that exist. After
+-  // them come workspaces that are only visiting: those of a monitor that is
+-  // unplugged, which had no room to join this one's.
++  // The workspaces on this monitor that exist (special ones left out), by id.
+   function workspaceIds() {
+-    var base = root.block * root.slots
+-    var ids = [base + 1, base + 2, base + 3, base + 4, base + 5]
+-    var guests = []
++    var ids = []
+     var values = Hyprland.workspaces.values
+ 
+     for (var i = 0; i < values.length; i++) {
+-      var id = values[i].id
+-      if (id <= 0) continue
+-      if (root.blockOf(id) === root.block) {
+-        if (ids.indexOf(id) === -1) ids.push(id)
+-      } else if (values[i].monitor && values[i].monitor.name === root.monitorName) {
+-        guests.push(id)
+-      }
++      if (values[i].id > 0 && values[i].monitor && values[i].monitor.name === root.monitorName) ids.push(values[i].id)
+     }
+ 
+     ids.sort(function(left, right) { return left - right })
+-    guests.sort(function(left, right) { return left - right })
+-    return ids.concat(guests)
++    return ids
+   }
+ 
+   function dispatch(expression) {
+@@ -104,11 +53,7 @@
+   }
+ 
+   function focusWorkspace(id) {
+-    if (root.blockOf(id) === root.block) {
+-      root.dispatch("o.workspaces.focus(" + root.slotOf(id) + ", \"" + root.monitorName + "\")")
+-    } else {
+-      root.dispatch("hl.dsp.focus({ workspace = \"" + id + "\" })")
+-    }
++    root.dispatch("hl.dsp.focus({ workspace = \"" + id + "\" })")
+   }
+ 
+   // A wheel notch moves one entry along the row, and a touchpad adds up its
+@@ -261,20 +206,16 @@
+         readonly property var workspace: root.workspaceById(modelData)
+         readonly property bool occupied: workspace !== null && workspace.toplevels.values.length > 0
+         readonly property bool shown: root.monitor !== null && root.monitor.activeWorkspace !== null && root.monitor.activeWorkspace.id === modelData
+-        readonly property int slot: root.slotOf(modelData)
+-        readonly property bool firstGuest: root.blockOf(modelData) !== root.block && index > 0 && root.blockOf(root.workspaceIds()[index - 1]) === root.block
+-        required property int index
+-
+-        // A gap sets visiting workspaces apart from the monitor's own.
+-        Layout.leftMargin: firstGuest && !root.vertical ? Style.space(6) : 0
+-        Layout.topMargin: firstGuest && root.vertical ? Style.space(6) : 0
++        // shell-hub: without the engine's U+FEFF marks (fixedWidth below counts characters)
++        readonly property string workspaceName: workspace !== null && workspace.name !== "" ? workspace.name.replace(/\uFEFF/g, "") : String(modelData)
+ 
+         bar: root.bar
+-        text: shown ? root.modeGlyph(root.activeMode) : (slot === root.slots ? "0" : String(slot))
++        text: shown ? root.modeGlyph(root.activeMode) : workspaceName
+         opacity: occupied || shown ? 1 : 0.5
+         horizontalMargin: 6
+         verticalPadding: 6
+-        fixedWidth: root.vertical ? root.barSize : Style.space(20)
++        // A "2-3" or "10" name takes the width it needs.
++        fixedWidth: root.vertical ? root.barSize : (workspaceName.length > 1 && !shown ? -1 : Style.space(20))
+         fixedHeight: root.barSize
+         onPressed: function() {
+           if (shown) root.cycleLayout()

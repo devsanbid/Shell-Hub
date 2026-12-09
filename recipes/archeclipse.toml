@@ -1,0 +1,105 @@
+# ArchEclipse: Quickshell shell with its own Lua Hyprland config, bar islands, wallpaper daemon (walleclipse) and theme applier (coloreclipse).
+id = "archeclipse"
+name = "ArchEclipse"
+group = "shell"
+parent = ""
+upstream = "AymanLyesri/ArchEclipse"
+commit = "8293d0f4867c4b3dd5de9b9d45db31c04f44a3fb"
+license = "GPL-3.0"
+toolkit = "quickshell (Qt6/QML) + C/Python/Bash helpers"
+description = "Quickshell shell with side islands, wallpaper switcher, launcher, chatbot, lock screen; ships its own Lua Hyprland config."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Side islands, a wallpaper switcher and a chatbot"
+notes = """
+- Shell is already at quickshell/archeclipse upstream (bar.lua starts `qs -n -p ~/.config/quickshell/archeclipse`); hypr/ is the whole
+  upstream hypr dir (hyprland.lua + config/ + maintenance/ (Arch installers, unused)).
+- Needs walleclipse and coloreclipse (cargo install --git, see [deps].local) and hyprpolkitagent; exec.lua also starts nm-applet and blueman-applet.
+- Not taken: kitty/foot/zsh/btop/cava/fastfetch/qt6ct/pipewire configs, systemd timers (battery/updates checks), greeter (needs sudo/greetd), evremap.
+- Anime removal (no-anime.patch + [anime].delete): booru viewer left tab, manga reader tab, waifu right-panel widget, booru/manga scripts and
+  BooruActions/FastfetchPins services (pins are booru images), booru favorites/pins stats card, booru API key and user-agent rows, booru
+  settings state and its persistence, Booru window rule, `waifu` zsh alias, Wallhaven 'Anime' category (bit forced off in wallhaven.py and QML).
+  Left tab order is now UserProfile, ChatBot, SettingsWidget, CustomScripts, KeyBinds, Donations, Plugins (indices in LeftIsland shifted;
+  checked by reading, not by running). Icons.manga and a few comments mention manga/booru: harmless.
+"""
+# survey: start_cmd = "lua ~/.config/hypr/config/scripts/bar.lua   (hl.exec_cmd on hyprland.start; ends in: qs -n -p ~/.config/quickshell/archeclipse)"
+
+# per-monitor-workspaces.patch: the bar's 10-slot strip and the overview's cards map to this monitor's workspaces, labeled by name; wallpaper tiles labeled by name (shell-hub's per-monitor workspace numbering)
+patches = ["archeclipse/per-monitor-workspaces.patch"]
+
+[[files]]
+from = ".config/quickshell/archeclipse"
+to = "quickshell/archeclipse"
+
+[hypr]
+format = "lua"
+from = ".config/hypr"
+entry = "hyprland.lua"
+common = true
+
+[run]
+# exec.lua only runs on hyprland.start, not on reload.
+start = [
+  "walleclipse",
+  "lua $HOME/.config/hypr/config/scripts/bar.lua",
+  "coloreclipse apply",
+  "nm-applet",
+  "blueman-applet",
+]
+stop = [
+  "qs.*quickshell/archeclipse",
+  "^walleclipse$",
+  "scripts/bar.lua",
+  "^nm-applet$",
+]
+oneshot = ["coloreclipse apply"]
+# the session's XDG autostart already runs blueman-applet (single instance)
+shared = ["blueman-applet"]
+
+[daemons]
+notifications = true   # services/Notifications.qml
+polkit = false         # hyprpolkitagent (systemd user unit / fallback); the shell has no agent
+idle = false           # none found: fallback hypridle
+wallpaper = false      # upstream: walleclipse (+ mpvpaper for video), not installed: shell-hub's
+                       # awww fallback draws the picture (2026-12-08). true again if walleclipse is.
+clipboard = true       # ClipboardService spawns wl-paste --watch
+osd = true
+lock = true
+bar = true
+
+[anime]
+delete = [
+  ".config/quickshell/archeclipse/widgets/leftPanel/BooruViewer",
+  ".config/quickshell/archeclipse/widgets/leftPanel/MangaViewerWidget.qml",
+  ".config/quickshell/archeclipse/widgets/rightPanel/WaifuWidget.qml",
+  ".config/quickshell/archeclipse/services/BooruActions.qml",
+  ".config/quickshell/archeclipse/services/FastfetchPins.qml",
+  ".config/quickshell/archeclipse/widgets/leftPanel/UserProfile/components/StatsRow.qml",
+  ".config/quickshell/archeclipse/scripts/booru.py",
+  ".config/quickshell/archeclipse/scripts/manga.py",
+  ".config/quickshell/archeclipse/.qmlls.ini",
+  ".config/hypr/maintenance/components/wallpapers.py",
+  ".config/quickshell/archeclipse/AGENTS.md",
+  ".config/quickshell/archeclipse/profiler/reports",
+]
+patches = ["archeclipse/no-anime.patch", "archeclipse/no-wallpaper-downloader.patch", "archeclipse/no-updater.patch", "archeclipse/no-manga-icon.patch"]
+note = "booru viewer, manga reader, waifu widget, booru API keys/settings, Wallhaven anime category, the installer's Danbooru wallpaper downloader (maintenance/components/wallpapers.py and its install.py step); self-updaters that would re-deploy the unpatched repo over the profile (no-updater.patch): maintenance/update.py and install.py (git clone/reset of AymanLyesri/ArchEclipse into $HOME) only say 'Updates come through shell-hub: shell-hub stage archeclipse', updates_check.lua (git fetch + 'Pull Changes' notification) does nothing, and the left panel's About tab has no version check or Update button. Not staged, so not patched: zsh/40-functions.zsh `archeclipse` (curl | python3 of the remote update.py) and the updates-check systemd timer.; leftovers: AGENTS.md (developer notes on the booru/manga/waifu modules), a profiler report listing booru/manga caches, the unused manga icon"
+
+[[settings]]
+adapter = "json_file"
+file = "~/.cache/quickshell/settings/settings.json"
+
+[deps]
+dnf = ["cargo", "figlet", "foot", "greetd", "libwebp-tools", "lolcat", "rust", "swayimg", "translate-shell", "vlc", "zsh-autosuggestions", "zsh-syntax-highlighting", "ImageMagick", "NetworkManager", "bat", "bc", "blueman", "bluez", "brightnessctl", "btop", "cmake", "cpio", "cronie", "ddcutil", "fastfetch", "fd-find", "git", "google-noto-color-emoji-fonts", "grim", "gstreamer1-plugin-libav", "gvfs", "hyprcursor", "hyprland", "hyprpolkitagent", "hyprsunset", "jq", "libadwaita", "lsd", "meson", "network-manager-applet", "pamixer", "pavucontrol", "pipewire", "pkgconf-pkg-config", "playerctl", "python3-pillow", "python3-requests", "qt6-qtmultimedia", "qt6ct", "quickshell", "rsync", "slurp", "socat", "wl-clipboard", "zenity", "zsh"]
+copr = [{ repo = "atim/starship", packages = ["starship"] }, { repo = "sdegler/hyprland", packages = ["grimblast", "hyprland-devel", "hyprland-plugins", "mpvpaper"] }]
+local = [
+  { name = "JetBrainsMono Nerd Font", method = "download tar.xz to ~/.local/share/fonts/JetBrainsMonoNF, then fc-cache -f", url = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz", notes = "Not packaged in Fedora; jetbrains-mono-fonts (non-Nerd) is installed but lacks glyphs." },
+  { name = "walleclipse (wallpaper daemon)", method = "cargo install --git https://github.com/AymanLyesri/WallEclipse --locked  (binary: walleclipse)", url = "https://github.com/AymanLyesri/WallEclipse", notes = "Rust; wayland-client based. Needs mpvpaper (dnf) for animated wallpapers." },
+  { name = "coloreclipse (theme applier)", method = "cargo install --git https://github.com/AymanLyesri/ColorEclipse --locked", url = "https://github.com/AymanLyesri/ColorEclipse", notes = "Runtime tools: gsettings, notify-send, hyprctl, ffmpeg." },
+  { name = "gpu-screen-recorder", method = "git clone; meson setup build --prefix=$HOME/.local; ninja -C build install (or Flathub com.dec05eba.gpu_screen_recorder)", url = "https://git.dec05eba.com/gpu-screen-recorder", notes = "Not in enabled Fedora repos/COPRs. Needs libdrm-devel, libX11/libXcomposite/libXrandr/libXdamage devel, wayland, pipewire, libva, vulkan headers, ffmpeg devel (ffmpeg-free-devel)." },
+  { name = "evremap (key remapping service, optional)", method = "cargo install --git https://github.com/wez/evremap", url = "https://github.com/wez/evremap", notes = "" },
+  { name = "hypr-dynamic-cursors plugin", method = "hyprpm add https://github.com/virtcode/hypr-dynamic-cursors; hyprpm enable dynamic-cursors", url = "https://github.com/virtcode/hypr-dynamic-cursors", notes = "hyprland-plugins (official) is packaged in the sdegler COPR." },
+  { name = "phinger cursors", method = "download release tarball to ~/.local/share/icons", url = "https://github.com/phisch/phinger-cursors", notes = "" },
+  { name = "WhiteSur icon theme", method = "git clone; ./install.sh -d ~/.local/share/icons", url = "https://github.com/vinceliuice/WhiteSur-icon-theme", notes = "" },
+  { name = "zsh-sudo, fzf-tab, zsh-auto-notify, zsh-history-substring-search", method = "git clone into ~/.config/zsh plugins dir", url = "https://github.com/Aloxaf/fzf-tab", notes = "Plugins are sourced from .config/zsh/20-plugins.zsh." }
+]
+missing = ["blueman-git", "p7zip", "hyprpm"]

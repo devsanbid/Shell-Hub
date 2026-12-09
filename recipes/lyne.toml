@@ -1,0 +1,87 @@
+# lyne-dots: Quickshell shell (settings window, launcher, dashboard, wallpaper picker) with its own Lua Hyprland config.
+id = "lyne"
+name = "lyne-dots"
+group = "shell"
+parent = ""
+upstream = "caioax/lyne-dots"
+commit = "ff43e294a64ba061bb55e9c5357f9d41be7f554c"
+license = "GPL-3.0"
+toolkit = "quickshell (Qt6/QML), dotfiles linked with GNU stow"
+description = "Quickshell shell (bar, launcher, dashboard, lock, wallpaper picker, full settings window) plus a Lua Hyprland config."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Bar and dashboard with a full settings window"
+notes = """
+- Upstream stows quickshell/ into ~/.config/quickshell root; here the shell is quickshell/lyne and runs as `qs -c lyne`.
+  paths.patch rewrites ~/.config/quickshell/scripts -> .../lyne/scripts (autostart.lua, wallpaper-boot.sh, AppsService.qml),
+  the quickshell autostart command, and the polkit agent path (/usr/libexec/kf6/polkit-kde-authentication-agent-1).
+- The shell keeps its state in ~/.config/quickshell/state.json (hard-coded in StateService.qml and the CLI): a runtime file in the shared
+  parent dir, left as is. It is what the settings center edits.
+- The `lyne` CLI (local/.local/bin/lyne + .data/lyne-cli, needs the repo as DOTS_DIR), the stow installer, uwsm env files, nvim/tmux/zsh/kitty/fastfetch
+  configs and theming/ (matugen templates) are not taken; matugen theming of GTK/kitty is therefore not wired. Scripts dir is owned as ~/.local/scripts.
+- Settings > About shows pacman package count (empty on Fedora); ProfilePage offers yay. Cosmetic.
+- No anime features (only a Hyprland comment about the default anime wallpaper being disabled).
+"""
+# per-monitor-workspaces.patch: bar lists this monitor's workspaces labeled by name; lyne's 100-id blocks off (M.PIN = false) (shell-hub's per-monitor workspace numbering)
+patches = ["lyne/paths.patch", "lyne/per-monitor-workspaces.patch"]
+# survey: start_cmd = "env MALLOC_CONF=narenas:2 quickshell   (hl.exec_cmd in hypr/conf/autostart.lua; 'lyne reload' restarts it). Plain equivalent: qs"
+
+[[files]]
+from = "quickshell/.config/quickshell"
+to = "quickshell/lyne"
+
+[[files]]
+from = "local/.local/scripts"
+to = "~/.local/scripts"
+
+[hypr]
+format = "lua"
+from = "hyprland/.config/hypr"
+entry = "hyprland.lua"
+ensure_files = ["local/00-shellhub.lua"]
+common = true
+
+[run]
+# autostart.lua's `system` list only runs on hyprland.start.
+start = [
+  "env MALLOC_CONF=narenas:2 qs -c lyne",
+  "/usr/libexec/kf6/polkit-kde-authentication-agent-1",
+  "kbuildsycoca6",
+  "hyprsunset",
+  "awww-daemon",
+  "$HOME/.local/scripts/Wallpaper/wallpaper-boot.sh",
+  "$HOME/.config/quickshell/lyne/scripts/cliphist-watch.sh",
+]
+stop = [
+  "qs -c lyne",
+  "polkit-kde-authentication-agent-1",
+  "scripts/cliphist-watch.sh",
+  "wl-paste --type (text|image) --watch cliphist",
+  "awww-daemon",
+  "^hyprsunset$",
+]
+oneshot = ["kbuildsycoca6", "$HOME/.local/scripts/Wallpaper/wallpaper-boot.sh"]
+
+[daemons]
+notifications = true   # quickshell Services.Notifications
+polkit = true          # autostart.lua: polkit-kde-authentication-agent-1
+idle = true            # shell.qml idle handling
+wallpaper = true       # awww-daemon + wallpaper-boot.sh
+clipboard = true       # cliphist-watch.sh
+osd = true
+lock = true
+bar = true
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/quickshell/state.json"
+
+[deps]
+dnf = ["adw-gtk3-theme", "breeze-gtk", "cascadia-code-nf-fonts", "google-noto-sans-fonts", "kf6-kservice", "librsvg2-tools", "matugen", "plasma-breeze", "polkit-kde", "qalculate", "stow", "tesseract", "tesseract-langpack-por", "ImageMagick", "NetworkManager", "awww", "bc", "bluez", "brightnessctl", "cava", "cliphist", "ddcutil", "fastfetch", "ffmpeg-free", "flatpak", "git", "google-noto-color-emoji-fonts", "google-noto-sans-cjk-fonts", "grim", "gtk-update-icon-cache", "hyprland", "hyprsunset", "jq", "kitty", "libnotify", "libqalculate", "nwg-look", "pavucontrol", "pciutils", "pipewire", "pipewire-alsa", "pipewire-pulseaudio", "playerctl", "python3-dbus", "python3-gobject", "python3-numpy", "python3-pillow", "qt5-qtwayland", "qt5ct", "qt6-qtbase", "qt6-qtdeclarative", "qt6-qtimageformats", "qt6-qtsvg", "qt6-qtwayland", "qt6ct", "quickshell", "slurp", "tesseract-langpack-eng", "tmux", "uwsm", "wireplumber", "wl-clipboard", "xdg-desktop-portal-gtk", "xdg-desktop-portal-hyprland", "xdg-user-dirs", "xdg-user-dirs-gtk", "xdg-utils", "zenity", "zsh"]
+copr = [{ repo = "sdegler/hyprland", packages = ["mpvpaper", "satty"] }]
+local = [
+  { name = "Nerd Fonts Symbols Only", method = "download tar.xz to ~/.local/share/fonts/NerdSymbols, then fc-cache -f", url = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/NerdFontsSymbolsOnly.tar.xz", notes = "" },
+  { name = "bibata cursor theme", method = "download release tarball to ~/.local/share/icons", url = "https://github.com/ful1e5/Bibata_Cursor", notes = "" },
+  { name = "Tela icon theme", method = "git clone --depth=1; ./install.sh blue (installs to ~/.local/share/icons; installer does this itself)", url = "https://github.com/vinceliuice/Tela-icon-theme", notes = "" },
+  { name = "Mission Center", method = "flatpak install flathub io.missioncenter.MissionCenter", url = "https://flathub.org/apps/io.missioncenter.MissionCenter", notes = "Optional detailed system monitor." }
+]
+missing = ["qt6ct-kde", "breeze5", "polkit path"]

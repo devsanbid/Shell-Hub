@@ -1,0 +1,126 @@
+diff --git a/Assets/settings-default.json b/Assets/settings-default.json
+index 262d6a760..320d4d347 100644
+--- a/Assets/settings-default.json
++++ b/Assets/settings-default.json
+@@ -227,7 +227,7 @@
+     "wallhavenQuery": "",
+     "wallhavenSorting": "relevance",
+     "wallhavenOrder": "desc",
+-    "wallhavenCategories": "111",
++    "wallhavenCategories": "100",
+     "wallhavenPurity": "100",
+     "wallhavenRatios": "",
+     "wallhavenApiKey": "",
+diff --git a/Commons/Settings.qml b/Commons/Settings.qml
+index aecf87835..2ee9e4b4d 100644
+--- a/Commons/Settings.qml
++++ b/Commons/Settings.qml
+@@ -434,7 +434,7 @@ Singleton {
+       property string wallhavenQuery: ""
+       property string wallhavenSorting: "relevance"
+       property string wallhavenOrder: "desc"
+-      property string wallhavenCategories: "111" // general,anime,people
++      property string wallhavenCategories: "100" // general (shell-hub: no anime category)
+       property string wallhavenPurity: "100" // sfw only
+       property string wallhavenRatios: ""
+       property string wallhavenApiKey: ""
+diff --git a/Modules/Panels/Wallpaper/WallhavenSettingsPopup.qml b/Modules/Panels/Wallpaper/WallhavenSettingsPopup.qml
+index f19858ad8..9384c2e79 100644
+--- a/Modules/Panels/Wallpaper/WallhavenSettingsPopup.qml
++++ b/Modules/Panels/Wallpaper/WallhavenSettingsPopup.qml
+@@ -607,12 +607,13 @@ Popup {
+         spacing: Style.marginL
+ 
+         function getCategoryValue(index) {
+-          var cats = Settings.data.wallpaper.wallhavenCategories || "111";
++          var cats = Settings.data.wallpaper.wallhavenCategories || "100";
+           return cats.length > index && cats.charAt(index) === "1";
+         }
+ 
+         function updateCategories(general, anime, people) {
+-          var categories = (general ? "1" : "0") + (anime ? "1" : "0") + (people ? "1" : "0");
++          // shell-hub: the anime category is removed
++          var categories = (general ? "1" : "0") + "0" + (people ? "1" : "0");
+           Settings.data.wallpaper.wallhavenCategories = categories;
+           // Update checkboxes immediately
+           generalToggle.checked = general;
+@@ -688,55 +689,6 @@ Popup {
+           }
+         }
+ 
+-        // Anime checkbox
+-        Item {
+-          Layout.preferredWidth: animeCheckboxRow.implicitWidth
+-          Layout.preferredHeight: animeCheckboxRow.implicitHeight
+-
+-          RowLayout {
+-            id: animeCheckboxRow
+-            anchors.fill: parent
+-            spacing: Style.marginS
+-
+-            NText {
+-              text: I18n.tr("wallpaper.panel.categories-anime")
+-              color: Color.mOnSurface
+-              pointSize: Style.fontSizeM
+-            }
+-
+-            Rectangle {
+-              id: animeBox
+-              implicitWidth: Math.round(Style.baseWidgetSize * 0.7)
+-              implicitHeight: Math.round(Style.baseWidgetSize * 0.7)
+-              radius: Style.radiusXS
+-              color: animeToggle.checked ? Color.mPrimary : Color.mSurface
+-              border.color: Color.mOutline
+-              border.width: Style.borderS
+-
+-              Behavior on color {
+-                ColorAnimation {
+-                  duration: Style.animationFast
+-                }
+-              }
+-
+-              NIcon {
+-                visible: animeToggle.checked
+-                anchors.centerIn: parent
+-                anchors.horizontalCenterOffset: -1
+-                icon: "check"
+-                color: Color.mOnPrimary
+-                pointSize: Math.max(Style.fontSizeXS, animeBox.width * 0.5)
+-              }
+-
+-              MouseArea {
+-                anchors.fill: parent
+-                cursorShape: Qt.PointingHandCursor
+-                onClicked: animeToggle.toggled(!animeToggle.checked)
+-              }
+-            }
+-          }
+-        }
+-
+         // People checkbox
+         Item {
+           Layout.preferredWidth: peopleCheckboxRow.implicitWidth
+diff --git a/Services/UI/WallhavenService.qml b/Services/UI/WallhavenService.qml
+index f10d84e61..3dcf121e4 100644
+--- a/Services/UI/WallhavenService.qml
++++ b/Services/UI/WallhavenService.qml
+@@ -18,7 +18,7 @@ Singleton {
+   property int lastPage: 1
+ 
+   // Search parameters
+-  property string categories: "111" // general,anime,people (all enabled by default)
++  property string categories: "100" // general (shell-hub: no anime category)
+   property string purity: "100" // sfw
+   property string sorting: "relevance" // date_added, relevance, random, views, favorites, toplist
+   property string order: "desc" // desc, asc
+@@ -64,7 +64,9 @@ Singleton {
+       params.push("q=" + encodeURIComponent(currentQuery));
+     }
+ 
+-    params.push("categories=" + categories);
++    // shell-hub: never the anime category, whatever the settings say
++    var safeCategories = (categories || "100").charAt(0) + "0" + (categories || "100").charAt(2);
++    params.push("categories=" + (safeCategories === "000" ? "100" : safeCategories));
+     // Safety: Force SFW if no purity selected to prevent API error
+     var safePurity = (purity === "000") ? "100" : purity;
+     params.push("purity=" + safePurity);

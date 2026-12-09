@@ -1,0 +1,64 @@
+diff -ruN a/config/hypr/hyprland.lua b/config/hypr/hyprland.lua
+--- a/config/hypr/hyprland.lua	2026-12-07 04:13:35.152841939 -0800
++++ b/config/hypr/hyprland.lua	2026-12-07 04:13:35.153850305 -0800
+@@ -1,7 +1,7 @@
+ -- Learn how to configure Hyprland: https://wiki.hypr.land/Configuring/Start/
+ 
+ -- Omarchy's bootstrap keeps path setup out of this user config.
+-dofile((os.getenv("OMARCHY_PATH") or "/usr/share/omarchy") .. "/default/hypr/bootstrap.lua")
++dofile((os.getenv("OMARCHY_PATH") or ((os.getenv("HOME") or "") .. "/.local/share/omarchy")) .. "/default/hypr/bootstrap.lua")
+ 
+ -- Disable all Omarchy default bindings. Add your own in hypr/bindings.lua.
+ -- omarchy_default_bindings = false
+diff -ruN a/default/hypr/autostart.lua b/default/hypr/autostart.lua
+--- a/default/hypr/autostart.lua	2026-12-07 04:13:35.161642578 -0800
++++ b/default/hypr/autostart.lua	2026-12-07 04:13:35.162554064 -0800
+@@ -18,7 +18,6 @@
+ 
+   local home = os.getenv("HOME")
+   if not home or not regular_file_exists(home .. "/.local/state/omarchy/done/first-run-user") then
+-    hl.exec_cmd("omarchy-provision-first-run")
+   end
+ 
+   hl.exec_cmd("omarchy-hyprland-software-rendering")
+@@ -30,7 +29,6 @@
+   -- brings up the desktop without competing for CPU and I/O, and prewarm still
+   -- starts after next-boot.
+   hl.exec_cmd("sleep 1.5 && omarchy-powerprofiles-init")
+-  hl.exec_cmd("omarchy-provision-next-boot; sleep 2 && systemctl --user start omarchy-browser-prewarm.service")
+   -- Encrypted drives unlock with their keyfile or ask for their password in the shell (omarchy-drive-unlock).
+   hl.exec_cmd("sleep 2 && " .. o.launch("omarchy-drive-automount"))
+ 
+diff -ruN a/default/hypr/bootstrap.lua b/default/hypr/bootstrap.lua
+--- a/default/hypr/bootstrap.lua	2026-12-07 04:13:35.155182355 -0800
++++ b/default/hypr/bootstrap.lua	2026-12-07 04:13:35.156113181 -0800
+@@ -34,6 +34,6 @@
+   .. "/.local/state/?.lua;"
+   .. home
+   .. "/.config/?.lua;"
+-  .. (os.getenv("OMARCHY_PATH") or "/usr/share/omarchy")
++  .. (os.getenv("OMARCHY_PATH") or ((os.getenv("HOME") or "") .. "/.local/share/omarchy"))
+   .. "/?.lua;"
+   .. package.path
+diff -ruN a/default/hypr/helpers.lua b/default/hypr/helpers.lua
+--- a/default/hypr/helpers.lua	2026-12-07 04:13:35.159428483 -0800
++++ b/default/hypr/helpers.lua	2026-12-07 04:13:35.160329789 -0800
+@@ -200,7 +200,7 @@
+ end
+ 
+ function o.launch(command)
+-  return "uwsm-app -- " .. command
++  return "setsid -f " .. command
+ end
+ 
+ -- The command each function bind stands for, so the keybindings menu can still
+diff -ruN a/default/hypr/paths.lua b/default/hypr/paths.lua
+--- a/default/hypr/paths.lua	2026-12-07 04:13:35.157313409 -0800
++++ b/default/hypr/paths.lua	2026-12-07 04:13:35.158207075 -0800
+@@ -18,5 +18,5 @@
+   home = home,
+   config_home = env_or("XDG_CONFIG_HOME", home .. "/.config"),
+   state_home = env_or("XDG_STATE_HOME", home .. "/.local/state"),
+-  omarchy_path = env_or("OMARCHY_PATH", "/usr/share/omarchy"),
++  omarchy_path = env_or("OMARCHY_PATH", home .. "/.local/share/omarchy"),
+ }

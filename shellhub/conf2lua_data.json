@@ -1,0 +1,2001 @@
+{
+ "animation_leaves": [
+  "global",
+  "windows",
+  "layers",
+  "fade",
+  "border",
+  "borderangle",
+  "shadowangle",
+  "glowangle",
+  "workspaces",
+  "zoomFactor",
+  "monitorAdded",
+  "layersIn",
+  "layersOut",
+  "windowsIn",
+  "windowsOut",
+  "windowsMove",
+  "fadeIn",
+  "fadeOut",
+  "fadeSwitch",
+  "fadeShadow",
+  "fadeGlow",
+  "fadeDim",
+  "fadeLayers",
+  "fadeLayersIn",
+  "fadeLayersOut",
+  "fadePopups",
+  "fadePopupsIn",
+  "fadePopupsOut",
+  "fadeDpms",
+  "workspacesIn",
+  "workspacesOut",
+  "specialWorkspace",
+  "specialWorkspaceIn",
+  "specialWorkspaceOut"
+ ],
+ "config": {
+  "animations.enabled": {
+   "type": "Bool"
+  },
+  "animations.workspace_wraparound": {
+   "type": "Bool"
+  },
+  "binds.allow_pin_fullscreen": {
+   "type": "Bool"
+  },
+  "binds.allow_workspace_cycles": {
+   "type": "Bool"
+  },
+  "binds.client_requested_fs_uses_layout_handler": {
+   "type": "Bool"
+  },
+  "binds.disable_keybind_grabbing": {
+   "type": "Bool"
+  },
+  "binds.drag_center_window": {
+   "type": "Bool"
+  },
+  "binds.drag_threshold": {
+   "min": 0.0,
+   "type": "Int"
+  },
+  "binds.focus_preferred_method": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "binds.hide_special_on_workspace_change": {
+   "type": "Bool"
+  },
+  "binds.ignore_group_lock": {
+   "type": "Bool"
+  },
+  "binds.movefocus_cycles_fullscreen": {
+   "type": "Bool"
+  },
+  "binds.movefocus_cycles_groupfirst": {
+   "type": "Bool"
+  },
+  "binds.pass_mouse_when_bound": {
+   "type": "Bool"
+  },
+  "binds.scroll_event_delay": {
+   "max": 2000.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "binds.window_direction_monitor_fallback": {
+   "type": "Bool"
+  },
+  "binds.workspace_back_and_forth": {
+   "map": {
+    "all_monitors": 1,
+    "disabled": 0,
+    "per_monitor": 2
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "binds.workspace_center_on": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "cursor.default_monitor": {
+   "type": "String"
+  },
+  "cursor.enable_hyprcursor": {
+   "type": "Bool"
+  },
+  "cursor.hide_on_key_press": {
+   "type": "Bool"
+  },
+  "cursor.hide_on_tablet": {
+   "type": "Bool"
+  },
+  "cursor.hide_on_touch": {
+   "type": "Bool"
+  },
+  "cursor.hotspot_padding": {
+   "max": 20.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "cursor.inactive_timeout": {
+   "max": 1000.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "cursor.invisible": {
+   "type": "Bool"
+  },
+  "cursor.min_refresh_rate": {
+   "max": 500.0,
+   "min": 10.0,
+   "type": "Int"
+  },
+  "cursor.no_break_fs_vrr": {
+   "map": {
+    "auto": 2,
+    "disable": 0,
+    "enable": 1
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "cursor.no_hardware_cursors": {
+   "map": {
+    "Auto": 2,
+    "Disabled": 0,
+    "Enabled": 1
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "cursor.no_warps": {
+   "type": "Bool"
+  },
+  "cursor.persistent_warps": {
+   "type": "Bool"
+  },
+  "cursor.sync_gsettings_theme": {
+   "type": "Bool"
+  },
+  "cursor.use_cpu_buffer": {
+   "map": {
+    "auto": 2,
+    "disable": 0,
+    "enable": 1
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "cursor.warp_back_after_non_mouse_input": {
+   "type": "Bool"
+  },
+  "cursor.warp_on_change_workspace": {
+   "map": {
+    "disable": 0,
+    "enable": 1,
+    "force": 2
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "cursor.warp_on_monitor_change": {
+   "map": {
+    "disable": 0,
+    "enable": 1,
+    "force": 2,
+    "same_as_warp_on_change_workspace": -1
+   },
+   "max": 2.0,
+   "min": -1.0,
+   "type": "Int"
+  },
+  "cursor.warp_on_toggle_special": {
+   "map": {
+    "disable": 0,
+    "enable": 1,
+    "force": 2
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "cursor.zoom_detached_camera": {
+   "type": "Bool"
+  },
+  "cursor.zoom_disable_aa": {
+   "type": "Bool"
+  },
+  "cursor.zoom_factor": {
+   "max": 10.0,
+   "min": 1.0,
+   "type": "Float"
+  },
+  "cursor.zoom_rigid": {
+   "type": "Bool"
+  },
+  "debug.colored_stdout_logs": {
+   "type": "Bool"
+  },
+  "debug.damage_blink": {
+   "type": "Bool"
+  },
+  "debug.damage_tracking": {
+   "map": {
+    "disable": 0,
+    "full": 2,
+    "monitor": 1
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "debug.disable_logs": {
+   "type": "Bool"
+  },
+  "debug.disable_scale_checks": {
+   "type": "Bool"
+  },
+  "debug.disable_time": {
+   "type": "Bool"
+  },
+  "debug.ds_handle_same_buffer": {
+   "type": "Bool"
+  },
+  "debug.ds_handle_same_buffer_fifo": {
+   "type": "Bool"
+  },
+  "debug.enable_stdout_logs": {
+   "type": "Bool"
+  },
+  "debug.error_limit": {
+   "max": 20.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "debug.error_position": {
+   "map": {
+    "bottom": 1,
+    "top": 0
+   },
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "debug.full_cm_proto": {
+   "type": "Bool"
+  },
+  "debug.gl_debugging": {
+   "type": "Bool"
+  },
+  "debug.invalidate_buffers": {
+   "map": {
+    "disable": 0,
+    "enable": 1
+   },
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "debug.invalidate_fp16": {
+   "map": {
+    "auto": 2,
+    "disable": 0,
+    "enable": 1
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "debug.log_damage": {
+   "type": "Bool"
+  },
+  "debug.manual_crash": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "debug.overlay": {
+   "type": "Bool"
+  },
+  "debug.pass": {
+   "type": "Bool"
+  },
+  "debug.render_solitary_wo_damage": {
+   "type": "Bool"
+  },
+  "debug.suppress_errors": {
+   "type": "Bool"
+  },
+  "debug.vfr": {
+   "type": "Bool"
+  },
+  "decoration.active_opacity": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.acrylic.aberration": {
+   "max": 0.25,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.acrylic.bulb": {
+   "max": 256.0,
+   "min": 4.0,
+   "type": "Float"
+  },
+  "decoration.blur.acrylic.clarity": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.acrylic.refraction": {
+   "max": 48.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.acrylic.tint": {
+   "type": "Color"
+  },
+  "decoration.blur.aurora.color1": {
+   "type": "Color"
+  },
+  "decoration.blur.aurora.color2": {
+   "type": "Color"
+  },
+  "decoration.blur.aurora.intensity": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.aurora.speed": {
+   "max": 10.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.brightness": {
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.contrast": {
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.drops.speed": {
+   "max": 10.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.enabled": {
+   "type": "Bool"
+  },
+  "decoration.blur.fluid_jar.color": {
+   "type": "Color"
+  },
+  "decoration.blur.fluid_jar.distortion": {
+   "max": 10.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.fluid_jar.fill_amount": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.fluid_jar.mass": {
+   "max": 10.0,
+   "min": 0.1,
+   "type": "Float"
+  },
+  "decoration.blur.fluid_jar.precision": {
+   "max": 8.0,
+   "min": 0.5,
+   "type": "Float"
+  },
+  "decoration.blur.fluid_jar.speed": {
+   "max": 10.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.fluid_jar.turbulence": {
+   "max": 5.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.glass.refraction": {
+   "max": 20.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.glass.roughness": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.glass.size": {
+   "max": 512.0,
+   "min": 4.0,
+   "type": "Float"
+  },
+  "decoration.blur.haze.intensity": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.haze.iridescence": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.heat_shimmer.speed": {
+   "max": 10.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.ignore_opacity": {
+   "type": "Bool"
+  },
+  "decoration.blur.input_methods": {
+   "type": "Bool"
+  },
+  "decoration.blur.input_methods_ignorealpha": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.new_optimizations": {
+   "type": "Bool"
+  },
+  "decoration.blur.noise": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.passes": {
+   "max": 10.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "decoration.blur.popups": {
+   "type": "Bool"
+  },
+  "decoration.blur.popups_ignorealpha": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.proportional": {
+   "type": "Bool"
+  },
+  "decoration.blur.ripple.duration": {
+   "max": 5.0,
+   "min": 0.05,
+   "type": "Float"
+  },
+  "decoration.blur.ripple.radius": {
+   "max": 1000.0,
+   "min": 1.0,
+   "type": "Float"
+  },
+  "decoration.blur.ripple.strength": {
+   "max": 32.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.ripple.width": {
+   "max": 200.0,
+   "min": 1.0,
+   "type": "Float"
+  },
+  "decoration.blur.size": {
+   "max": 100.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "decoration.blur.special": {
+   "type": "Bool"
+  },
+  "decoration.blur.variant": {
+   "map": {
+    "acrylic": 8,
+    "aurora": 9,
+    "drops": 3,
+    "fluid_jar": 5,
+    "frost": 1,
+    "haze": 10,
+    "heat_shimmer": 7,
+    "kawase": 0,
+    "prism": 6,
+    "ripple": 2,
+    "water": 4
+   },
+   "max": 10.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "decoration.blur.vibrancy": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.vibrancy_darkness": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.water.damping": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.water.duration": {
+   "max": 60.0,
+   "min": 0.5,
+   "type": "Float"
+  },
+  "decoration.blur.water.radius": {
+   "max": 1000.0,
+   "min": 1.0,
+   "type": "Float"
+  },
+  "decoration.blur.water.speed": {
+   "max": 10.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.water.strength": {
+   "max": 32.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.blur.xray": {
+   "type": "Bool"
+  },
+  "decoration.border_part_of_window": {
+   "type": "Bool"
+  },
+  "decoration.dim_around": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.dim_inactive": {
+   "type": "Bool"
+  },
+  "decoration.dim_modal": {
+   "type": "Bool"
+  },
+  "decoration.dim_special": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.dim_strength": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.fullscreen_opacity": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.glow.color": {
+   "type": "Gradient"
+  },
+  "decoration.glow.color_inactive": {
+   "type": "Gradient"
+  },
+  "decoration.glow.enabled": {
+   "type": "Bool"
+  },
+  "decoration.glow.range": {
+   "max": 100.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "decoration.glow.render_power": {
+   "max": 4.0,
+   "min": 1.0,
+   "type": "Int"
+  },
+  "decoration.inactive_opacity": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.motion_blur.enabled": {
+   "type": "Bool"
+  },
+  "decoration.motion_blur.samples": {
+   "max": 64.0,
+   "min": 1.0,
+   "type": "Int"
+  },
+  "decoration.rounding": {
+   "max": 100.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "decoration.rounding_power": {
+   "max": 10.0,
+   "min": 1.0,
+   "type": "Float"
+  },
+  "decoration.screen_shader": {
+   "type": "String"
+  },
+  "decoration.shadow.color": {
+   "type": "Gradient"
+  },
+  "decoration.shadow.color_inactive": {
+   "type": "Gradient"
+  },
+  "decoration.shadow.enabled": {
+   "type": "Bool"
+  },
+  "decoration.shadow.offset": {
+   "type": "Vec2"
+  },
+  "decoration.shadow.range": {
+   "max": 100.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "decoration.shadow.render_power": {
+   "max": 4.0,
+   "min": 1.0,
+   "type": "Int"
+  },
+  "decoration.shadow.scale": {
+   "max": 2.0,
+   "min": 0.01,
+   "type": "Float"
+  },
+  "decoration.shadow.sharp": {
+   "type": "Bool"
+  },
+  "decoration.wobble.damping": {
+   "max": 1000.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.wobble.enabled": {
+   "type": "Bool"
+  },
+  "decoration.wobble.intensity": {
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.wobble.mass": {
+   "max": 1000.0,
+   "min": 0.0001,
+   "type": "Float"
+  },
+  "decoration.wobble.mesh": {
+   "max": 32.0,
+   "min": 2.0,
+   "type": "Int"
+  },
+  "decoration.wobble.stiffness": {
+   "max": 1000.0,
+   "min": 0.0001,
+   "type": "Float"
+  },
+  "decoration.wobble.value_epsilon": {
+   "max": 100.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "decoration.wobble.velocity_epsilon": {
+   "max": 1000.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "dwindle.default_split_ratio": {
+   "max": 1.9,
+   "min": 0.1,
+   "type": "Float"
+  },
+  "dwindle.force_split": {
+   "map": {
+    "follow_mouse": 0,
+    "left": 1,
+    "right": 2
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "dwindle.permanent_direction_override": {
+   "type": "Bool"
+  },
+  "dwindle.precise_mouse_move": {
+   "type": "Bool"
+  },
+  "dwindle.preserve_split": {
+   "type": "Bool"
+  },
+  "dwindle.smart_resizing": {
+   "type": "Bool"
+  },
+  "dwindle.smart_split": {
+   "type": "Bool"
+  },
+  "dwindle.special_scale_factor": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "dwindle.split_bias": {
+   "map": {
+    "current": 1,
+    "directional": 0
+   },
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "dwindle.split_width_multiplier": {
+   "max": 3.0,
+   "min": 0.1,
+   "type": "Float"
+  },
+  "dwindle.use_active_for_splits": {
+   "type": "Bool"
+  },
+  "ecosystem.enforce_permissions": {
+   "type": "Bool"
+  },
+  "ecosystem.no_donation_nag": {
+   "type": "Bool"
+  },
+  "ecosystem.no_update_news": {
+   "type": "Bool"
+  },
+  "experimental.wp_cm_1_2": {
+   "type": "Bool"
+  },
+  "general.allow_tearing": {
+   "type": "Bool"
+  },
+  "general.border_size": {
+   "max": 20.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "general.col.active_border": {
+   "type": "Gradient"
+  },
+  "general.col.inactive_border": {
+   "type": "Gradient"
+  },
+  "general.col.nogroup_border": {
+   "type": "Gradient"
+  },
+  "general.col.nogroup_border_active": {
+   "type": "Gradient"
+  },
+  "general.extend_border_grab_area": {
+   "max": 100.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "general.float_gaps": {
+   "type": "CssGap"
+  },
+  "general.gaps_in": {
+   "type": "CssGap"
+  },
+  "general.gaps_out": {
+   "type": "CssGap"
+  },
+  "general.gaps_workspaces": {
+   "max": 100.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "general.hover_icon_on_border": {
+   "type": "Bool"
+  },
+  "general.layout": {
+   "type": "String"
+  },
+  "general.locale": {
+   "type": "String"
+  },
+  "general.modal_parent_blocking": {
+   "type": "Bool"
+  },
+  "general.no_focus_fallback": {
+   "type": "Bool"
+  },
+  "general.resize_corner": {
+   "map": {
+    "bottom_left": 4,
+    "bottom_right": 3,
+    "disable": 0,
+    "top_left": 1,
+    "top_right": 2
+   },
+   "max": 4.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "general.resize_on_border": {
+   "type": "Bool"
+  },
+  "general.snap.border_overlap": {
+   "type": "Bool"
+  },
+  "general.snap.enabled": {
+   "type": "Bool"
+  },
+  "general.snap.monitor_gap": {
+   "max": 100.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "general.snap.respect_gaps": {
+   "type": "Bool"
+  },
+  "general.snap.window_gap": {
+   "max": 100.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "gestures.close_max_timeout": {
+   "max": 2000.0,
+   "min": 10.0,
+   "type": "Int"
+  },
+  "gestures.scrolling.move_snap_cursor": {
+   "type": "Bool"
+  },
+  "gestures.scrolling.move_snap_to_grid": {
+   "type": "Bool"
+  },
+  "gestures.workspace_swipe_cancel_ratio": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "gestures.workspace_swipe_create_new": {
+   "type": "Bool"
+  },
+  "gestures.workspace_swipe_direction_lock": {
+   "type": "Bool"
+  },
+  "gestures.workspace_swipe_direction_lock_threshold": {
+   "max": 200.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "gestures.workspace_swipe_distance": {
+   "max": 2000.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "gestures.workspace_swipe_forever": {
+   "type": "Bool"
+  },
+  "gestures.workspace_swipe_invert": {
+   "type": "Bool"
+  },
+  "gestures.workspace_swipe_min_speed_to_force": {
+   "max": 200.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "gestures.workspace_swipe_touch": {
+   "type": "Bool"
+  },
+  "gestures.workspace_swipe_touch_invert": {
+   "type": "Bool"
+  },
+  "gestures.workspace_swipe_use_r": {
+   "type": "Bool"
+  },
+  "group.auto_group": {
+   "type": "Bool"
+  },
+  "group.col.border_active": {
+   "type": "Gradient"
+  },
+  "group.col.border_inactive": {
+   "type": "Gradient"
+  },
+  "group.col.border_locked_active": {
+   "type": "Gradient"
+  },
+  "group.col.border_locked_inactive": {
+   "type": "Gradient"
+  },
+  "group.drag_into_group": {
+   "map": {
+    "disabled": 0,
+    "enabled": 1,
+    "only_into_groupbar": 2
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "group.focus_removed_window": {
+   "type": "Bool"
+  },
+  "group.group_on_movetoworkspace": {
+   "type": "Bool"
+  },
+  "group.groupbar.blur": {
+   "type": "Bool"
+  },
+  "group.groupbar.col.active": {
+   "type": "Gradient"
+  },
+  "group.groupbar.col.inactive": {
+   "type": "Gradient"
+  },
+  "group.groupbar.col.locked_active": {
+   "type": "Gradient"
+  },
+  "group.groupbar.col.locked_inactive": {
+   "type": "Gradient"
+  },
+  "group.groupbar.disable_when_only": {
+   "type": "Bool"
+  },
+  "group.groupbar.enabled": {
+   "type": "Bool"
+  },
+  "group.groupbar.font_family": {
+   "type": "String"
+  },
+  "group.groupbar.font_size": {
+   "max": 64.0,
+   "min": 2.0,
+   "type": "Int"
+  },
+  "group.groupbar.font_weight_active": {
+   "type": "FontWeight"
+  },
+  "group.groupbar.font_weight_inactive": {
+   "type": "FontWeight"
+  },
+  "group.groupbar.gaps_in": {
+   "max": 20.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "group.groupbar.gaps_out": {
+   "max": 20.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "group.groupbar.gradient_round_only_edges": {
+   "type": "Bool"
+  },
+  "group.groupbar.gradient_rounding": {
+   "max": 40.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "group.groupbar.gradient_rounding_power": {
+   "max": 10.0,
+   "min": 1.0,
+   "type": "Float"
+  },
+  "group.groupbar.gradients": {
+   "type": "Bool"
+  },
+  "group.groupbar.height": {
+   "max": 64.0,
+   "min": 1.0,
+   "type": "Int"
+  },
+  "group.groupbar.indicator_gap": {
+   "max": 64.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "group.groupbar.indicator_height": {
+   "max": 64.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "group.groupbar.keep_upper_gap": {
+   "type": "Bool"
+  },
+  "group.groupbar.middle_click_close": {
+   "type": "Bool"
+  },
+  "group.groupbar.priority": {
+   "max": 6.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "group.groupbar.render_titles": {
+   "type": "Bool"
+  },
+  "group.groupbar.round_only_edges": {
+   "type": "Bool"
+  },
+  "group.groupbar.rounding": {
+   "max": 40.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "group.groupbar.rounding_power": {
+   "max": 10.0,
+   "min": 1.0,
+   "type": "Float"
+  },
+  "group.groupbar.scrolling": {
+   "type": "Bool"
+  },
+  "group.groupbar.stacked": {
+   "type": "Bool"
+  },
+  "group.groupbar.text_color": {
+   "type": "Color"
+  },
+  "group.groupbar.text_color_inactive": {
+   "type": "Color"
+  },
+  "group.groupbar.text_color_locked_active": {
+   "type": "Color"
+  },
+  "group.groupbar.text_color_locked_inactive": {
+   "type": "Color"
+  },
+  "group.groupbar.text_offset": {
+   "max": 20.0,
+   "min": -20.0,
+   "type": "Int"
+  },
+  "group.groupbar.text_padding": {
+   "max": 22.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "group.insert_after_current": {
+   "type": "Bool"
+  },
+  "group.merge_floated_into_tiled_on_groupbar": {
+   "type": "Bool"
+  },
+  "group.merge_groups_on_drag": {
+   "type": "Bool"
+  },
+  "group.merge_groups_on_groupbar": {
+   "type": "Bool"
+  },
+  "input.accel_profile": {
+   "type": "String"
+  },
+  "input.emulate_discrete_scroll": {
+   "map": {
+    "disable": 0,
+    "force_all": 2,
+    "non_standard": 1
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "input.float_switch_override_focus": {
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "input.focus_on_close": {
+   "map": {
+    "cursor": 1,
+    "mru": 2,
+    "next": 0
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "input.follow_mouse": {
+   "map": {
+    "detached": 2,
+    "disabled": 0,
+    "follow": 1,
+    "separate": 3
+   },
+   "max": 3.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "input.follow_mouse_shrink": {
+   "max": 300.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "input.follow_mouse_threshold": {
+   "type": "Float"
+  },
+  "input.force_no_accel": {
+   "type": "Bool"
+  },
+  "input.kb_file": {
+   "type": "String"
+  },
+  "input.kb_layout": {
+   "type": "String"
+  },
+  "input.kb_model": {
+   "type": "String"
+  },
+  "input.kb_options": {
+   "type": "String"
+  },
+  "input.kb_rules": {
+   "type": "String"
+  },
+  "input.kb_variant": {
+   "type": "String"
+  },
+  "input.left_handed": {
+   "type": "Bool"
+  },
+  "input.mouse_refocus": {
+   "type": "Bool"
+  },
+  "input.natural_scroll": {
+   "type": "Bool"
+  },
+  "input.numlock_by_default": {
+   "type": "Bool"
+  },
+  "input.off_window_axis_events": {
+   "map": {
+    "clamp": 2,
+    "ignore": 0,
+    "send": 1,
+    "warp": 3
+   },
+   "max": 3.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "input.repeat_delay": {
+   "max": 2000.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "input.repeat_rate": {
+   "max": 200.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "input.resolve_binds_by_sym": {
+   "type": "Bool"
+  },
+  "input.rotation": {
+   "max": 359.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "input.scroll_button": {
+   "max": 300.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "input.scroll_button_lock": {
+   "type": "Bool"
+  },
+  "input.scroll_factor": {
+   "max": 100.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "input.scroll_method": {
+   "type": "String"
+  },
+  "input.scroll_points": {
+   "type": "String"
+  },
+  "input.sensitivity": {
+   "max": 1.0,
+   "min": -1.0,
+   "type": "Float"
+  },
+  "input.special_fallthrough": {
+   "type": "Bool"
+  },
+  "input.swallow_focus_click": {
+   "type": "Bool"
+  },
+  "input.tablet.absolute_region_position": {
+   "type": "Bool"
+  },
+  "input.tablet.active_area_position": {
+   "type": "Vec2"
+  },
+  "input.tablet.active_area_size": {
+   "type": "Vec2"
+  },
+  "input.tablet.enabled": {
+   "type": "Bool"
+  },
+  "input.tablet.left_handed": {
+   "type": "Bool"
+  },
+  "input.tablet.output": {
+   "type": "String"
+  },
+  "input.tablet.region_position": {
+   "type": "Vec2"
+  },
+  "input.tablet.region_size": {
+   "type": "Vec2"
+  },
+  "input.tablet.relative_input": {
+   "type": "Bool"
+  },
+  "input.tablet.transform": {
+   "max": 6.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "input.tablettool.eraser_button_mode": {
+   "max": 6.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "input.tablettool.eraser_button_override": {
+   "min": 0.0,
+   "type": "Int"
+  },
+  "input.tablettool.pressure_range_max": {
+   "max": 1.0,
+   "min": -1.0,
+   "type": "Float"
+  },
+  "input.tablettool.pressure_range_min": {
+   "max": 1.0,
+   "min": -1.0,
+   "type": "Float"
+  },
+  "input.touchdevice.enabled": {
+   "type": "Bool"
+  },
+  "input.touchdevice.output": {
+   "type": "String"
+  },
+  "input.touchdevice.transform": {
+   "max": 6.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "input.touchpad.clickfinger_behavior": {
+   "type": "Bool"
+  },
+  "input.touchpad.disable_while_typing": {
+   "type": "Bool"
+  },
+  "input.touchpad.drag_3fg": {
+   "map": {
+    "3_finger": 1,
+    "4_finger": 2,
+    "disable": 0
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "input.touchpad.drag_lock": {
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "input.touchpad.flip_x": {
+   "type": "Bool"
+  },
+  "input.touchpad.flip_y": {
+   "type": "Bool"
+  },
+  "input.touchpad.middle_button_emulation": {
+   "type": "Bool"
+  },
+  "input.touchpad.natural_scroll": {
+   "type": "Bool"
+  },
+  "input.touchpad.scroll_factor": {
+   "max": 100.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "input.touchpad.tap_and_drag": {
+   "type": "Bool"
+  },
+  "input.touchpad.tap_button_map": {
+   "type": "String"
+  },
+  "input.touchpad.tap_to_click": {
+   "type": "Bool"
+  },
+  "input.virtualkeyboard.release_pressed_on_close": {
+   "type": "Bool"
+  },
+  "input.virtualkeyboard.share_states": {
+   "map": {
+    "disable": 0,
+    "enable": 1,
+    "only_non_ime": 2
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "input_capture.capture_modifiers": {
+   "type": "Bool"
+  },
+  "input_capture.enforce_barriers": {
+   "type": "Bool"
+  },
+  "layers.allow_new_top_layers_over_existing_fullscreen": {
+   "type": "Bool"
+  },
+  "layers.layers_hog_keyboard_focus": {
+   "type": "Bool"
+  },
+  "layout.single_window_aspect_ratio": {
+   "type": "Vec2"
+  },
+  "layout.single_window_aspect_ratio_tolerance": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "master.allow_small_split": {
+   "type": "Bool"
+  },
+  "master.always_keep_position": {
+   "type": "Bool"
+  },
+  "master.center_ignores_reserved": {
+   "type": "Bool"
+  },
+  "master.center_master_fallback": {
+   "type": "String"
+  },
+  "master.drop_at_cursor": {
+   "type": "Bool"
+  },
+  "master.focus_master_on_close": {
+   "type": "Bool"
+  },
+  "master.mfact": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "master.new_on_active": {
+   "type": "String"
+  },
+  "master.new_on_top": {
+   "type": "Bool"
+  },
+  "master.new_status": {
+   "type": "String"
+  },
+  "master.orientation": {
+   "type": "String"
+  },
+  "master.slave_count_for_center_master": {
+   "max": 10.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "master.smart_resizing": {
+   "type": "Bool"
+  },
+  "master.special_scale_factor": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "misc.allow_session_lock_restore": {
+   "type": "Bool"
+  },
+  "misc.always_follow_on_dnd": {
+   "type": "Bool"
+  },
+  "misc.animate_manual_resizes": {
+   "type": "Bool"
+  },
+  "misc.animate_mouse_windowdragging": {
+   "type": "Bool"
+  },
+  "misc.anr_missed_pings": {
+   "max": 20.0,
+   "min": 1.0,
+   "type": "Int"
+  },
+  "misc.background_color": {
+   "type": "Color"
+  },
+  "misc.bell_sound": {
+   "type": "String"
+  },
+  "misc.close_special_on_empty": {
+   "type": "Bool"
+  },
+  "misc.col.splash": {
+   "type": "Color"
+  },
+  "misc.disable_autoreload": {
+   "type": "Bool"
+  },
+  "misc.disable_hyprland_guiutils_check": {
+   "type": "Bool"
+  },
+  "misc.disable_hyprland_logo": {
+   "type": "Bool"
+  },
+  "misc.disable_scale_notification": {
+   "type": "Bool"
+  },
+  "misc.disable_splash_rendering": {
+   "type": "Bool"
+  },
+  "misc.disable_watchdog_warning": {
+   "type": "Bool"
+  },
+  "misc.disable_xdg_env_checks": {
+   "type": "Bool"
+  },
+  "misc.enable_anr_dialog": {
+   "type": "Bool"
+  },
+  "misc.enable_swallow": {
+   "type": "Bool"
+  },
+  "misc.exit_window_retains_fullscreen": {
+   "map": {
+    "disable": 0,
+    "enable": 1,
+    "only_when_grouped": 2,
+    "only_when_nongrouped": 3
+   },
+   "max": 3.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "misc.float_force_onscreen": {
+   "type": "Int"
+  },
+  "misc.focus_on_activate": {
+   "type": "Bool"
+  },
+  "misc.font_family": {
+   "type": "String"
+  },
+  "misc.force_default_wallpaper": {
+   "max": 2.0,
+   "min": -1.0,
+   "type": "Int"
+  },
+  "misc.initial_workspace_token_timeout": {
+   "max": 3600.0,
+   "min": 1.0,
+   "type": "Int"
+  },
+  "misc.initial_workspace_tracking": {
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "misc.key_press_enables_dpms": {
+   "type": "Bool"
+  },
+  "misc.layers_hog_keyboard_focus": {
+   "type": "Bool"
+  },
+  "misc.lockdead_screen_delay": {
+   "max": 5000.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "misc.middle_click_paste": {
+   "type": "Bool"
+  },
+  "misc.mouse_move_enables_dpms": {
+   "type": "Bool"
+  },
+  "misc.mouse_move_focuses_monitor": {
+   "type": "Bool"
+  },
+  "misc.name_vk_after_proc": {
+   "type": "Bool"
+  },
+  "misc.new_float_force_onscreen": {
+   "type": "Int"
+  },
+  "misc.on_focus_under_fullscreen": {
+   "map": {
+    "exit_fullscreen": 2,
+    "ignore": 0,
+    "take_over": 1
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "misc.render_unfocused_fps": {
+   "max": 120.0,
+   "min": 1.0,
+   "type": "Int"
+  },
+  "misc.screencopy_force_8b": {
+   "type": "Bool"
+  },
+  "misc.session_lock_blur": {
+   "type": "Bool"
+  },
+  "misc.session_lock_xray": {
+   "type": "Bool"
+  },
+  "misc.size_limits_tiled": {
+   "type": "Bool"
+  },
+  "misc.splash_font_family": {
+   "type": "String"
+  },
+  "misc.swallow_exception_regex": {
+   "type": "String"
+  },
+  "misc.swallow_regex": {
+   "type": "String"
+  },
+  "misc.vrr": {
+   "map": {
+    "fullscreen": 2,
+    "fullscreen_game": 3,
+    "off": 0,
+    "on": 1
+   },
+   "max": 3.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "opengl.nvidia_anti_flicker": {
+   "type": "Bool"
+  },
+  "quirks.prefer_hdr": {
+   "map": {
+    "disable": 0,
+    "enable": 1,
+    "gamescope_only": 2
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "quirks.skip_non_kms_dmabuf_formats": {
+   "type": "Bool"
+  },
+  "render.async_commit": {
+   "type": "Bool"
+  },
+  "render.cm_auto_hdr": {
+   "map": {
+    "disable": 0,
+    "hdr": 1,
+    "hdredid": 2
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "render.cm_enabled": {
+   "type": "Bool"
+  },
+  "render.cm_sdr_eotf": {
+   "type": "String"
+  },
+  "render.commit_timing_enabled": {
+   "type": "Bool"
+  },
+  "render.ctm_animation": {
+   "map": {
+    "auto": 2,
+    "disable": 0,
+    "enable": 1
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "render.direct_scanout": {
+   "map": {
+    "auto": 2,
+    "disable": 0,
+    "enable": 1
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "render.expand_undersized_textures": {
+   "type": "Bool"
+  },
+  "render.fp16_sdr_tf": {
+   "map": {
+    "linear": 1,
+    "monitor": 0
+   },
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "render.icc_vcgt_enabled": {
+   "type": "Bool"
+  },
+  "render.keep_unmodified_copy": {
+   "map": {
+    "auto": 2,
+    "disable": 0,
+    "enable": 1
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "render.new_render_scheduling": {
+   "type": "Bool"
+  },
+  "render.non_shader_cm": {
+   "map": {
+    "always": 1,
+    "disable": 0,
+    "ignore": 3,
+    "ondemand": 2
+   },
+   "max": 3.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "render.non_shader_cm_interop": {
+   "map": {
+    "auto": 2,
+    "disable": 0,
+    "enable": 1
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "render.not_shown_fifo_lock": {
+   "map": {
+    "always": 0,
+    "ignore_unfocused": 1,
+    "never": 2
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "render.send_content_type": {
+   "type": "Bool"
+  },
+  "render.use_fp16": {
+   "map": {
+    "auto": 2,
+    "disable": 0,
+    "enable": 1
+   },
+   "max": 2.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "render.use_shader_blur_blend": {
+   "type": "Bool"
+  },
+  "render.xp_mode": {
+   "type": "Bool"
+  },
+  "scrolling.column_width": {
+   "max": 1.0,
+   "min": 0.1,
+   "type": "Float"
+  },
+  "scrolling.direction": {
+   "type": "String"
+  },
+  "scrolling.explicit_column_widths": {
+   "type": "String"
+  },
+  "scrolling.focus_fit_method": {
+   "map": {
+    "center": 0,
+    "fit": 1
+   },
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Int"
+  },
+  "scrolling.follow_focus": {
+   "type": "Int"
+  },
+  "scrolling.follow_min_visible": {
+   "max": 1.0,
+   "min": 0.0,
+   "type": "Float"
+  },
+  "scrolling.fullscreen_on_one_column": {
+   "type": "Bool"
+  },
+  "scrolling.wrap_focus": {
+   "type": "Bool"
+  },
+  "scrolling.wrap_swapcol": {
+   "type": "Bool"
+  },
+  "xwayland.create_abstract_socket": {
+   "type": "Bool"
+  },
+  "xwayland.enabled": {
+   "type": "Bool"
+  },
+  "xwayland.force_zero_scaling": {
+   "type": "Bool"
+  },
+  "xwayland.use_nearest_neighbor": {
+   "type": "Bool"
+  }
+ },
+ "device_fields": {
+  "absolute_region_position": "Bool",
+  "accel_profile": "String",
+  "active_area_position": "Vec2",
+  "active_area_size": "Vec2",
+  "clickfinger_behavior": "Bool",
+  "disable_while_typing": "Bool",
+  "drag_3fg": "Int",
+  "drag_lock": "Int",
+  "enabled": "Bool",
+  "flip_x": "Bool",
+  "flip_y": "Bool",
+  "kb_file": "String",
+  "kb_layout": "String",
+  "kb_model": "String",
+  "kb_options": "String",
+  "kb_rules": "String",
+  "kb_variant": "String",
+  "keybinds": "Bool",
+  "left_handed": "Bool",
+  "middle_button_emulation": "Bool",
+  "natural_scroll": "Bool",
+  "numlock_by_default": "Bool",
+  "output": "String",
+  "region_position": "Vec2",
+  "region_size": "Vec2",
+  "relative_input": "Bool",
+  "release_pressed_on_close": "Bool",
+  "repeat_delay": "Int",
+  "repeat_rate": "Int",
+  "resolve_binds_by_sym": "Bool",
+  "rotation": "Int",
+  "scroll_button": "Int",
+  "scroll_button_lock": "Bool",
+  "scroll_factor": "Float",
+  "scroll_method": "String",
+  "scroll_points": "String",
+  "sensitivity": "Float",
+  "share_states": "Int",
+  "tags": "String",
+  "tap_and_drag": "Bool",
+  "tap_button_map": "String",
+  "tap_to_click": "Bool",
+  "transform": "Int"
+ },
+ "dispatchers": [
+  "cursor.move",
+  "cursor.move_to_corner",
+  "dpms",
+  "event",
+  "exec_cmd",
+  "exec_raw",
+  "exit",
+  "focus",
+  "force_idle",
+  "force_renderer_reload",
+  "global",
+  "group.active",
+  "group.lock",
+  "group.lock_active",
+  "group.move_window",
+  "group.next",
+  "group.prev",
+  "group.toggle",
+  "layout",
+  "no_op",
+  "pass",
+  "release_input_capture",
+  "reload_config",
+  "send_key_state",
+  "send_shortcut",
+  "submap",
+  "window.alter_zorder",
+  "window.bring_to_top",
+  "window.center",
+  "window.clear_tags",
+  "window.close",
+  "window.cycle_next",
+  "window.deny_from_group",
+  "window.drag",
+  "window.float",
+  "window.fullscreen",
+  "window.fullscreen_state",
+  "window.kill",
+  "window.move",
+  "window.pin",
+  "window.pseudo",
+  "window.resize",
+  "window.set_prop",
+  "window.signal",
+  "window.swap",
+  "window.tag",
+  "window.toggle_swallow",
+  "workspace.change_id",
+  "workspace.move",
+  "workspace.rename",
+  "workspace.swap_monitors",
+  "workspace.toggle_special"
+ ],
+ "hyprland_version": "0.57.2",
+ "layer_rule_effects": {
+  "above_lock": "Int",
+  "animation": "String",
+  "blur": "Bool",
+  "blur_popups": "Bool",
+  "dim_around": "Bool",
+  "ignore_alpha": "Float",
+  "no_anim": "Bool",
+  "no_screen_share": "Bool",
+  "order": "Int",
+  "xray": "Bool"
+ },
+ "match_props": [
+  "class",
+  "content",
+  "float",
+  "focus",
+  "fullscreen",
+  "fullscreen_state_client",
+  "fullscreen_state_internal",
+  "group",
+  "initial_class",
+  "initial_title",
+  "modal",
+  "namespace",
+  "pin",
+  "tag",
+  "title",
+  "workspace",
+  "xdg_tag",
+  "xwayland"
+ ],
+ "monitor_fields": {
+  "bitdepth": "Int",
+  "cm": "String",
+  "disabled": "Bool",
+  "icc": "String",
+  "max_avg_luminance": "Int",
+  "max_luminance": "Int",
+  "min_luminance": "Float",
+  "mirror": "String",
+  "mode": "String",
+  "position": "String",
+  "reserved": "CssGap",
+  "reserved_area": "CssGap",
+  "scale": "String",
+  "sdr_eotf": "String",
+  "sdr_max_luminance": "Int",
+  "sdr_min_luminance": "Float",
+  "sdrbrightness": "Float",
+  "sdrsaturation": "Float",
+  "supports_hdr": "Int",
+  "supports_wide_color": "Int",
+  "transform": "Int",
+  "vrr": "Int"
+ },
+ "window_rule_effects": {
+  "allows_input": "Bool",
+  "animation": "String",
+  "border_color": "Gradient",
+  "border_size": "Int",
+  "center": "Bool",
+  "confine_pointer": "Bool",
+  "content": "String",
+  "decorate": "Bool",
+  "dim_around": "Bool",
+  "float": "Bool",
+  "focus_on_activate": "Bool",
+  "force_rgbx": "Bool",
+  "fullscreen": "Bool",
+  "fullscreen_state": "String",
+  "group": "String",
+  "idle_inhibit": "String",
+  "immediate": "Bool",
+  "keep_aspect_ratio": "Bool",
+  "max_size": "ExpressionVec2",
+  "maximize": "Bool",
+  "min_size": "ExpressionVec2",
+  "monitor": "String",
+  "move": "ExpressionVec2",
+  "nearest_neighbor": "Bool",
+  "no_anim": "Bool",
+  "no_auto_hdr": "Bool",
+  "no_blur": "Bool",
+  "no_close_for": "Int",
+  "no_dim": "Bool",
+  "no_focus": "Bool",
+  "no_follow_mouse": "Bool",
+  "no_glow": "Bool",
+  "no_initial_focus": "Bool",
+  "no_max_size": "Bool",
+  "no_screen_share": "Bool",
+  "no_shadow": "Bool",
+  "no_shortcuts_inhibit": "Bool",
+  "no_vrr": "Bool",
+  "no_wobble": "Bool",
+  "no_xdg_drags": "Bool",
+  "opacity": "String",
+  "opaque": "Bool",
+  "persistent_size": "Bool",
+  "pin": "Bool",
+  "pseudo": "Bool",
+  "render_unfocused": "Bool",
+  "rounding": "Int",
+  "rounding_power": "Float",
+  "scroll_mouse": "Float",
+  "scroll_touchpad": "Float",
+  "scrolling_width": "Float",
+  "size": "ExpressionVec2",
+  "stay_focused": "Bool",
+  "suppress_event": "String",
+  "sync_fullscreen": "Bool",
+  "tag": "String",
+  "tile": "Bool",
+  "tonemap": "String",
+  "workspace": "String",
+  "xray": "Bool"
+ },
+ "workspace_rule_fields": {
+  "animation": "String",
+  "border_size": "Int",
+  "decorate": "Bool",
+  "default": "Bool",
+  "default_name": "String",
+  "float_gaps": "CssGap",
+  "gaps_in": "CssGap",
+  "gaps_out": "CssGap",
+  "layout": "String",
+  "monitor": "String",
+  "no_border": "Bool",
+  "no_rounding": "Bool",
+  "no_shadow": "Bool",
+  "on_created_empty": "String",
+  "persistent": "Bool"
+ }
+}

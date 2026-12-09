@@ -1,0 +1,35 @@
+--- a/home/.config/hypr/hyprland.lua	2026-12-07 15:42:53.231711164 -0800
++++ b/home/.config/hypr/hyprland.lua	2026-12-07 15:43:01.396203981 -0800
+@@ -421,7 +421,22 @@
+ -- the first back-and-forth; influence 2 makes the zoom grow WITH the intensity
+ -- of the shaking; timeout 0 deflates it on release, like macOS. Verified over
+ -- IPC: progression 1 -> 3.6 continuous, no steps.
+-pcall(function()
++-- shell-hub: only when the plugin is loaded. Unknown keys don't raise an
++-- error in Lua (the pcall doesn't catch them); Hyprland lists them as config
++-- errors and shows its red error bar until a reload with the plugin loaded,
++-- and forever on a machine without the plugin.
++local function dynamic_cursors_loaded()
++    local ok, list = pcall(hl.get_loaded_plugins)
++    if not ok or type(list) ~= "table" then return false end
++    for _, pl in pairs(list) do
++        local fields = type(pl) == "table" and pl or { pl }
++        for _, v in pairs(fields) do
++            if type(v) == "string" and v:find("dynamic%-cursors") then return true end
++        end
++    end
++    return false
++end
++if dynamic_cursors_loaded() then pcall(function()
+     hl.config({
+         plugin = {
+             dynamic_cursors = {
+@@ -436,7 +451,7 @@
+             },
+         },
+     })
+-end)
++end) end
+ 
+ 
+ ----------------

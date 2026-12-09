@@ -1,0 +1,157 @@
+id = "ryoku"
+name = "Ryoku"
+group = "shell"
+parent = ""
+upstream = "ryoku-dev/ryoku"
+commit = "0bf11741b22f69f22ad2733025671c7d0a5e1a47"
+license = "GPL-3.0"
+toolkit = "Quickshell (QML, Qt6) + Go installer + Hub app; whole-distro style 'desktop edition'"
+description = "Ryoku desktop: its Hyprland Lua config (ryoku/hyprland), its Quickshell configs (shell plus the stage/inir modules, hub, keys, ryoshot, ryopin...) and its Go tools built from source into ~/.local. Whole-distro conversion upstream; the rest (SDDM greeter, RPM repo, systemd units, root helpers) is not taken."
+status = "tested"   # live switch test 2026-12-07: draws (bar + widgets), switches back cleanly, nothing left running. Lock screen (Super+L, qylock) NOT exercised
+tagline = "A whole desktop edition with its own hub app"
+notes = """Draft, not live-tested. Runs from a local build (see [deps].local for the exact
+steps): the Go programs (ryoku-shell, ryoku-wm-hyprland, ryogami, ryoku-hub, ryoku,
+ryoku-host) and Ryoku's helper scripts are in ~/.local/bin, its QML modules
+(Ryoku.Ui, Blobs, FrameBars, PluginKit, Wm.Hyprland, Ryogami) in
+~/.local/lib/ryoku/qt6/qml (a Ryoku-only prefix, so no other profile picks them up),
+data in ~/.local/share/ryoku, ~/.local/share/ryogami and the in-session lock
+(qylock, user half only) in ~/.local/share/quickshell-lockscreen and
+~/.local/share/qylock.
+
+Start: `ryogami` (wallpaper daemon) and `ryoku-shell daemon`, which supervises
+`qs -c shell` and launches the other surfaces (hub, keys, ryoshot...) on demand.
+Upstream starts them from systemd user units through `ryoku-host session start`;
+here the switch starts them from [run].start and a login starts them from
+autostart.lua (patched). The shell needs the config name `shell` and its
+sibling configs stage/ and inir/ next to it (it imports them as modules).
+
+Patched (recipes/patches/ryoku/): no-updater (every update path prints
+"Updates come through shell-hub: shell-hub stage ryoku"); local-build (Stage depth
+scene loads lazily and Ryoku.Spatial3D is optional, QML prefix
+~/.local/lib/ryoku/qt6/qml); no-system-changes (no `ryoku-host session start`,
+monitor autoscale, keyring init, GPU pins, power sysfs, mic level, BT codec watcher
+or session-intro at login; ryoku-host refuses pkg/repo/service/session/initramfs
+changes; `ryoku doctor`, `wm use` and keyring setup refused; the Hub never installs
+the SDDM greeter); keep-polkit-agent (hyprpolkitagent stays, the daemon's agent is
+off).
+
+Still writes outside the profile when running: gsettings (interface colors, fonts,
+icon theme), qt6ct.conf font line, kitty/current-font.conf, kdeglobals and the
+GTK css (only when app theming is turned off), ~/.local/share/icons/ryoku-folders,
+~/.config/ryoku, ~/.cache/ryoku, ~/.local/state/ryoku and /tmp/ryoku-hub.lock; it sends
+kitty SIGUSR1 (reload) and ryogami runs `pkill -f mpvpaper` and `pkill -x ryogami-live` at
+start. inir's own Updates service runs `dnf -q repoquery --upgrades` every 2 h (Fedora
+package count only; its update button runs `ryoku update --system`, which only prints
+the shell-hub line). ~/.config/matugen is not
+staged, so matugen's app templates (kitty, btop, cava, yazi, zathura...) are not
+rendered. The daemon holds a logind sleep "block" inhibitor while it runs
+(suspend goes through `ryoku-shell suspend`). Not built: Ryoku.Spatial3D
+(needs qt6-qtquick3d-devel), ryogami-live (needs ffmpeg-free-devel; live
+wallpapers fall back to stills), ryoku-idle, ryoku-clamshell, ryoku-power,
+ryoku-gpu, ryoku-rashin, Shima/iNiR downloader, Nomarchy (would write
+~/.config/omarchy), the Hyprland plugins."""
+
+patches = [
+  "ryoku/keep-polkit-agent.patch",   # its autostart stops hyprpolkitagent for ryoku-shell's agent, which isn't used here
+  "ryoku/local-build.patch",         # optional Qt Quick 3D, lazy Stage depth scene, QML prefix ~/.local/lib/ryoku/qt6/qml
+  "ryoku/no-system-changes.patch",   # nothing outside the profile at login or from the Hub/CLI (see notes)
+  # per-monitor-workspaces.patch: Go watcher keyed by id with per-monitor ranks (rebuild ryoku-wm-hyprland), orpheus/rail by name, overview by id with a desktop per row (shell-hub's per-monitor workspace numbering)
+  "ryoku/per-monitor-workspaces.patch",
+]
+
+[[files]]
+from = "ryoku/shell/quickshell/shell"
+to = "quickshell/shell"
+
+[[files]]
+from = "ryoku/shell/quickshell/stage"
+to = "quickshell/stage"
+
+[[files]]
+from = "ryoku/shell/quickshell/inir"
+to = "quickshell/inir"
+
+[[files]]
+from = "ryoku/shell/quickshell/keys"
+to = "quickshell/keys"
+
+[[files]]
+from = "ryoku/shell/quickshell/keys-hint"
+to = "quickshell/keys-hint"
+
+[[files]]
+from = "ryoku/shell/quickshell/ryoshot"
+to = "quickshell/ryoshot"
+
+[[files]]
+from = "ryoku/shell/quickshell/ryopin"
+to = "quickshell/ryopin"
+
+[[files]]
+from = "ryoku/shell/quickshell/reload-cover"
+to = "quickshell/reload-cover"
+
+[[files]]
+from = "ryoku/shell/quickshell/welcome"
+to = "quickshell/welcome"
+
+[[files]]
+from = "ryoku/shell/quickshell/plugins"
+to = "quickshell/plugins"
+
+[[files]]
+from = "ryoku/hub/quickshell"
+to = "quickshell/hub"
+
+[hypr]
+from = "ryoku/hyprland"
+format = "lua"
+entry = "hyprland.lua"
+common = true
+
+[run]
+# ryogami: wallpaper daemon (its picker is `quickshell -p ~/.local/share/ryogami/shell.qml`);
+# ryoku-shell daemon: supervises `qs -c shell`, starts hub/keys/ryoshot/ryopin on demand,
+# `ryoku-wm-hyprland watch`, wl-clip-persist (child) and hyprsunset (night light)
+start = ["$HOME/.local/bin/ryogami", "$HOME/.local/bin/ryoku-shell daemon"]
+env = { PATH = "$HOME/.local/bin:$PATH", QT_MEDIA_BACKEND = "ffmpeg", QT_FFMPEG_DECODING_HW_DEVICE_TYPES = "" }
+stop = [
+  "^ryoku-shell daemon",
+  "^ryogami$",
+  "^q(uick)?s(hell)? -p \\S*/ryogami/shell\\.qml",
+  "^qs -c (shell|hub|keys|keys-hint|ryoshot|ryopin|reload-cover|welcome)( |$)",
+  "^ryoku-wm-hyprland( |$)",
+  "ryoku-output-tiling-watch",   # started by `ryoku-output-tiling restore` (autostart) with setsid
+  "^hyprsunset",                 # Ryoku's night light
+]
+[run.spawns]
+"$HOME/.local/bin/ryoku-shell daemon" = ["$HOME/.local/bin/ryoku-shell daemon", "qs -c shell", "ryoku-wm-hyprland watch"]
+
+[daemons]
+notifications = true   # Quickshell NotificationServer
+polkit = false         # the daemon's agent is off (no RYOKU_POLKIT_AGENT): hyprpolkitagent fallback
+idle = false           # ryoku-idle is not built or run: hypridle fallback
+wallpaper = true       # ryogami
+clipboard = true       # ryoku-shell daemon keeps the history and runs wl-clip-persist
+osd = true
+lock = true
+bar = true
+
+[anime]
+delete = ["ryoku/shell/quickshell/inir/assets/icons/sf.jpg"]
+patches = ["ryoku/no-pokemon-logos.patch", "ryoku/no-anime.patch", "ryoku/no-updater.patch"]
+note = "the Pokéball and Pokémon glyphs among the launcher-logo choices (an unknown saved id falls back to the ryoku mark); inir/assets/icons/sf.jpg (an unused manga panel); inir's Booru service and its providers (yande.re, Konachan, Zerochan, Gelbooru, waifu.im), the AniList airing service and the ani-cli/jerry/curd 'Continue watching' player (Airing/Continue pieces and cards, bar watch IPC, island episode and subtitle controls), the iris anime color layer with its Sakura/Neo-Tokyo/Unit-01/Magical Girl/Spirit Forest palettes, the Unit-01/Magical Girl/Spirit Forest themes and the Anime theme filter, the anime clock preset, the gallery's Konachan/yande.re/MotionBGs live sources and anime/series discovery chips, stage's policies.weeb and booru defaults, ryogami's MoeWalls/MotionBGs sources, Steam Workshop Anime/Girls subjects and waifu2x upscaler (RPC, CLI verbs, Effects Studio Upscale), and ryoshot's waifu2x HD export; Wallhaven set to General only (was 111: general+anime+people) in both inir and ryogami, with the anime/people toggles removed; self-updater off (no-updater.patch: `ryoku update/track/rollback/recovery/deploy/materialize/status` and the rest of the update CLI, and the ryoku-shell daemon's update check (`ryoku status --json` at start and daily, which git-fetches a recorded checkout or queries repo.ryoku.dev); the Hub's and bar's Update buttons run those and now only print \"Updates come through shell-hub: shell-hub stage ryoku\"): updates come through shell-hub re-staging"
+
+[deps]
+dnf = ["adw-gtk3-theme", "google-noto-sans-fonts", "google-noto-sans-mono-fonts", "google-noto-serif-fonts", "kf6-syntax-highlighting", "matugen", "papirus-icon-theme", "rsms-inter-fonts", "tesseract", "weston", "wtype", "zbar", "ImageMagick", "bluez", "brightnessctl", "btrfs-progs", "cava", "curl", "dbus-tools", "ddcutil", "dracut", "fontconfig", "google-noto-emoji-fonts", "google-noto-sans-cjk-fonts", "grim", "grub2-tools", "gtk3", "hypridle", "hyprland", "hyprpicker", "hyprpolkitagent", "hyprsunset", "iw", "jq", "libqalculate", "nftables", "pipewire", "playerctl", "plymouth", "pulseaudio-utils", "qt5-qtwayland", "qt6-qt5compat", "qt6-qtdeclarative", "qt6-qtimageformats", "qt6-qtmultimedia", "qt6-qtquick3d", "qt6-qtsvg", "qt6-qtwayland", "quickshell", "rtkit", "slurp", "tesseract-langpack-eng", "upower", "webkit2gtk4.1", "wl-clipboard", "xdg-desktop-portal-gtk", "xdg-desktop-portal-hyprland", "xorg-x11-server-Xwayland", "yt-dlp", "zenity"]
+copr = [{ repo = "sdegler/hyprland", packages = ["hyprland"] }, { repo = "errornointernet/quickshell", packages = ["quickshell"] }, { repo = "atim/lazygit", packages = ["lazygit"] }, { repo = "atim/starship", packages = ["starship"] }, { repo = "lihaohong/yazi", packages = ["resvg", "yazi"] }, { repo = "boobaa/scrcpy", packages = ["scrcpy"] }]
+local = [
+  { name = "gpu-screen-recorder", method = "build from source (meson) to ~/.local, or use Ryoku RPM repo", url = "https://git.dec05eight.com/gpu-screen-recorder", notes = "Not in enabled Fedora repos; Ryoku builds its own RPM (fedora/packages/rpm/gpu-screen-recorder.spec)" },
+  { name = "wl-clip-persist", method = "cargo install wl-clip-persist --root ~/.local", url = "https://github.com/Linus789/wl-clip-persist", notes = "Not in enabled repos" },
+  { name = "ryoku source copy", method = "rsync -a --exclude=.git upstream/ryoku-dev__ryoku/ ~/.local/src/ryoku/, then apply this recipe's patches to it the way stage does (from ~/Projects/shell-hub: python3 -c \"from pathlib import Path; from shellhub.recipe import load; from shellhub import stage; log=[]; stage._remove_anime(load('ryoku'), Path.home()/'.local/src/ryoku', log); print(log)\")", url = "https://github.com/ryoku-dev/ryoku", notes = "Built from the pinned commit with the same patches as the staged profile. Never build inside upstream/." },
+  { name = "ryoku Go programs: ryoku-shell, ryoku-wm-hyprland, ryogami, ryoku-hub, ryoku, ryoku-host", method = "GOTOOLCHAIN=local GOFLAGS=-mod=vendor GOPROXY=off GOPATH/GOCACHE/GOMODCACHE=~/.local/src/ryoku/.go (and a scratch XDG_CONFIG_HOME so go telemetry stays out of ~/.config); go build -trimpath in ryoku/shell/ipc (ryoku-shell), ryoku/wm/hyprland (ryoku-wm-hyprland), ryoku/shell/ryogami/daemon (ryogami), ryoku/hub/backend (ryoku-hub), ryoku/cli (ryoku) and ryoku/cli ./cmd/ryoku-host; install -m755 into ~/.local/bin", url = "https://github.com/ryoku-dev/ryoku", notes = "All modules are vendored: no network. Go 1.27 (Fedora golang)." },
+  { name = "ryoku QML modules (Ryoku.Ui, FrameBars, PluginKit, Wm.Hyprland, Blobs, Ryogami)", method = "cmake -S ryoku/shell/plugin -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build (Ryoku.Blobs); same for ryoku/shell/ryogami/picker (Ryoku.Ryogami); then copy ui/, shell/framebars/, shell/quickshell/plugins/kit/, wm/hyprland/qml/ and the two build/qml/Ryoku/* trees (without *.qrc) to ~/.local/lib/ryoku/qt6/qml/Ryoku/{Ui,FrameBars,PluginKit,Wm/Hyprland,Blobs,Ryogami}", url = "https://github.com/ryoku-dev/ryoku", notes = "Needs cmake, ninja, qt6-qtbase-devel, qt6-qtdeclarative-devel, qt6-qtshadertools-devel, vulkan-headers. Ryoku.Spatial3D (Stage depth scene) also needs qt6-qtquick3d-devel (not installed, so it is skipped); ryogami-live (live video wallpapers) needs ffmpeg-free-devel (not built)." },
+  { name = "ryoku scripts, lock screen and data", method = "install -m755 ryoku/shell/scripts/{ryoku-*,ryostage,*.sh} (not ryoku-shima*, ryoku-session-intro) and ryoku/hyprland/scripts/ryoku-* into ~/.local/bin; ryoku-qylock-lock and ryoku-qylock-unlock-prepare into ~/.local/bin; the user half of install-qylock by hand: ryoku/lockscreen/qylock/quickshell-lockscreen -> ~/.local/share/quickshell-lockscreen (themes_link -> ~/.local/share/qylock/themes), themes/clockwork/orbital -> ~/.local/share/qylock/themes/clockwork/orbital; ryoku/i18n langs.json + catalog -> ~/.local/share/ryoku/i18n; ryogami/picker/shell.qml -> ~/.local/share/ryogami/shell.qml", url = "https://github.com/ryoku-dev/ryoku", notes = "install-qylock is not run: without RYOKU_QYLOCK_USER_ONLY it installs an SDDM theme and writes /etc/sddm.conf.d. The lock's PAM files are its own (assets/pam), nothing in /etc." },
+  { name = "ryoku (official route, not used)", method = "Upstream's installer adds the https://repo.ryoku.dev RPM repo and installs ryoku-desktop, replacing GDM with SDDM and rewriting ~/.config.", url = "https://github.com/ryoku-dev/ryoku", notes = "Not cleanly coexisting with other shells: it converts the whole system." }
+]
+missing = ["ppd-service", "skwd-paper-bin, ryotunes, glazepkg, hyprglass, hyprgrass, imgborders", "qt6-qtquick3d-devel (Ryoku.Spatial3D)", "ffmpeg-free-devel (ryogami-live)"]

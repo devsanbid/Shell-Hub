@@ -1,0 +1,371 @@
+--- a/dots/.config/quickshell/ii/welcome.qml
++++ b/dots/.config/quickshell/ii/welcome.qml
+@@ -42,18 +42,6 @@
+     color: Appearance.m3colors.m3background
+ 
+     Process {
+-        id: konachanWallProc
+-        property string status: ""
+-        command: ["bash", "-c", Quickshell.shellPath("scripts/colors/random/random_konachan_wall.sh")]
+-        stdout: SplitParser {
+-            onRead: data => {
+-                console.log(`Konachan wall proc output: ${data}`);
+-                konachanWallProc.status = data.trim();
+-            }
+-        }
+-    }
+-
+-    Process {
+         id: translationProc
+         property string locale: ""
+         command: [Directories.aiTranslationScriptPath, translationProc.locale]
+@@ -281,21 +269,6 @@
+                     RowLayout {
+                         Layout.alignment: Qt.AlignHCenter
+                         RippleButtonWithIcon {
+-                            id: rndWallBtn
+-                            visible: Config.options.policies.weeb === 1
+-                            Layout.alignment: Qt.AlignHCenter
+-                            buttonRadius: Appearance.rounding.small
+-                            materialIcon: "ifl"
+-                            mainText: konachanWallProc.running ? Translation.tr("Be patient...") : Translation.tr("Random: Konachan")
+-                            onClicked: {
+-                                console.log(konachanWallProc.command.join(" "));
+-                                konachanWallProc.running = true;
+-                            }
+-                            StyledToolTip {
+-                                text: Translation.tr("Random SFW Anime wallpaper from Konachan\nImage is saved to ~/Pictures/Wallpapers")
+-                            }
+-                        }
+-                        RippleButtonWithIcon {
+                             materialIcon: "wallpaper"
+                             StyledToolTip {
+                                 text: Translation.tr("Pick wallpaper image on your system")
+@@ -346,34 +319,6 @@
+                         Layout.fillWidth: true
+ 
+                         ContentSubsection {
+-                            title: "Weeb"
+-
+-                            ConfigSelectionArray {
+-                                currentValue: Config.options.policies.weeb
+-                                onSelected: newValue => {
+-                                    Config.options.policies.weeb = newValue;
+-                                }
+-                                options: [
+-                                    {
+-                                        displayName: Translation.tr("No"),
+-                                        icon: "close",
+-                                        value: 0
+-                                    },
+-                                    {
+-                                        displayName: Translation.tr("Yes"),
+-                                        icon: "check",
+-                                        value: 1
+-                                    },
+-                                    {
+-                                        displayName: Translation.tr("Closet"),
+-                                        icon: "ev_shadow",
+-                                        value: 2
+-                                    }
+-                                ]
+-                            }
+-                        }
+-
+-                        ContentSubsection {
+                             title: "AI"
+ 
+                             ConfigSelectionArray {
+--- a/dots/.config/quickshell/ii/services/LauncherSearch.qml
++++ b/dots/.config/quickshell/ii/services/LauncherSearch.qml
+@@ -75,12 +75,6 @@
+             }
+         },
+         {
+-            action: "konachanwallpaper",
+-            execute: () => {
+-                Quickshell.execDetached([Quickshell.shellPath("scripts/colors/random/random_konachan_wall.sh")]);
+-            }
+-        },
+-        {
+             action: "light",
+             execute: () => {
+                 Quickshell.execDetached([Directories.wallpaperSwitchScriptPath, "--mode", "light", "--noswitch"]);
+--- a/dots/.config/quickshell/ii/scripts/ai/gemini-categorize-wallpaper.sh
++++ b/dots/.config/quickshell/ii/scripts/ai/gemini-categorize-wallpaper.sh
+@@ -46,7 +46,7 @@
+         "responseMimeType": "text/x.enum",
+         "responseSchema": {
+             "type": "string",
+-            "enum": [ "abstract", "anime", "city", "minimalist", "landscape", "plants", "person", "space" ]
++            "enum": [ "abstract", "city", "minimalist", "landscape", "plants", "person", "space" ]
+         },
+         "temperature": 0
+     }
+--- a/dots/.config/quickshell/ii/modules/settings/GeneralConfig.qml
++++ b/dots/.config/quickshell/ii/modules/settings/GeneralConfig.qml
+@@ -228,37 +228,6 @@
+                 }
+             }
+ 
+-            // Weeb policy
+-            ColumnLayout {
+-
+-                ContentSubsectionLabel {
+-                    text: Translation.tr("Weeb")
+-                }
+-
+-                ConfigSelectionArray {
+-                    currentValue: Config.options.policies.weeb
+-                    onSelected: newValue => {
+-                        Config.options.policies.weeb = newValue;
+-                    }
+-                    options: [
+-                        {
+-                            displayName: Translation.tr("No"),
+-                            icon: "close",
+-                            value: 0
+-                        },
+-                        {
+-                            displayName: Translation.tr("Yes"),
+-                            icon: "check",
+-                            value: 1
+-                        },
+-                        {
+-                            displayName: Translation.tr("Closet"),
+-                            icon: "ev_shadow",
+-                            value: 2
+-                        }
+-                    ]
+-                }
+-            }
+         }
+     }
+ 
+--- a/dots/.config/quickshell/ii/modules/settings/QuickConfig.qml
++++ b/dots/.config/quickshell/ii/modules/settings/QuickConfig.qml
+@@ -11,18 +11,6 @@
+ ContentPage {
+     forceWidth: true
+ 
+-    Process {
+-        id: randomWallProc
+-        property string status: ""
+-        property string scriptPath: `${Directories.scriptPath}/colors/random/random_konachan_wall.sh`
+-        command: ["bash", "-c", FileUtils.trimFileProtocol(randomWallProc.scriptPath)]
+-        stdout: SplitParser {
+-            onRead: data => {
+-                randomWallProc.status = data.trim();
+-            }
+-        }
+-    }
+-
+     component SmallLightDarkPreferenceButton: RippleButton {
+         id: smallLightDarkPreferenceButton
+         required property bool dark
+@@ -87,36 +75,6 @@
+ 
+             ColumnLayout {
+                 RippleButtonWithIcon {
+-                    enabled: !randomWallProc.running
+-                    visible: Config.options.policies.weeb === 1
+-                    Layout.fillWidth: true
+-                    buttonRadius: Appearance.rounding.small
+-                    materialIcon: "ifl"
+-                    mainText: randomWallProc.running ? Translation.tr("Be patient...") : Translation.tr("Random: Konachan")
+-                    onClicked: {
+-                        randomWallProc.scriptPath = `${Directories.scriptPath}/colors/random/random_konachan_wall.sh`;
+-                        randomWallProc.running = true;
+-                    }
+-                    StyledToolTip {
+-                        text: Translation.tr("Random SFW Anime wallpaper from Konachan\nImage is saved to ~/Pictures/Wallpapers")
+-                    }
+-                }
+-                RippleButtonWithIcon {
+-                    enabled: !randomWallProc.running
+-                    visible: Config.options.policies.weeb === 1
+-                    Layout.fillWidth: true
+-                    buttonRadius: Appearance.rounding.small
+-                    materialIcon: "ifl"
+-                    mainText: randomWallProc.running ? Translation.tr("Be patient...") : Translation.tr("Random: osu! seasonal")
+-                    onClicked: {
+-                        randomWallProc.scriptPath = `${Directories.scriptPath}/colors/random/random_osu_wall.sh`;
+-                        randomWallProc.running = true;
+-                    }
+-                    StyledToolTip {
+-                        text: Translation.tr("Random osu! seasonal background\nImage is saved to ~/Pictures/Wallpapers")
+-                    }
+-                }
+-                RippleButtonWithIcon {
+                     Layout.fillWidth: true
+                     materialIcon: "wallpaper"
+                     StyledToolTip {
+--- a/dots/.config/quickshell/ii/modules/ii/wallpaperSelector/WallpaperSelectorContent.qml
++++ b/dots/.config/quickshell/ii/modules/ii/wallpaperSelector/WallpaperSelectorContent.qml
+@@ -199,13 +199,7 @@
+                                 name: "Wallpapers",
+                                 path: `${Directories.pictures}/Wallpapers`
+                             },
+-                            ...(Config.options.policies.weeb === 1 ? [
+-                                    {
+-                                        icon: "favorite",
+-                                        name: "Homework",
+-                                        path: `${Directories.pictures}/homework`
+-                                    }
+-                                ] : []),]
++                            ]
+                         delegate: RippleButton {
+                             id: quickDirButton
+                             required property var modelData
+--- a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/SidebarLeftContent.qml
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/SidebarLeftContent.qml
+@@ -14,12 +14,9 @@
+     anchors.fill: parent
+     property bool aiChatEnabled: Config.options.policies.ai !== 0
+     property bool translatorEnabled: Config.options.sidebar.translator.enable
+-    property bool animeEnabled: Config.options.policies.weeb !== 0
+-    property bool animeCloset: Config.options.policies.weeb === 2
+     property var tabButtonList: [
+         ...(root.aiChatEnabled ? [{"icon": "neurology", "name": Translation.tr("Intelligence")}] : []),
+-        ...(root.translatorEnabled ? [{"icon": "translate", "name": Translation.tr("Translator")}] : []),
+-        ...((root.animeEnabled && !root.animeCloset) ? [{"icon": "bookmark_heart", "name": Translation.tr("Anime")}] : [])
++        ...(root.translatorEnabled ? [{"icon": "translate", "name": Translation.tr("Translator")}] : [])
+     ]
+     property int tabCount: swipeView.count
+ 
+@@ -86,8 +83,7 @@
+                 contentChildren: [
+                     ...(root.aiChatEnabled ? [aiChat.createObject()] : []),
+                     ...(root.translatorEnabled ? [translator.createObject()] : []),
+-                    ...((root.tabButtonList.length === 0 || (!root.aiChatEnabled && !root.translatorEnabled && root.animeCloset)) ? [placeholder.createObject()] : []),
+-                    ...(root.animeEnabled ? [anime.createObject()] : []),
++                    ...(root.tabButtonList.length === 0 ? [placeholder.createObject()] : []),
+                 ]
+             }
+         }
+@@ -101,15 +97,11 @@
+             Translator {}
+         }
+         Component {
+-            id: anime
+-            Anime {}
+-        }
+-        Component {
+             id: placeholder
+             Item {
+                 StyledText {
+                     anchors.centerIn: parent
+-                    text: root.animeCloset ? Translation.tr("Nothing") : Translation.tr("Enjoy your empty sidebar...")
++                    text: Translation.tr("Enjoy your empty sidebar...")
+                     color: Appearance.colors.colSubtext
+                 }
+             }
+--- a/dots/.config/quickshell/ii/modules/ii/bar/LeftSidebarButton.qml
++++ b/dots/.config/quickshell/ii/modules/ii/bar/LeftSidebarButton.qml
+@@ -11,8 +11,7 @@
+ 
+     property bool aiChatEnabled: Config.options.policies.ai !== 0
+     property bool translatorEnabled: Config.options.sidebar.translator.enable
+-    property bool animeEnabled: Config.options.policies.weeb !== 0
+-    visible: aiChatEnabled || translatorEnabled || animeEnabled
++    visible: aiChatEnabled || translatorEnabled
+ 
+     property real buttonPadding: 5
+     implicitWidth: distroIcon.width + buttonPadding * 2
+@@ -34,14 +33,6 @@
+         function onResponseFinished() {
+             if (GlobalStates.sidebarLeftOpen) return;
+             root.showPing = true;
+-        }
+-    }
+-
+-    Connections {
+-        target: Booru
+-        function onResponseFinished() {
+-            if (GlobalStates.sidebarLeftOpen) return;
+-            root.showPing = true;
+         }
+     }
+ 
+--- a/dots/.config/quickshell/ii/modules/ii/background/widgets/clock/CookieClock.qml
++++ b/dots/.config/quickshell/ii/modules/ii/background/widgets/clock/CookieClock.qml
+@@ -48,11 +48,9 @@
+         if (!Config.options.background.widgets.clock.cookie.aiStyling) return;
+         if (category === "") return;
+         print("[Cookie clock] Setting clock preset for category: " + category)
+-        // "abstract", "anime", "city", "minimalist", "landscape", "plants", "person", "space"
++        // "abstract", "city", "minimalist", "landscape", "plants", "person", "space"
+         if (category == "abstract") {
+             applyStyle(9, "none", "fill", "medium", "dot", "bubble")
+-        } else if (category == "anime") {
+-            applyStyle(7, "none", "fill", "bold", "dot", "bubble")
+         } else if (category == "city" || category == "space") {
+             applyStyle(23, "full", "hollow", "thin", "classic", "bubble")
+         } else if (category == "minimalist") {
+--- a/dots/.config/quickshell/ii/modules/common/Config.qml
++++ b/dots/.config/quickshell/ii/modules/common/Config.qml
+@@ -82,7 +82,6 @@
+ 
+             property JsonObject policies: JsonObject {
+                 property int ai: 1 // 0: No | 1: Yes | 2: Local
+-                property int weeb: 1 // 0: No | 1: Open | 2: Closet
+             }
+ 
+             property JsonObject ai: JsonObject {
+@@ -504,14 +503,6 @@
+                 property JsonObject ai: JsonObject {
+                     property bool textFadeIn: false
+                 }
+-                property JsonObject booru: JsonObject {
+-                    property bool allowNsfw: false
+-                    property string defaultProvider: "yandere"
+-                    property int limit: 20
+-                    property JsonObject zerochan: JsonObject {
+-                        property string username: "[unset]"
+-                    }
+-                }
+                 property JsonObject cornerOpen: JsonObject {
+                     property bool enable: true
+                     property bool bottom: false
+--- a/dots/.config/quickshell/ii/modules/common/Directories.qml
++++ b/dots/.config/quickshell/ii/modules/common/Directories.qml
+@@ -26,9 +26,6 @@
+     property string favicons: FileUtils.trimFileProtocol(`${Directories.cache}/media/favicons`)
+     property string coverArt: FileUtils.trimFileProtocol(`${Directories.cache}/media/coverart`)
+     property string tempImages: "/tmp/quickshell/media/images"
+-    property string booruPreviews: FileUtils.trimFileProtocol(`${Directories.cache}/media/boorus`)
+-    property string booruDownloads: FileUtils.trimFileProtocol(Directories.pictures  + "/homework")
+-    property string booruDownloadsNsfw: FileUtils.trimFileProtocol(Directories.pictures + "/homework/🌶️")
+     property string latexOutput: FileUtils.trimFileProtocol(`${Directories.cache}/media/latex`)
+     property string shellConfig: FileUtils.trimFileProtocol(`${Directories.config}/illogical-impulse`)
+     property string shellConfigName: "config.json"
+@@ -56,7 +53,6 @@
+         Quickshell.execDetached(["mkdir", "-p", `${shellConfig}`])
+         Quickshell.execDetached(["mkdir", "-p", `${favicons}`])
+         Quickshell.execDetached(["bash", "-c", `rm -rf '${coverArt}'; mkdir -p '${coverArt}'`])
+-        Quickshell.execDetached(["bash", "-c", `rm -rf '${booruPreviews}'; mkdir -p '${booruPreviews}'`])
+         Quickshell.execDetached(["bash", "-c", `rm -rf '${latexOutput}'; mkdir -p '${latexOutput}'`])
+         Quickshell.execDetached(["bash", "-c", `rm -rf '${cliphistDecode}'; mkdir -p '${cliphistDecode}'`])
+         Quickshell.execDetached(["mkdir", "-p", `${aiChats}`])
+--- a/dots/.config/quickshell/ii/modules/common/Persistent.qml
++++ b/dots/.config/quickshell/ii/modules/common/Persistent.qml
+@@ -74,11 +74,6 @@
+                 }
+             }
+ 
+-            property JsonObject booru: JsonObject {
+-                property bool allowNsfw: false
+-                property string provider: "yandere"
+-            }
+-
+             property JsonObject idle: JsonObject {
+                 property bool inhibit: false
+             }
+--- a/dots/.config/quickshell/ii/defaults/ai/README.md
++++ b/dots/.config/quickshell/ii/defaults/ai/README.md
+@@ -1,5 +1,4 @@
+ ## A note about sources of the prompts
+ 
+ - `ii-` prefixed ones are from illogical impulse
+-- The Acchan one is from [Nyarch Assistant](https://github.com/NyarchLinux/NyarchAssistant) (GPLv3). I know there's already the Imouto one but this one's very 😭💢
+ - `w-` prefixed ones... I don't remember what w stands for but these prompts are [*cough cough*] inspired by certain apps

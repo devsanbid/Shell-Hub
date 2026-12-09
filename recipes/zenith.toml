@@ -1,0 +1,122 @@
+# zenith-shell: Fabric (Python/GTK3) shell by amansxcalibur. Needs the Fabric Python lib from ~/.local (see [deps].local).
+id = "zenith"
+name = "zenith-shell"
+group = "shell"
+parent = ""
+upstream = "amansxcalibur/zenith-shell"
+commit = "f3666bb7dd8581c5f9a1b27b3d50219ac3843fa1"
+license = "AGPL-3.0"
+toolkit = "Fabric (Python/GTK3) in a venv"
+description = "Fabric (Python/GTK3) pill-style shell for Hyprland, sway and i3: bar, dock, notifications, lock, wallpaper picker."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Pill-shaped bar and dock"
+notes = """
+- Upstream installs the checkout to ~/.local/share/zenith-shell and runs it with a private venv. Here the whole repo is
+  owned as ~/.local/share/zenith-shell and run with system python3; ROOT_DIR is resolved from __file__, so the shell's
+  generated data/ and styles/colors.css land inside the profile store (lost on a re-stage, regenerated on start).
+- Python deps from requirements.txt that Fedora lacks must be pip --user installed: fabric (--no-deps, git), expressive-shapes,
+  python-pam, plus fabric-cli, gray typelib, gtk-session-lock (see [deps]). Start sets GI_TYPELIB_PATH/LD_LIBRARY_PATH for ~/.local/lib64.
+- Hyprland: upstream ships no config; generic base + its 7 WM binds as data. The shell also writes ~/.config/hypr/zenith.lua
+  (rules, glass-mode blur, same binds) which the profile loads with pcall(require, "zenith"); the store's hypr dir receives that file.
+- Not taken: installer/, systemd, completions. No idle daemon: the generic fallback hypridle runs (it can call `zenith-shell lock`).
+- No anime content found in the repo. Its update check and installer `update` are switched off ([anime] no-updater.patch): updates come through shell-hub.
+"""
+# survey: start_cmd = "zenith-shell   (~/.local/bin launcher runs ~/.local/share/zenith-shell/.venv/bin/python main.py; hyprland.lua autostart: hl.exec_cmd(\"zenith-shell\"))"
+
+# per-monitor-workspaces.patch: workspace buttons filtered by monitor, labeled by name (shell-hub's per-monitor workspace numbering)
+patches = ["zenith/per-monitor-workspaces.patch"]
+
+[[files]]
+from = "."
+to = "~/.local/share/zenith-shell"
+
+[hypr]
+base = "generic"
+format = "lua"
+common = true
+lua = 'pcall(require, "zenith")'
+
+# Binds run with Hyprland's own PATH (/usr/local/bin:/usr/bin), which lacks ~/.local/bin, so fabric-cli is called
+# by its full path. The same binds in the shell's own zenith.lua use the bare name and fail there (harmless duplicates).
+[[hypr.binds]]
+mods = "SUPER"
+key = "D"
+cmd = '$HOME/.local/bin/fabric-cli exec zenith "pill.open()"'
+desc = "Open Pill"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "P"
+cmd = '$HOME/.local/bin/fabric-cli exec zenith "pill.toggle_power_menu()"'
+desc = "Toggle Power Menu"
+
+[[hypr.binds]]
+mods = "SUPER + SHIFT"
+key = "M"
+cmd = '$HOME/.local/bin/fabric-cli exec zenith "pill.cycle_modes()"'
+desc = "Cycle Pill Modes"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "N"
+cmd = '$HOME/.local/bin/fabric-cli exec zenith "top_pill.toggle_notification()"'
+desc = "Toggle Notifications"
+
+[[hypr.binds]]
+mods = "SUPER + SHIFT"
+key = "N"
+cmd = '$HOME/.local/bin/fabric-cli exec zenith "top_bar.toggle_detach()"'
+desc = "Toggle Controls Mode"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "Escape"
+cmd = '$HOME/.local/bin/fabric-cli exec zenith "dockBar.toggle_visibility()"'
+desc = "Toggle Dock Visibility"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "U"
+cmd = '$HOME/.local/bin/fabric-cli exec zenith "pill.toggle_player()"'
+desc = "Toggle Player"
+
+[run]
+start = [
+  "sh -c 'cd $HOME/.local/share/zenith-shell && export GI_TYPELIB_PATH=$HOME/.local/lib64/girepository-1.0 LD_LIBRARY_PATH=$HOME/.local/lib64:$LD_LIBRARY_PATH PATH=$HOME/.local/bin:$PATH && exec python3 $HOME/.local/share/zenith-shell/main.py'",
+]
+stop = [
+  "^zenith-shell$",
+  "local/share/zenith-shell/main.py",
+  "^swaybg -i .* -m fill$",
+]
+
+[daemons]
+notifications = true   # Fabric Notifications (services/notification_service.py)
+polkit = false
+idle = false
+wallpaper = true       # modules/wallpaper.py spawns swaybg
+clipboard = false
+osd = true
+lock = true            # lock/ with gtk-session-lock
+bar = true
+
+[anime]
+# Not anime itself: the updater would put the unpatched upstream back over the profile.
+patches = ["zenith/no-updater.patch"]
+note = "update check off (services/update_check.py fetched version.json from GitHub every 6 h and showed a banner saying to run 'zenith-shell setup update'); the About tab's Updates switch is gone and installer 'update' (git pull into ~/.local/share/zenith-shell) only prints 'Updates come through shell-hub: shell-hub stage zenith'. installer/install.sh is left: it refuses a copy that is not a git checkout, so it cannot clone over the staged one."
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/zenith-shell/config.json"
+
+[deps]
+dnf = ["gtk-session-lock", "libdbusmenu-devel", "libdbusmenu-gtk3-devel", "matugen", "power-profiles-daemon", "python3-devel", "python3-loguru", "python3-pulsectl", "python3-pyopengl", "python3-setproctitle", "python3-virtualenv", "swaybg", "vala", "NetworkManager-libnm", "bash-completion", "brightnessctl", "cairo-devel", "curl", "git", "glib2-devel", "gnome-bluetooth-libs", "gobject-introspection", "gobject-introspection-devel", "golang", "gtk-layer-shell", "gtk3", "gtk3-devel", "libdbusmenu-gtk3", "libnotify", "librsvg2", "libxkbcommon", "libxkbcommon-devel", "meson", "ninja-build", "playerctl", "playerctl-libs", "pulseaudio-utils", "python3", "python3-cairo", "python3-cffi", "python3-click", "python3-gobject", "python3-pam", "python3-pillow", "python3-pip", "python3-psutil", "python3-requests", "python3-xlib", "wl-clipboard"]
+copr = [{ repo = "sdegler/hyprland", packages = ["hyprshutdown"] }]
+local = [
+  { name = "fabric (Fabric-Development, python widget lib)", method = "pip install --user --no-deps git+https://github.com/Fabric-Development/fabric.git", url = "https://github.com/Fabric-Development/fabric", notes = "Needs python3-gobject python3-cairo python3-click python3-loguru python3-psutil from dnf (pip --no-deps avoids rebuilding PyGObject). WARNING: Fedora's python3-fabric is the unrelated SSH Fabric; do not dnf install it. Installs into ~/.local/lib/python3.*/site-packages." },
+  { name = "fabric-cli", method = "git clone, then: go build -o ~/.local/bin/fabric-cli ./src  (golang is installed)", url = "https://github.com/Fabric-Development/fabric-cli", notes = "Project also has meson.build; plain go build is enough for ~/.local." },
+  { name = "gray (Fabric system tray lib, typelib Gray-0.1)", method = "git clone; meson setup build --prefix=$HOME/.local --libdir=lib64; ninja -C build install", url = "https://github.com/Fabric-Development/gray", notes = "Build deps (dnf): meson ninja-build vala gtk3-devel glib2-devel libdbusmenu-gtk3-devel libdbusmenu-devel gobject-introspection-devel. Runtime: export GI_TYPELIB_PATH=$HOME/.local/lib64/girepository-1.0 and LD_LIBRARY_PATH=$HOME/.local/lib64 before starting the shell." },
+  { name = "expressive-shapes", method = "pip install --user expressive-shapes (inside the venv the installer creates)", url = "https://pypi.org/project/expressive-shapes/", notes = "Pinned 0.2.0 in requirements.txt." },
+  { name = "RobotoFlex, GoogleSansFlex, MaterialSymbolsRounded fonts", method = "installer downloads them to ~/.local/share/fonts/zenith-shell on its own", url = "https://github.com/amansxcalibur/zenith-resources", notes = "Fedora alternatives: material-symbols-fonts (dnf) covers Material Symbols." }
+]
+missing = ["Arch-only installer backend"]

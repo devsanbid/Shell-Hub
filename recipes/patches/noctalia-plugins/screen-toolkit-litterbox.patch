@@ -1,0 +1,123 @@
+diff -ruN a/screen-toolkit/i18n/en.json b/screen-toolkit/i18n/en.json
+--- a/screen-toolkit/i18n/en.json	2026-12-07 00:40:53.404526276 -0800
++++ b/screen-toolkit/i18n/en.json	2026-12-07 20:38:50.412692638 -0800
+@@ -177,7 +177,7 @@
+     "gifMaxSeconds": "Max GIF Duration",
+     "shareSection":         "Share",
+     "x02ApiKey":            "X02 API Key",
+-    "x02ApiKeyDesc":        "Optional. Get a free key at x02.me for permanent links and larger files. Without a key, uploads use uguu.se (anonymous, 3h, 128MB max).",
++    "x02ApiKeyDesc":        "Optional. Get a free key at x02.me for permanent links and larger files. Without a key, uploads use litterbox.catbox.moe (anonymous, 24h, 1GB max).",
+     "x02Expiry":            "Link Expiry",
+     "x02ExpiryDesc":        "How long your shared links stay alive. Permanent links never expire. Only applies when using an X02 API key.",
+     "expiry1h":             "1 hour",
+diff -ruN a/screen-toolkit/README.md b/screen-toolkit/README.md
+--- a/screen-toolkit/README.md	2026-12-07 00:40:53.404526276 -0800
++++ b/screen-toolkit/README.md	2026-12-07 20:38:50.412721939 -0800
+@@ -36,7 +36,7 @@
+ 
+ You can quickly upload screenshots and get a shareable link.
+ 
+-- **Default (no setup):** uses https://uguu.se/ — links expire after ~3 hours
++- **Default (no setup):** uses https://litterbox.catbox.moe/ — links expire after 24 hours
+ - **Want more control:** get a free API key from https://up.x02.me/ to increase upload limits and choose expiry from settings: `1h | 1d | 7d | 30d | permanent` (default: 7d).
+ 
+ ### Recording UI behavior
+diff -ruN a/screen-toolkit/scripts/lens-upload.sh b/screen-toolkit/scripts/lens-upload.sh
+--- a/screen-toolkit/scripts/lens-upload.sh	2026-12-07 00:40:53.404912809 -0800
++++ b/screen-toolkit/scripts/lens-upload.sh	2026-12-07 20:38:50.412601548 -0800
+@@ -4,7 +4,7 @@
+ FILE="/tmp/screen-toolkit-lens.png"
+ 
+ # Exit 1 — missing dependency (dep name written to stdout for QML)
+-for dep in grim curl jq xdg-open; do
++for dep in grim curl xdg-open; do
+     command -v "$dep" >/dev/null 2>&1 || { echo "$dep"; exit 1; }
+ done
+ 
+@@ -12,15 +12,16 @@
+ grim -g "${GX},${GY} ${GW}x${GH}" "$FILE" 2>/dev/null || exit 2
+ 
+ # Exit 3 — upload failed
++# shell-hub: uguu.se no longer resolves. litterbox.catbox.moe keeps the image for 1 h and
++# answers with its URL as plain text.
+ RESP=$(curl -sS -f -A 'Mozilla/5.0' --connect-timeout 20 --max-time 60 \
+-  -F "files[]=@$FILE" 'https://uguu.se/upload' 2>/dev/null) || \
+-RESP=$(curl -sS -A 'Mozilla/5.0' --connect-timeout 20 --max-time 60 \
+-  -F "files[]=@$FILE" 'https://uguu.se/upload.php' 2>/dev/null)
++  -F 'reqtype=fileupload' -F 'time=1h' -F "fileToUpload=@$FILE" \
++  'https://litterbox.catbox.moe/resources/internals/api.php' 2>/dev/null) || RESP=""
+ 
+ rm -f "$FILE"
+ 
+-URL=$(printf '%s' "$RESP" | jq -r '.files[0].url // empty' 2>/dev/null)
+-if [ -n "$URL" ] && [[ "$URL" == http* ]]; then
++URL=${RESP//[[:space:]]/}
++if [[ "$URL" =~ ^https://[A-Za-z0-9.-]+/[A-Za-z0-9._-]+$ ]]; then
+     xdg-open "https://lens.google.com/uploadbyurl?url=$URL" >/dev/null 2>&1 &
+ else
+     exit 3
+diff -ruN a/screen-toolkit/scripts/share-upload.sh b/screen-toolkit/scripts/share-upload.sh
+--- a/screen-toolkit/scripts/share-upload.sh	2026-12-07 00:40:53.404912809 -0800
++++ b/screen-toolkit/scripts/share-upload.sh	2026-12-07 20:38:50.412662848 -0800
+@@ -1,6 +1,6 @@
+ #!/usr/bin/env bash
+ # share-upload.sh <file> [api_key] [expiry]
+-# api_key: X02 API key — if empty, falls back to uguu.se (anonymous, 3h, 128MB max)
++# api_key: X02 API key — if empty, falls back to litterbox.catbox.moe (anonymous, 24h, 1GB max)
+ # expiry:  1h | 1d | 7d | 30d | permanent (X02 only, default: 7d)
+ # Prints URL to stdout on success, exits non-zero on failure
+ # Exit codes:
+@@ -18,7 +18,7 @@
+ API_KEY="${2:-}"
+ EXPIRY="${3:-7d}"
+ 
+-UGUU_MAX_BYTES=$((128 * 1024 * 1024))  # 128 MB
++LITTERBOX_MAX_BYTES=$((1024 * 1024 * 1024))  # 1 GB
+ 
+ [ -n "$FILE" ] || { echo "ERROR: no file given"         >&2; exit 1; }
+ [ -f "$FILE" ] || { echo "ERROR: file not found: $FILE" >&2; exit 2; }
+@@ -51,32 +51,29 @@
+     exit 5
+ fi
+ 
+-# ── uguu.se (anonymous fallback) ──────────────────────────────────────────────
+-command -v jq >/dev/null 2>&1 || { echo "ERROR: missing dependency: jq" >&2; exit 3; }
+-
++# ── litterbox.catbox.moe (anonymous fallback) ─────────────────────────────────
++# shell-hub: uguu.se no longer resolves. Litterbox keeps the file for 24 h and answers with its
++# URL as plain text.
+ FILE_SIZE=$(stat -c%s "$FILE" 2>/dev/null || stat -f%z "$FILE" 2>/dev/null || echo 0)
+-if [ "$FILE_SIZE" -gt "$UGUU_MAX_BYTES" ]; then
+-    echo "ERROR: file too large for anonymous upload (128MB max). Add an X02 API key for larger files." >&2
++if [ "$FILE_SIZE" -gt "$LITTERBOX_MAX_BYTES" ]; then
++    echo "ERROR: file too large for anonymous upload (1GB max). Add an X02 API key for larger files." >&2
+     exit 6
+ fi
+ 
+ RESP=$(curl -sS -f -A 'Mozilla/5.0' \
+     --connect-timeout 20 --max-time 60 \
+-    -F "files[]=@${FILE}" \
+-    'https://uguu.se/upload' 2>/dev/null) \
+-|| RESP=$(curl -sS -A 'Mozilla/5.0' \
+-    --connect-timeout 20 --max-time 60 \
+-    -F "files[]=@${FILE}" \
+-    'https://uguu.se/upload.php' 2>/dev/null) \
+-|| { echo "ERROR: uguu.se upload request failed" >&2; exit 4; }
++    -F 'reqtype=fileupload' -F 'time=24h' \
++    -F "fileToUpload=@${FILE}" \
++    'https://litterbox.catbox.moe/resources/internals/api.php' 2>/dev/null) \
++|| { echo "ERROR: litterbox upload request failed" >&2; exit 4; }
+ 
+-URL=$(printf '%s' "$RESP" | jq -r '.files[0].url // empty' 2>/dev/null)
++URL=${RESP//[[:space:]]/}
+ 
+-if [ -n "$URL" ] && [[ "$URL" == http* ]]; then
++if [[ "$URL" =~ ^https://[A-Za-z0-9.-]+/[A-Za-z0-9._-]+$ ]]; then
+     printf '%s\n' "$URL"
+     exit 0
+ fi
+ 
+-echo "ERROR: uguu.se: no valid URL in response" >&2
++echo "ERROR: litterbox: no valid URL in response" >&2
+ exit 5
+ 

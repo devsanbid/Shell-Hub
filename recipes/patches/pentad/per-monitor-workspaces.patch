@@ -1,0 +1,132 @@
+diff --color -ruN a/quickshell/logic/workspaces.mjs b/quickshell/logic/workspaces.mjs
+--- a/quickshell/logic/workspaces.mjs
++++ b/quickshell/logic/workspaces.mjs
+@@ -12,8 +12,10 @@
+     return String(workspace.name || workspace.id);
+ }
+ 
++// shell-hub: the name, not the id. Every monitor numbers its own workspaces (ids 111, 121, 211 …
++// named "1", "2", "1" …, a column "2-3"); without that, the name is the id.
+ export function workspaceNumberLabel(workspace) {
+-    return workspace.special || isPlayChoice(workspace) ? '' : String(workspace.id);
++    return workspace.special || isPlayChoice(workspace) ? '' : String(workspace.name || workspace.id);
+ }
+ 
+ export function workspaceDescription(workspace) {
+@@ -44,11 +46,11 @@
+         });
+ }
+ 
+-// `minimum` empty numbered workspaces are offered even before Hyprland creates them (layout.workspaceCount).
++// shell-hub: only the workspaces that exist. Empty slots by small id (`minimum`, layout.workspaceCount)
++// would open a stray workspace 1 … on whichever monitor has the focus, so `minimum` is not used.
+ // A Play space joins the row only while it is the one on screen, last and marked `play`; a game left in
+ // the background is the island's to show (island-activities.mjs), so the row never says it twice.
+ export function workspaceChoicesForOutput(state, outputId, minimum) {
+-    var count = Number.isInteger(minimum) ? Math.max(1, Math.min(8, minimum)) : 5;
+     var output = state.outputs.find(function(item) {
+         return item.id === String(outputId) || item.name === String(outputId);
+     });
+@@ -59,15 +61,6 @@
+         return Object.assign({}, item, { occupied: item.occupied === undefined ? true : !!item.occupied,
+             play: isPlayChoice(item) });
+     });
+-    var blocked = new Set(state.workspaces.map(function(item) { return String(item.id); }));
+-    var used = new Set(choices.map(function(item) { return String(item.id); }));
+-    for (var id = 1; id <= count; id++) {
+-        var key = String(id);
+-        if (blocked.has(key) || used.has(key)) continue;
+-        choices.push({ id: key, name: key, monitor: output.name, special: false,
+-            active: key === String(output.activeWorkspaceId), occupied: false });
+-        used.add(key);
+-    }
+     return choices.sort(function(a, b) {
+         return Number(a.special) - Number(b.special) || Number(a.id) - Number(b.id);
+     });
+@@ -142,7 +135,10 @@
+     });
+     if (!output) return undefined;
+     var choices = workspaceChoicesForOutput(state, outputId);
+-    var choice = choices.find(function(item) { return String(item.id) === id; });
++    // shell-hub: slot N is this monitor's workspace named "N" (its own numbering), then the old id N.
++    // The engine's U+FEFF marks (they keep names unique across monitors) don't count.
++    var choice = choices.find(function(item) { return !item.special && String(item.name).replace(/\uFEFF/g, '') === id; })
++        || choices.find(function(item) { return String(item.id) === id; });
+     if (choice) return choice;
+     var existing = state.workspaces.find(function(item) { return String(item.id) === id; });
+     if (existing) return existing;
+--- a/quickshell/features/windowswitcher/WindowSwitcher.qml
++++ b/quickshell/features/windowswitcher/WindowSwitcher.qml
+@@ -205,7 +205,10 @@
+                 objectName: 'window-switcher-title'
+                 readonly property string place: !root.selectedClient ? ''
+                     : (root.isGame(root.selectedClient) ? root.tr('Play')
+-                        : root.tr('Workspace ') + String(root.selectedClient.workspaceId || ''))
++                        // shell-hub: the workspace's name (ids like 111 or 211 are the workspace engine's)
++                        : root.tr('Workspace ') + String(((root.navigation?.snapshot?.desktop?.workspaces || [])
++                            .find(w => String(w.id) === String(root.selectedClient.workspaceId)) || {}).name
++                            || root.selectedClient.workspaceId || '').replace(/\uFEFF/g, ''))
+                         + (root.multipleOutputs && root.selectedClient.monitorId ? ' · ' + root.selectedClient.monitorId : '')
+                 y: flick.y + flick.height + Metrics.space2
+                 height: root.footerHeight
+diff --color -ruN a/quickshell/features/overview/OverviewWindow.qml b/quickshell/features/overview/OverviewWindow.qml
+--- a/quickshell/features/overview/OverviewWindow.qml
++++ b/quickshell/features/overview/OverviewWindow.qml
+@@ -24,6 +24,14 @@
+     // The board: the workspaces in use as cards, the Play spaces in a column of their own.
+     readonly property var board: Presentation.boardSpaces(workspaces, clients, activeIds)
+     readonly property var workspaceIds: board.spaces.concat(board.games)
++    // shell-hub: with the per-monitor workspace engine (ids slot * 100 + row * 10 + column) a new
++    // workspace is the next row of this monitor's grid; otherwise the lowest free id, as before.
++    readonly property string newWorkspaceId: {
++        const ids = workspaces.filter(w => String(w.monitor || '') === String(anchorOutput?.name || '')
++            && /^[1-9]\d{2}$/.test(String(w.id))).map(w => Number(w.id)).sort((a, b) => a - b);
++        const last = ids.length ? ids[ids.length - 1] : 0;
++        return last && last % 100 < 90 ? String(Math.floor(last / 10) * 10 + 11) : board.newId;
++    }
+     readonly property var pinnedClients: clients.filter(c => c.pinned)
+     readonly property string sceneWorkspaceId: String(navigation.selectedWindow?.workspaceId
+         || navigation.selectedWorkspaceId || anchorOutput?.activeWorkspaceId || pageIds[0])
+@@ -129,8 +137,8 @@
+     // The new-workspace button: opens the lowest free workspace, or sends the picked window there.
+     function openNewWorkspace() {
+         if (navigation.dragToken) return;
+-        if (navigation.pickerOpen && navigation.selectedWindow) navigation.moveSelected(board.newId);
+-        else navigation.activateWorkspace(board.newId);
++        if (navigation.pickerOpen && navigation.selectedWindow) navigation.moveSelected(newWorkspaceId);
++        else navigation.activateWorkspace(newWorkspaceId);
+     }
+     // Typing searches: a printable key extends the query, Backspace shortens it.
+     function typeQuery(event) {
+@@ -253,14 +261,14 @@
+             anchors.fill: parent
+             keys: ['pentad-window']
+             onEntered: drag => {
+-                drag.accepted = !!drag.source && root.navigation.canDrop(drag.source.windowToken, root.board.newId);
++                drag.accepted = !!drag.source && root.navigation.canDrop(drag.source.windowToken, root.newWorkspaceId);
+                 addButton.dropHover = drag.accepted;
+                 if (drag.accepted) drag.accept(Qt.MoveAction);
+             }
+             onExited: addButton.dropHover = false
+             onDropped: drag => {
+                 addButton.dropHover = false;
+-                if (drag.source && root.navigation.drop(drag.source.windowToken, root.board.newId, null))
++                if (drag.source && root.navigation.drop(drag.source.windowToken, root.newWorkspaceId, null))
+                     drag.accept(Qt.MoveAction);
+                 else drag.accepted = false;
+             }
+diff --color -ruN a/quickshell/features/overview/WorkspaceCard.qml b/quickshell/features/overview/WorkspaceCard.qml
+--- a/quickshell/features/overview/WorkspaceCard.qml
++++ b/quickshell/features/overview/WorkspaceCard.qml
+@@ -110,8 +110,9 @@
+             id: number
+             anchors.verticalCenter: parent.verticalCenter
+             role: 'title'; font.weight: Font.DemiBold
+-            text: /^[0-9]+$/.test(root.workspaceId) ? root.workspaceId
+-                : String(root.workspace.name || root.workspaceId)
++            // shell-hub: the name ("1", "2-3"), not the id (111, 123 with the per-monitor
++            // workspace engine), without the engine's U+FEFF marks
++            text: String(root.workspace.name || root.workspaceId).replace(/\uFEFF/g, '') || root.workspaceId
+             textFormat: Text.PlainText; wrapMode: Text.NoWrap; elide: Text.ElideRight
+             width: Math.min(implicitWidth, parent.width / 3)
+         }

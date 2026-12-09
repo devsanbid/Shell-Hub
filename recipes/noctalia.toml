@@ -1,0 +1,251 @@
+# Noctalia v5: native C++/GLES shell, installed system-wide as /usr/bin/noctalia.
+# Ships no Hyprland config of its own, so this uses shell-hub's generic base
+# plus binds from Noctalia's docs (docs/user/compositor-settings/hyprland.mdx)
+# and the key choices of the kooldots-niri profile (N14).
+id = "noctalia"
+name = "Noctalia"
+group = "shell"
+parent = ""
+upstream = "noctalia-dev/noctalia"
+commit = "6025fe656ae5252df03e668aa072f4f1b9a13b5c"
+license = "MIT"
+toolkit = "c/c++, nix"
+description = "Native C++ shell for Hyprland, Niri and Sway (v5, system package). Generic Hyprland base + Noctalia IPC binds."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Fast native bar, launcher and control center"
+notes = """
+No owned files: Noctalia is the system package (/usr/bin/noctalia); its config
+is ~/.config/noctalia/*.toml plus ~/.local/state/noctalia/settings.toml, which
+the settings center edits through `noctalia msg config-set` and which is shared
+with kooldots-niri (same install, same settings).
+Daemons: Noctalia runs notifications, wallpaper, idle (lock/screen-off), OSD,
+lock, bar and clipboard history itself. Its polkit agent is off by default
+(polkit_agent = false), so hyprpolkitagent stays the fallback.
+Hyprland has no Noctalia-aware workspace rules here: persistent workspaces
+need monitor names (see upstream hyprland.mdx); add them via the common layer.
+Permissions rule (ecosystem.enforce_permissions) is not enabled in the base.
+Updates and downloads: Noctalia is a compiled system package (updated by dnf), so no recipe patch can
+reach it. Its plugins come from git sources it clones itself into ~/.local/state/noctalia/plugins
+(official = noctalia-dev/official-plugins, community = noctalia-dev/community-plugins), and
+[plugins].auto_update (default "all") pulls them on startup and every 6 hours. The official
+Wallhaven plugin (noctalia/wallhaven) browses and downloads Wallhaven wallpapers with a category
+filter that includes anime. What can be done: keep noctalia/wallhaven disabled (installed is not
+enabled; none was enabled on 2026-12-07), set [plugins].auto_update = "none" in ~/.config/noctalia/config.toml,
+or replace the official source with a `path` source pointing at a shell-hub-staged copy of
+official-plugins with the anime category removed (needs that repo cloned; not done yet).
+"""
+
+[hypr]
+base = "generic"
+common = true
+lua = """
+-- Noctalia animates its own surfaces: turn off Hyprland's layer animations
+-- for them and blur them (upstream docs/user/compositor-settings/hyprland.mdx).
+hl.layer_rule({
+  name = "noctalia-no-anim",
+  match = { namespace = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$" },
+  no_anim = true,
+})
+hl.layer_rule({
+  name = "noctalia-blur",
+  match = { namespace = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$" },
+  ignore_alpha = 0.5,
+  blur = true,
+  blur_popups = true,
+})
+hl.window_rule({
+  name = "noctalia-settings",
+  match = { class = "dev.noctalia.Noctalia" },
+  float = true,
+  size = "monitor_w*0.5625 monitor_h*0.85",
+})
+"""
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "D"
+cmd = "noctalia msg panel-toggle launcher"
+desc = "App launcher (Noctalia)"
+
+[[hypr.binds]]
+mods = "CTRL ALT"
+key = "L"
+cmd = "noctalia msg session lock"
+desc = "Lock screen (Noctalia)"
+
+[[hypr.binds]]
+mods = "CTRL ALT"
+key = "P"
+cmd = "noctalia msg panel-toggle session"
+desc = "Session menu (Noctalia)"
+
+[[hypr.binds]]
+mods = "SUPER SHIFT"
+key = "C"
+cmd = "noctalia msg panel-toggle control-center"
+desc = "Control center (Noctalia)"
+
+[[hypr.binds]]
+mods = "CTRL ALT"
+key = "S"
+cmd = "noctalia msg settings-toggle"
+desc = "Noctalia settings"
+
+[[hypr.binds]]
+mods = "SUPER SHIFT"
+key = "D"
+cmd = "noctalia msg panel-toggle control-center notifications"
+desc = "Notifications (Noctalia)"
+
+[[hypr.binds]]
+mods = "CTRL ALT"
+key = "D"
+cmd = "noctalia msg dock-toggle"
+desc = "Toggle dock (Noctalia)"
+
+[[hypr.binds]]
+mods = "SUPER CTRL ALT"
+key = "B"
+cmd = "noctalia msg bar-toggle"
+desc = "Toggle bar (Noctalia)"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "N"
+cmd = "noctalia msg nightlight-force-toggle"
+desc = "Night light (Noctalia)"
+
+[[hypr.binds]]
+mods = "SUPER SHIFT"
+key = "E"
+cmd = "noctalia msg panel-toggle wallpaper"
+desc = "Wallpaper picker (Noctalia)"
+
+[[hypr.binds]]
+mods = "SUPER SHIFT"
+key = "W"
+cmd = "noctalia msg wallpaper-random"
+desc = "Random wallpaper (Noctalia)"
+
+[[hypr.binds]]
+mods = "ALT"
+key = "Tab"
+cmd = "noctalia msg window-switcher hold"
+desc = "Window switcher (Noctalia)"
+
+[[hypr.binds]]
+mods = "ALT SHIFT"
+key = "Tab"
+cmd = "noctalia msg window-switcher hold reverse"
+desc = "Window switcher, reverse (Noctalia)"
+
+[[hypr.binds]]
+mods = ""
+key = "Print"
+cmd = "noctalia msg screenshot-region"
+desc = "Screenshot (select area)"
+
+[[hypr.binds]]
+mods = "CTRL"
+key = "Print"
+cmd = "noctalia msg screenshot-fullscreen"
+desc = "Screenshot (whole monitor)"
+
+[[hypr.binds]]
+mods = "ALT"
+key = "Print"
+cmd = "noctalia msg screenshot-window"
+desc = "Screenshot (window)"
+
+[[hypr.binds]]
+mods = ""
+key = "XF86AudioRaiseVolume"
+cmd = "noctalia msg volume-up"
+desc = "Volume up"
+
+[[hypr.binds]]
+mods = ""
+key = "XF86AudioLowerVolume"
+cmd = "noctalia msg volume-down"
+desc = "Volume down"
+
+[[hypr.binds]]
+mods = ""
+key = "XF86AudioMute"
+cmd = "noctalia msg volume-mute"
+desc = "Mute"
+
+[[hypr.binds]]
+mods = ""
+key = "XF86AudioMicMute"
+cmd = "noctalia msg mic-mute"
+desc = "Mute microphone"
+
+[[hypr.binds]]
+mods = ""
+key = "XF86MonBrightnessUp"
+cmd = "noctalia msg brightness-up"
+desc = "Brightness up"
+
+[[hypr.binds]]
+mods = ""
+key = "XF86MonBrightnessDown"
+cmd = "noctalia msg brightness-down"
+desc = "Brightness down"
+
+[[hypr.binds]]
+mods = ""
+key = "XF86AudioPlay"
+cmd = "noctalia msg media toggle"
+desc = "Play / pause"
+
+[[hypr.binds]]
+mods = ""
+key = "XF86AudioPause"
+cmd = "noctalia msg media toggle"
+desc = "Play / pause"
+
+[[hypr.binds]]
+mods = ""
+key = "XF86AudioNext"
+cmd = "noctalia msg media next"
+desc = "Next track"
+
+[[hypr.binds]]
+mods = ""
+key = "XF86AudioPrev"
+cmd = "noctalia msg media previous"
+desc = "Previous track"
+
+[run]
+start = ["noctalia"]
+stop = ["^noctalia$"]
+
+[daemons]
+notifications = true
+polkit = false        # Noctalia's own agent is off by default; hyprpolkitagent fallback
+idle = true
+wallpaper = true
+clipboard = true      # built-in clipboard history
+osd = true
+lock = true
+bar = true
+
+# shell-hub's common layer (monitors, input, cursor).
+[[settings]]
+adapter = "lua_table"
+file = "~/.config/shell-hub/common/common_options.lua"
+repo = "common"
+sections = { enabled = "Monitors & input", start_fallback_daemons = "Daemons", shell_hub = "Other" }
+
+# Noctalia itself: changed through `noctalia msg config-set`.
+[[settings]]
+adapter = "noctalia"
+repo = "noctalia"
+skip = ["plugin_settings", "hooks", "storage"]
+
+[deps]
+dnf = []
+copr = []
+local = []
+missing = []

@@ -1,0 +1,100 @@
+id = "colorshell"
+name = "colorshell"
+group = "shell"
+parent = ""
+upstream = "retrozinndev/colorshell"
+commit = "6d12d10ce0a4eb91b8a70167586d96d646cc356c"
+license = "BSD"
+toolkit = "AGS/Astal v3 (GJS + GTK4, TypeScript bundled with bun/esbuild)"
+description = "AGS/Astal shell (bar, control center, runner, OSD, notifications, polkit agent). Compiled with bun into ~/.local/bin/colorshell."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Clean bar with a control center and runner"
+notes = """The shell is a BUILT binary, not a config tree: stage copies the (patched) source to ~/.local/share/colorshell-src; build once with `bun install --frozen-lockfile && bun run build -- -rg ~/.local/share/colorshell/.gresource` there, then copy build/release/colorshell to ~/.local/bin (see [deps].local). Needs bun (not packaged; install to ~/.local) and pywal16 (`wal`). lib64.patch fixes the LD_PRELOAD path /usr/lib -> /usr/lib64 for libgtk4-layer-shell in scripts/start.sh and scripts/build.sh. Upstream's keybinds live only on its wiki, so the binds below are a guess built from the CLI (`colorshell runner|toggle -w|lock|screenshot`); check them. Hyprland rules/env come from the repo's data/config/hyprland/*.lua, loaded with dofile from the source copy. Built 2026-12-07 in the store copy (bun 1.4.2, node_modules/ and build/ stay there as runtime files): ~/.local/bin/colorshell, ~/.local/share/colorshell/.gresource (a FILE: upstream install.sh wrongly makes .gresource a directory and copies resources.gresource into it, so the shell can't load it) and the NoDisplay desktop entry ~/.local/share/applications/io.github.retrozinndev.Colorshell.desktop. Rebuild (in the store path, same commands) after a restage that changes src/. The binary is a bash wrapper that unpacks the bundled JS to $XDG_RUNTIME_DIR/colorshell/colorshell and runs it with gjs (see [run].stop). Live-tested 2026-12-07 (switch, draw, switch back)."""
+
+# per-monitor-workspaces.patch: each bar lists its monitor's workspaces, labeled by name; needs a bun rebuild (shell-hub's per-monitor workspace numbering)
+patches = ["colorshell/lib64.patch", "colorshell/no-hypr-wallpaper.patch", "colorshell/per-monitor-workspaces.patch"]
+
+[[files]]
+from = "."
+to = "~/.local/share/colorshell-src"
+
+[hypr]
+format = "lua"
+base = "generic"
+common = true
+lua = """
+for _, f in ipairs({ "environment.lua", "rules.lua" }) do
+  pcall(dofile, os.getenv("HOME") .. "/.local/share/colorshell-src/data/config/hyprland/" .. f)
+end
+"""
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "R"
+cmd = "colorshell runner"
+desc = "Application runner"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "A"
+cmd = "colorshell toggle -w control-center"
+desc = "Control center"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "N"
+cmd = "colorshell toggle -w center-window"
+desc = "Notification / calendar center"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "Escape"
+cmd = "colorshell toggle -w logout-menu"
+desc = "Logout menu"
+
+[[hypr.binds]]
+mods = "SUPER + SHIFT"
+key = "L"
+cmd = "colorshell lock"
+desc = "Lock screen"
+
+[[hypr.binds]]
+mods = "SUPER + SHIFT"
+key = "S"
+cmd = "colorshell screenshot"
+desc = "Screenshot"
+
+[run]
+start = ["$HOME/.local/bin/colorshell"]
+# The wrapper in ~/.local/bin runs `gjs -m $XDG_RUNTIME_DIR/colorshell/colorshell` as a child; `colorshell reload`
+# respawns that gjs detached from the wrapper, so it needs its own pattern.
+stop = ["\\.local/bin/colorshell", "colorshell-src", "run/user/[0-9]+/colorshell/colorshell"]
+
+[daemons]
+notifications = true   # AstalNotifd inside the shell
+polkit = true          # AstalAuth agent inside the shell
+idle = false           # hyprlock only, no idle daemon
+wallpaper = false      # hyprpaper via hyprctl; fallback awww runs instead
+clipboard = false
+osd = true
+lock = false           # uses hyprlock; no idle trigger of its own
+bar = true
+
+[anime]
+# Not anime itself: the updater would put the unpatched upstream back over the profile.
+patches = ["colorshell/no-updater.patch"]
+note = "update.sh and install.sh only print 'Updates come through shell-hub: shell-hub stage colorshell' (outside a git clone both fetch retrozinndev/colorshell from GitHub, build it and copy that binary over ~/.local/bin/colorshell). No in-shell updater. No anime found in the repo."
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/colorshell/config.json"
+
+[deps]
+dnf = ["astal-gtk4", "astal-io", "astal-libs", "hyprshutdown", "nodejs", "wf-recorder", "NetworkManager-libnm", "bluez", "brightnessctl", "cliphist", "gjs", "glib2-devel", "glycin-gtk4-libs", "glycin-libs", "glycin-loaders", "grim", "gtk4-layer-shell", "hyprland", "hyprlock", "hyprpaper", "hyprpicker", "hyprsunset", "jq", "libadwaita", "libnotify", "network-manager-applet", "polkit", "polkit-libs", "procps-ng", "slurp", "socat", "uwsm", "wl-clipboard", "xdg-utils", "zenity"]
+copr = [{ repo = "sdegler/hyprland", packages = ["astal", "astal-gjs", "astal-gtk4", "astal-io", "astal-libs"] }]
+local = [
+  { name = "bun", method = "download bun-linux-x64.zip + SHASUMS256.txt from github.com/oven-sh/bun/releases/tag/bun-v1.4.2, sha256sum -c, unzip to ~/.local/share/bun/1.4.2/, ln -s to ~/.local/bin/bun (installed 2026-12-07; no curl | sh)", url = "https://bun.sh", notes = "build-time only; Fedora has no bun rpm. package.json pins bun@1.4.2. bun install caches to ~/.cache/.bun (safe to delete after the build)" },
+  { name = "pywal16 (wal)", method = "pip install --user pywal16", url = "https://github.com/eylles/pywal16", notes = "Not in Fedora (python3-pywal absent). Provides `wal` used ~128 times; colors are generated from wallpaper. Needs ImageMagick (installed) as backend." },
+  { name = "colorshell itself", method = "in the staged copy (never a fresh clone: it has the patches): bun install --frozen-lockfile; bun run build -- -rg ~/.local/share/colorshell/.gresource; install -Dm755 build/release/colorshell ~/.local/bin/colorshell; install -Dm644 build/release/resources.gresource ~/.local/share/colorshell/.gresource (install.sh only prints the shell-hub message)", url = "https://github.com/retrozinndev/colorshell", notes = "ags v3 + gnim-utils come from github via bun, no system ags needed. IMPORTANT: Fedora package `ags` is the Adventure Game Studio engine, NOT Aylur's shell; Aylur's AGS v2 is aylurs-gtk-shell2 in sdegler/hyprland (not needed here). Runtime LD_PRELOAD uses /usr/lib/libgtk4-layer-shell.so; on Fedora the path is /usr/lib64/libgtk4-layer-shell.so (scripts/build.sh and start.sh hardcode /usr/lib; patch or symlink)." }
+]
+missing = []

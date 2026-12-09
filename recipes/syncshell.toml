@@ -1,0 +1,76 @@
+id = "syncshell"
+name = "Syncshell"
+group = "addon"
+parent = "omarchy"
+upstream = "omarchy-QOL/syncshell"
+commit = "1598a9645ed270457fa21c01e5cd0205252f56e7"
+license = "MIT"
+toolkit = "Quickshell QML plugin (host adapters for Omarchy, DMS/dux-shell, Caelestia, Illogical Impulse, Noctalia(luau), Waybar) + bundled static Go core binary (syncshell-core)"
+description = "Syncshell: Syncthing status/control panel and bar widget as a plugin for Omarchy, dux-shell, Caelestia, illogical-impulse and Noctalia. Needs Syncthing installed."
+status = "staged"
+tagline = "Syncthing panel and bar widget"
+notes = """
+- Supported hosts and how each one attaches (only the first works through the current addon code):
+  * omarchy: the repo root IS the plugin (manifest.json, Service.qml, Panel.qml, bin/syncshell-core static Go binary, webui). Staged as-is to ~/.config/omarchy/plugins/io.github.ilyazar.syncthing (top-level [[files]]); [run].start runs `omarchy-plugin-enable io.github.ilyazar.syncthing right` once the shell is up.
+  * dux (dux-shell/DMS), caelestia, end-4 (illogical-impulse), noctalia: each needs its adapter ASSEMBLED by a script (integrations/<host>/assemble.sh: copies a QML list, rewrites imports with integrations/assemble-qml.mjs through node, adds the core binary, webui, icons, checksums) into an empty directory. Recorded as [[addon.hosts]] data below (assemble command, target under ~/.config or ~/.local/share, enable step); addon.py has no support for it yet, so for these hosts nothing is staged. End-4 additionally wants the shell stopped while installing (manage.py check/install).
+  * waybar host: only a read-only status module snippet (hosts/waybar/config.jsonc + fonts); not wired.
+- attach = "omarchy" for now so enabling it on another profile does not create ~/.config/omarchy. addon.py accepts a list now (`attach = ["omarchy","dux",...]`) once the other hosts are wired.
+- Syncthing itself is not a dependency of the plugin tree: install it (dnf syncthing) and run it. The plugin controls `syncthing.service` through systemctl --user (vendor unit in /usr/lib/systemd/user, nothing written to ~/.config/systemd); [run].start also starts `syncthing serve` directly if none is running, so it works without the unit.
+- The plugin's Omarchy "Install Syncthing" button calls `omarchy pkg add` (Arch-only): use dnf instead.
+- Unlike the Omarchy host, `omarchy-plugin-enable` writes the plugin into ~/.config/omarchy/shell.json (the omarchy profile's staged config), so the enable survives a switch away and back.
+"""
+
+[addon]
+attach = "omarchy"
+
+[run]
+start = [
+  "sh -c 'sleep 4; env OMARCHY_PATH=$HOME/.local/share/omarchy PATH=$HOME/.local/share/omarchy/bin:$PATH omarchy-plugin-enable io.github.ilyazar.syncthing right >/dev/null 2>&1 || true'",
+  "sh -c 'pgrep -x syncthing >/dev/null || exec syncthing serve --no-browser --no-upgrade'",
+]
+oneshot = [
+  "sh -c 'sleep 4; env OMARCHY_PATH=$HOME/.local/share/omarchy PATH=$HOME/.local/share/omarchy/bin:$PATH omarchy-plugin-enable io.github.ilyazar.syncthing right >/dev/null 2>&1 || true'",
+]
+# syncthing may be the user's own (syncthing.service): started if missing, never stopped
+shared = ["sh -c 'pgrep -x syncthing >/dev/null || exec syncthing serve --no-browser --no-upgrade'"]
+stop = ["^syncshell-core"]
+
+[[files]]
+from = "."
+to = "omarchy/plugins/io.github.ilyazar.syncthing"
+
+[[addon.hosts]]
+shell = "dux"
+assemble = "bash integrations/dux-shell/assemble.sh <empty dir>"
+to = "~/.config/dms/plugins/Syncshell"
+enable = "dms ipc call plugin-scan scan; dms ipc call plugins enable syncshell; add \"syncshell\" to barConfigs[id=default].rightWidgets in ~/.config/dms/settings.json"
+needs = ["node", "jq", "sha256sum"]
+
+[[addon.hosts]]
+shell = "caelestia"
+assemble = "bash integrations/caelestia/assemble.sh <empty dir>"
+to = "~/.local/share/caelestia/plugins/syncshell"
+enable = "restart the Caelestia shell"
+needs = ["node"]
+
+[[addon.hosts]]
+shell = "end-4"
+assemble = "bash integrations/illogical-impulse/assemble.sh; python3 dist/illogical-impulse/manage.py check --target <ii dir>"
+to = "quickshell/ii (patched in place by manage.py; stop ii first, --shell-stopped)"
+enable = "see hosts/illogical-impulse/README.md"
+needs = ["python3", "node"]
+
+[[addon.hosts]]
+shell = "noctalia"
+assemble = "bash integrations/noctalia/assemble.sh <empty dir>"
+to = "noctalia v5 Luau plugin directory (see `noctalia msg plugins`)"
+enable = "noctalia msg plugins"
+needs = ["node"]
+
+[deps]
+dnf = ["nodejs", "syncthing", "golang", "jq", "qt6-qtdeclarative", "quickshell", "systemd", "xdg-utils"]
+copr = []
+local = [
+  { name = "syncshell-core (Go)", method = "prebuilt static binaries are checked into bin/x86_64 and bin/aarch64 (no build needed). To rebuild: packaging/bundled/build.sh (needs exact go version from core/go.mod = go1.27.3; Fedora has golang 1.27.1/1.27.4) or `cd core && CGO_ENABLED=0 go build -o ~/.local/bin/syncshell-core ./cmd/syncshell-core`", url = "https://github.com/omarchy-QOL/syncshell", notes = "optional" }
+]
+missing = []

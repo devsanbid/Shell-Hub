@@ -1,0 +1,25 @@
+id = "localsend"
+name = "LocalSend"
+group = "app"
+parent = ""
+upstream = "localsend/localsend"
+commit = "2da80e7877490586e5352262a3d96b59279b2c2a"
+license = "Apache-2.0"
+toolkit = "Flutter (Dart) GTK desktop app with Rust bits"
+description = "LAN file sharing (AirDrop-style). App, works on any shell."
+status = "staged"
+notes = """Nothing is staged; Flathub flatpak. Receiving/discovery needs port 53317 tcp+udp open if firewalld runs: sudo firewall-cmd --permanent --add-port=53317/tcp --add-port=53317/udp && sudo firewall-cmd --reload."""
+
+[app]
+install = "flatpak:org.localsend.localsend_app"
+run = "flatpak run org.localsend.localsend_app"
+
+[deps]
+dnf = ["xdg-desktop-portal-gtk", "xdg-desktop-portal-hyprland"]
+copr = []
+flatpak = ["org.localsend.localsend_app"]
+local = [
+  { name = "localsend via Flathub (EASIEST)", method = "flatpak install flathub org.localsend.localsend_app   (use --user if system install not wanted). Verified: flathub remote on this PC (system, filtered) resolves org.localsend.localsend_app, Ref app/org.localsend.localsend_app/x86_64/stable", url = "https://flathub.org/apps/details/org.localsend.localsend_app", notes = "No Fedora package: not in fedora-available.txt, and no maintained COPR verified (search hits: dregetas/localsend, anudeepd/localsend unverified). Official release assets also include an AppImage/.deb/tar.gz on GitHub releases. Note flathub remote is 'filtered' scope but the app resolves." },
+  { name = "firewall", method = "if firewalld is running: sudo firewall-cmd --permanent --add-port=53317/tcp --add-port=53317/udp && sudo firewall-cmd --reload", url = "https://github.com/localsend/localsend", notes = "required for discovery/receiving; README suggests the same" }
+]
+missing = []

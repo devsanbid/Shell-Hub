@@ -1,0 +1,38 @@
+--- a/dots/.config/matugen/config.toml
++++ b/dots/.config/matugen/config.toml
+@@ -17,13 +17,7 @@
+ input_path = '~/.config/matugen/templates/fuzzel/fuzzel_theme.ini'
+ output_path = '~/.config/fuzzel/fuzzel_theme.ini'
+ 
+-[templates.gtk3]
+-input_path = '~/.config/matugen/templates/gtk-3.0/gtk.css'
+-output_path = '~/.config/gtk-3.0/gtk.css'
+-
+-[templates.gtk4]
+-input_path = '~/.config/matugen/templates/gtk-4.0/gtk.css'
+-output_path = '~/.config/gtk-4.0/gtk.css'
++# shell-hub: gtk-3.0/gtk-4.0 templates removed, your GTK config stays yours
+ 
+ [templates.kde_colors]
+ input_path = '~/.config/matugen/templates/kde/color.txt'
+--- a/dots/.config/quickshell/ii/modules/common/Config.qml
++++ b/dots/.config/quickshell/ii/modules/common/Config.qml
+@@ -157,7 +157,7 @@
+                 property string networkEthernet: "kcmshell6 kcm_networkmanagement"
+                 property string taskManager: "plasma-systemmonitor --page-name Processes"
+                 property string terminal: "kitty -1" // This is only for shell actions
+-                property string update: "kitty -1 --hold=yes fish -i -c 'pkexec pacman -Syu'"
++                property string update: "kitty -1 --hold=yes bash -c 'sudo dnf upgrade --refresh'"
+                 property string volumeMixer: `~/.config/hypr/hyprland/scripts/launch_first_available.sh "pavucontrol-qt" "pavucontrol"`
+             }
+ 
+--- a/dots/.config/hypr/hyprland/execs.lua
++++ b/dots/.config/hypr/hyprland/execs.lua
+@@ -20,6 +20,5 @@
+     hl.exec_cmd("wl-paste --type text --watch bash -c 'cliphist store && qs -c $qsConfig ipc call cliphistService update'")
+     hl.exec_cmd("wl-paste --type image --watch bash -c 'cliphist store && qs -c $qsConfig ipc call cliphistService update'")
+ 
+-    -- Cursor
+-    hl.exec_cmd("hyprctl setcursor Bibata-Modern-Classic 24")
++    -- Cursor: comes from the shell-hub common layer
+ end)

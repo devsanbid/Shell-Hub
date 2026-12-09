@@ -1,0 +1,30 @@
+diff -ruN a/install.sh b/install.sh
+--- a/install.sh	2026-12-07 00:40:12.113891340 -0800
++++ b/install.sh	2026-12-07 12:36:59.889331625 -0800
+@@ -1,5 +1,11 @@
+ #!/usr/bin/env bash
+ 
++# shell-hub: this copy is staged by shell-hub. Outside a git clone this script downloads colorshell from
++# GitHub and installs that build over the one made from the staged copy, so it only says where updates
++# come from. Build the staged copy as the recipe's notes say (bun install && bun run build).
++echo "Updates come through shell-hub: shell-hub stage colorshell"
++exit 0
++
+ trap "printf \"\nOk, quitting beacuse you entered an exit signal. (SIGINT).\n\"; exit 1" SIGINT
+ trap "printf \"\nOh noo!! Some application just killed the script! (SIGTERM)\"; exit 2" SIGTERM
+ 
+diff -ruN a/update.sh b/update.sh
+--- a/update.sh	2026-12-07 00:40:12.123134584 -0800
++++ b/update.sh	2026-12-07 12:36:59.889303225 -0800
+@@ -1,5 +1,11 @@
+ #!/usr/bin/env bash
+ 
++# shell-hub: this copy is staged by shell-hub. Outside a git clone this script downloads colorshell from
++# GitHub and installs that build over the one made from the staged copy, so it only says where updates
++# come from. Build the staged copy as the recipe's notes say (bun install && bun run build).
++echo "Updates come through shell-hub: shell-hub stage colorshell"
++exit 0
++
+ trap "printf \"\nOk, quitting beacuse you entered an exit signal. (SIGINT).\n\"; exit 1" SIGINT
+ trap "printf \"\nOh noo!! Some application just killed the script! (SIGTERM)\"; exit 2" SIGTERM
+ 

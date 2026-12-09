@@ -1,0 +1,444 @@
+{
+  "panelFamily": "ii",
+  "policies": {
+    "ai": 1
+  },
+  "ai": {
+    "tool": "functions"
+  },
+  "appearance": {
+    "extraBackgroundTint": true,
+    "fakeScreenRounding": 2,
+    "fonts": {
+      "main": "Google Sans Flex",
+      "numbers": "Google Sans Flex",
+      "title": "Google Sans Flex",
+      "iconNerd": "JetBrains Mono NF",
+      "monospace": "JetBrains Mono NF",
+      "reading": "Readex Pro",
+      "expressive": "Space Grotesk"
+    },
+    "transparency": {
+      "enable": false,
+      "automatic": true,
+      "backgroundTransparency": 0.11,
+      "contentTransparency": 0.57
+    },
+    "wallpaperTheming": {
+      "enableAppsAndShell": true,
+      "enableQtApps": true,
+      "enableTerminal": true,
+      "terminalGenerationProps": {
+        "harmony": 0.6,
+        "harmonizeThreshold": 100.0,
+        "termFgBoost": 0.35,
+        "forceDarkMode": false
+      }
+    },
+    "palette": {
+      "type": "auto",
+      "accentColor": ""
+    }
+  },
+  "audio": {
+    "protection": {
+      "enable": false,
+      "maxAllowedIncrease": 10.0,
+      "maxAllowed": 99.0
+    }
+  },
+  "apps": {
+    "bluetooth": "kcmshell6 kcm_bluetooth",
+    "changePassword": "kitty -1 --hold=yes fish -i -c 'passwd'",
+    "network": "kcmshell6 kcm_networkmanagement",
+    "manageUser": "kcmshell6 kcm_users",
+    "networkEthernet": "kcmshell6 kcm_networkmanagement",
+    "taskManager": "plasma-systemmonitor --page-name Processes",
+    "terminal": "kitty -1",
+    "update": "kitty -1 --hold=yes fish -i -c 'pkexec pacman -Syu'"
+  },
+  "background": {
+    "widgets": {
+      "clock": {
+        "enable": true,
+        "showOnlyWhenLocked": false,
+        "placementStrategy": "leastBusy",
+        "x": 100.0,
+        "y": 100.0,
+        "style": "cookie",
+        "styleLocked": "cookie",
+        "cookie": {
+          "aiStyling": false,
+          "sides": 14,
+          "dialNumberStyle": "full",
+          "hourHandStyle": "fill",
+          "minuteHandStyle": "medium",
+          "secondHandStyle": "dot",
+          "dateStyle": "bubble",
+          "timeIndicators": true,
+          "hourMarks": false,
+          "dateInClock": true,
+          "constantlyRotate": false,
+          "useSineCookie": false
+        },
+        "digital": {
+          "adaptiveAlignment": true,
+          "showDate": true,
+          "animateChange": true,
+          "vertical": false,
+          "font": {
+            "family": "Google Sans Flex",
+            "weight": 350.0,
+            "width": 100.0,
+            "size": 90.0,
+            "roundness": 0.0
+          }
+        },
+        "quote": {
+          "enable": false,
+          "text": ""
+        }
+      },
+      "weather": {
+        "enable": false,
+        "placementStrategy": "free",
+        "x": 400.0,
+        "y": 100.0
+      }
+    },
+    "wallpaperPath": "",
+    "thumbnailPath": "",
+    "hideWhenFullscreen": true,
+    "parallax": {
+      "vertical": false,
+      "autoVertical": false,
+      "enableWorkspace": false,
+      "workspaceZoom": 1.07,
+      "enableSidebar": false,
+      "widgetsFactor": 1.2
+    }
+  },
+  "bar": {
+    "autoHide": {
+      "enable": false,
+      "hoverRegionWidth": 2,
+      "pushWindows": false,
+      "showWhenPressingSuper": {
+        "enable": true,
+        "delay": 140
+      }
+    },
+    "bottom": false,
+    "cornerStyle": 0,
+    "floatStyleShadow": true,
+    "borderless": false,
+    "topLeftIcon": "spark",
+    "showBackground": true,
+    "verbose": true,
+    "vertical": false,
+    "resources": {
+      "alwaysShowSwap": true,
+      "alwaysShowCpu": true,
+      "memoryWarningThreshold": 95,
+      "swapWarningThreshold": 85,
+      "cpuWarningThreshold": 90
+    },
+    "utilButtons": {
+      "showScreenSnip": true,
+      "showColorPicker": false,
+      "showMicToggle": false,
+      "showKeyboardToggle": true,
+      "showDarkModeToggle": true,
+      "showPerformanceProfileToggle": false,
+      "showScreenRecord": false
+    },
+    "workspaces": {
+      "monochromeIcons": true,
+      "shown": 10,
+      "showAppIcons": true,
+      "alwaysShowNumbers": false,
+      "showNumberDelay": 300,
+      "useNerdFont": false
+    },
+    "weather": {
+      "enable": false,
+      "enableGPS": true,
+      "city": "",
+      "useUSCS": false,
+      "fetchInterval": 10
+    },
+    "indicators": {
+      "notifications": {
+        "showUnreadCount": false
+      }
+    },
+    "tooltips": {
+      "clickToShow": false
+    }
+  },
+  "battery": {
+    "low": 20,
+    "critical": 5,
+    "full": 101,
+    "automaticSuspend": true,
+    "suspend": 3
+  },
+  "calendar": {
+    "locale": "en-GB"
+  },
+  "cheatsheet": {
+    "superKey": "",
+    "useMacSymbol": false,
+    "splitButtons": false,
+    "useMouseSymbol": false,
+    "useFnSymbol": false,
+    "fontSize": {}
+  },
+  "conflictKiller": {
+    "autoKillNotificationDaemons": false,
+    "autoKillTrays": false
+  },
+  "crosshair": {
+    "code": "0;P;d;1;0l;10;0o;2;1b;0"
+  },
+  "dock": {
+    "enable": false,
+    "monochromeIcons": true,
+    "height": 60.0,
+    "hoverRegionHeight": 2.0,
+    "pinnedOnStartup": false,
+    "hoverToReveal": true
+  },
+  "interactions": {
+    "scrolling": {
+      "fasterTouchpadScroll": false,
+      "mouseScrollDeltaThreshold": 120,
+      "mouseScrollFactor": 120,
+      "touchpadScrollFactor": 450
+    },
+    "deadPixelWorkaround": {
+      "enable": false
+    }
+  },
+  "language": {
+    "ui": "auto",
+    "translator": {
+      "engine": "auto",
+      "targetLanguage": "auto",
+      "sourceLanguage": "auto"
+    }
+  },
+  "launcher": {},
+  "light": {
+    "night": {
+      "automatic": true,
+      "from": "19:00",
+      "to": "06:30",
+      "colorTemperature": 5000
+    },
+    "antiFlashbang": {
+      "enable": false
+    }
+  },
+  "lock": {
+    "useHyprlock": false,
+    "launchOnStartup": false,
+    "blur": {
+      "enable": true,
+      "radius": 100.0,
+      "extraZoom": 1.1
+    },
+    "centerClock": true,
+    "showLockedText": true,
+    "security": {
+      "unlockKeyring": true,
+      "requirePasswordToPower": false
+    },
+    "materialShapeChars": true
+  },
+  "media": {
+    "filterDuplicatePlayers": true
+  },
+  "networking": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36"
+  },
+  "notifications": {
+    "timeout": 7000,
+    "monitor": {
+      "enable": false,
+      "name": ""
+    }
+  },
+  "osd": {
+    "timeout": 1000
+  },
+  "osk": {
+    "layout": "qwerty_full",
+    "pinnedOnStartup": false
+  },
+  "overlay": {
+    "openingZoomAnimation": true,
+    "darkenScreen": true,
+    "clickthroughOpacity": 0.8,
+    "floatingImage": {
+      "imageSource": "https://media.tenor.com/H5U5bJzj3oAAAAAi/kukuru.gif",
+      "scale": 0.5
+    }
+  },
+  "overview": {
+    "enable": true,
+    "scale": 0.18,
+    "rows": 2.0,
+    "columns": 5.0,
+    "orderRightLeft": false,
+    "orderBottomUp": false,
+    "centerIcons": true
+  },
+  "regionSelector": {
+    "targetRegions": {
+      "windows": true,
+      "layers": false,
+      "content": true,
+      "showLabel": false,
+      "opacity": 0.3,
+      "contentRegionOpacity": 0.8,
+      "selectionPadding": 5
+    },
+    "rect": {
+      "showAimLines": true
+    },
+    "circle": {
+      "strokeWidth": 6,
+      "padding": 10
+    },
+    "annotation": {
+      "useSatty": false
+    }
+  },
+  "resources": {
+    "updateInterval": 3000,
+    "historyLength": 60
+  },
+  "tray": {
+    "monochromeIcons": true,
+    "showItemId": false,
+    "invertPinnedItems": true,
+    "filterPassive": true
+  },
+  "musicRecognition": {
+    "timeout": 16,
+    "interval": 4
+  },
+  "search": {
+    "nonAppResultDelay": 30,
+    "engineBaseUrl": "https://www.google.com/search?q=",
+    "sloppy": false,
+    "prefix": {
+      "showDefaultActionsWithoutPrefix": true,
+      "action": "/",
+      "app": ">",
+      "clipboard": ";",
+      "emojis": ":",
+      "math": "=",
+      "shellCommand": "$",
+      "webSearch": "?"
+    },
+    "imageSearch": {
+      "imageSearchEngineBaseUrl": "https://lens.google.com/uploadbyurl?url=",
+      "useCircleSelection": false
+    }
+  },
+  "sidebar": {
+    "keepRightSidebarLoaded": true,
+    "translator": {
+      "enable": false,
+      "delay": 300
+    },
+    "ai": {
+      "textFadeIn": false
+    },
+    "cornerOpen": {
+      "enable": true,
+      "bottom": false,
+      "valueScroll": true,
+      "clickless": false,
+      "cornerRegionWidth": 250,
+      "cornerRegionHeight": 5,
+      "visualize": false,
+      "clicklessCornerEnd": true,
+      "clicklessCornerVerticalOffset": 1
+    },
+    "quickToggles": {
+      "style": "android",
+      "android": {
+        "columns": 5
+      }
+    },
+    "quickSliders": {
+      "enable": false,
+      "showMic": false,
+      "showVolume": true,
+      "showBrightness": true
+    }
+  },
+  "screenRecord": {},
+  "screenSnip": {
+    "savePath": ""
+  },
+  "sounds": {
+    "battery": false,
+    "pomodoro": false,
+    "theme": "freedesktop"
+  },
+  "time": {
+    "format": "hh:mm",
+    "shortDateFormat": "dd/MM",
+    "dateWithYearFormat": "dd/MM/yyyy",
+    "dateFormat": "ddd, dd/MM",
+    "pomodoro": {
+      "breakTime": 300,
+      "cyclesBeforeLongBreak": 4,
+      "focus": 1500,
+      "longBreak": 900
+    },
+    "secondPrecision": false
+  },
+  "updates": {
+    "enableCheck": true,
+    "checkInterval": 120,
+    "adviseUpdateThreshold": 75,
+    "stronglyAdviseUpdateThreshold": 200
+  },
+  "wallpaperSelector": {
+    "useSystemFileDialog": false
+  },
+  "windows": {
+    "showTitlebar": true,
+    "centerTitle": true
+  },
+  "hacks": {
+    "arbitraryRaceConditionDelay": 20
+  },
+  "workSafety": {
+    "enable": {
+      "wallpaper": false,
+      "clipboard": false
+    },
+    "triggerCondition": {}
+  },
+  "waffles": {
+    "tweaks": {
+      "switchHandlePositionFix": true,
+      "smootherMenuAnimations": true,
+      "smootherSearchBar": true
+    },
+    "bar": {
+      "bottom": true,
+      "leftAlignApps": false
+    },
+    "actionCenter": {},
+    "calendar": {
+      "force2CharDayOfWeek": true
+    }
+  }
+}

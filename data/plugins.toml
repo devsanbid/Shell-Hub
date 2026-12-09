@@ -1,0 +1,135 @@
+# Hyprland plugins shell-hub can build on this PC and load in every shell
+# (settings center: Global page). Data, not logic: shellhub/plugins.py builds
+# them, common/global_apply.lua loads the ones that are on.
+#
+# shell-hub never ships a plugin. `shell-hub plugin build <id>` fetches the
+# author's source at `commit` and builds it against the Hyprland on this PC.
+# A plugin only loads in the exact Hyprland build it was made for, so after a
+# Hyprland update it has to be built again (the settings center says so).
+#
+#   repo, commit    where the source comes from (pinned, like the recipes)
+#   license, by     shown in the settings center and the README credits
+#   dnf, copr       build dependencies (same shape as the installer extras)
+#   [[plugin.download]]  build tools fetched into ~/.local/share/shell-hub/
+#                   toolchains, checked against sha256. dir: the folder the
+#                   archive unpacks to; env: the variable the build reads it
+#                   from; {name} in `configure` is its full path
+#   configure       cmake arguments; {build}, {prefix} and each download's
+#                   {name} are filled in
+#   target, output  what to build and the file it makes (in the build folder)
+#   probe           an option that exists once the plugin is loaded
+#   while_on        Hyprland settings it needs while it's on (hl.config table)
+#   [[plugin.item]] the settings center's rows. option: the plugin's own
+#                   option, dotted (under plugin.<id>)
+#     kind     switch | choice
+#     default  the plugin's own default
+#     choices  [label, value] pairs for a choice
+#     needs    "<option>" (a switch that must be on) or "<option>=<value>"
+
+[[plugin]]
+id = "hyprimate"
+title = "Hyprimate"
+by = "Justin Bacher"
+license = "Apache-2.0"
+repo = "https://github.com/JustinBacher/hyprimate"
+commit = "358ce4d6e57ac43167ddc603f769ffc60eb51c26"
+card = "Window effects"
+sub = "Windows that flow, hang like cloth, crumple like paper, burst like bubbles or scatter into little creatures as they open, close and move. Every shell gets them."
+note = "Its code is Apache-2.0. Its Swarm sprites and demo media aren't covered by that license, so shell-hub never copies them: they're built from the author's source on this PC."
+hyprland = "0.57"
+dnf = ["git", "cmake", "ninja-build", "gcc-c++", "pkgconf-pkg-config", "libpng-devel", "json-devel",
+       "lua-devel", "libglvnd-devel"]
+copr = [{ repo = "sdegler/hyprland", packages = ["hyprland-devel"] }]
+configure = [
+  "-G", "Ninja",
+  "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
+  "-DBUILD_TESTING=OFF",
+  "-DHYPRIMATE_ENABLE_WASM=ON",
+  "-DWASMTIME_ROOT={wasmtime}",
+  "-DCMAKE_INSTALL_PREFIX={prefix}",
+]
+target = "hyprimate"
+output = "hyprimate.so"
+probe = "window.style"
+# Hyprland's own wobbly windows fight Hyprimate's movement effects
+while_on = { decoration = { wobble = { enabled = false } } }
+
+[[plugin.download]]
+name = "wasi_sdk"
+title = "WASI SDK 25"
+url = "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-25/wasi-sdk-25.0-x86_64-linux.tar.gz"
+sha256 = "52640dde13599bf127a95499e61d6d640256119456d1af8897ab6725bcf3d89c"
+dir = "wasi-sdk-25.0-x86_64-linux"
+env = "WASI_SDK_PATH"
+
+[[plugin.download]]
+name = "wasmtime"
+title = "Wasmtime 51 C API"
+url = "https://github.com/bytecodealliance/wasmtime/releases/download/v51.0.0/wasmtime-v51.0.0-x86_64-linux-c-api.tar.xz"
+sha256 = "515694e57d8b376f536280a7343a69b976e83d1ce6fb57bdb87c658b18b356d3"
+dir = "wasmtime-v51.0.0-x86_64-linux-c-api"
+
+[[plugin.item]]
+option = "window.style"
+label = "Style"
+sub = "Liquid flows and splashes, Cloth hangs like a curtain, Paper unfolds and crumples, Swarm carries the window in little creatures, Bubble inflates and pops, Smoke dissolves."
+kind = "choice"
+default = "liquid"
+choices = [
+  ["Liquid", "liquid"],
+  ["Cloth", "cloth"],
+  ["Paper", "paper"],
+  ["Swarm", "swarm"],
+  ["Bubble", "bubble"],
+  ["Smoke", "smoke"],
+  ["Construction (experimental)", "construction"],
+  ["Burn (unfinished)", "burn"],
+]
+
+[[plugin.item]]
+option = "window.options.swarm.sprite"
+label = "Swarm creatures"
+kind = "choice"
+default = "spider"
+choices = [["Spiders", "spider"], ["Birds", "bird"], ["Cats", "cat"]]
+needs = "window.style=swarm"
+
+[[plugin.item]]
+option = "window.open.enabled"
+label = "When a window opens"
+kind = "switch"
+default = true
+
+[[plugin.item]]
+option = "window.close.enabled"
+label = "When a window closes"
+sub = "Off: Hyprland's own closing animation."
+kind = "switch"
+default = true
+
+[[plugin.item]]
+option = "window.movement.enabled"
+label = "When a window moves"
+sub = "Dragging windows and moving them around the layout."
+kind = "switch"
+default = true
+
+[[plugin.item]]
+option = "workspace.enabled"
+label = "Workspace transition"
+sub = "An effect when you change workspaces, in place of the usual slide."
+kind = "switch"
+default = false
+
+[[plugin.item]]
+option = "workspace.style"
+label = "Transition"
+kind = "choice"
+default = "rotation"
+choices = [
+  ["Rotation", "rotation"],
+  ["Cube", "cube"],
+  ["Planet hop (unfinished)", "planet_hop"],
+  ["Lava (unfinished)", "lava"],
+]
+needs = "workspace.enabled"

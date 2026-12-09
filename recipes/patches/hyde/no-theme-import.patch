@@ -1,0 +1,14 @@
+--- a/Configs/.local/lib/hyde/theme.import.py	2026-12-07 14:36:52.704564868 -0800
++++ b/Configs/.local/lib/hyde/theme.import.py	2026-12-07 14:37:02.203310483 -0800
+@@ -364,6 +364,11 @@
+ 
+ 
+ def main():
++    # shell-hub: the theme gallery (HyDE-Project/hyde-gallery) includes anime themes and
++    # previews, so importing from it is off. Themes come through shell-hub's
++    # hyde-themes component, checked image by image: shell-hub stage hyde
++    print("Themes come through shell-hub: shell-hub stage hyde")
++    return 0
+     parser = argparse.ArgumentParser(
+         description="Imports themes from hyde-gallery repository",
+         epilog="Env:\n"

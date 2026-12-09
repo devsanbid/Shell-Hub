@@ -1,0 +1,70 @@
+id = "linuxmobile"
+name = "linuxmobile dots"
+group = "rice"
+parent = ""
+upstream = "linuxmobile/hyprland-dots"
+commit = "ccf0161276fac2e87301d399609dcad377038c4e"
+license = "NONE"
+toolkit = "Waybar + rofi + dunst + swaylock (old-style dotfiles, Gruvbox/sakura theme)"
+description = "waybar + rofi + dunst rice (no license: local use only)"
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Gruvbox Waybar and rofi"
+notes = """No license upstream, so local use only. Takes hypr (hyprland.conf + startup/env/keybinds/windowrule .conf, converted to Lua by conf2lua), waybar, rofi, dunst, swaylock, wlogout and ~/.scripts/volume (waybar calls it). Not taken: wezterm, zsh, starship, ranger, btop, cava, neofetch, Kvantum, qt5ct, nwg-look, xsettingsd, pipewire, discord, spicetify, viewnior configs, ~/.themes, ~/.local/bin (obsx, startw) -- the user keeps theirs. awww-polkit.patch replaces the old `swww init || swww img ...` startup with awww-daemon + awww img, `swww img` in randwall.sh with `awww img`, and /usr/lib/polkit-kde-authentication-agent-1 with /usr/libexec/hyprpolkitagent. Wallpapers were removed from the clone: put images in ~/.wallpapers (env wallpaper_path) or the startup line finds nothing. Waybar icons need Iosevka and the icomoon-feather font (see [deps].local); rofi config targets rofi-wayland. scripts/modeswitch|themeswitch reference ~/.config/swww/ which upstream never ships; theme switching is left broken. conf2lua dropped two binds (SUPER+SHIFT+Space and SUPER+SHIFT+P, the removed `workspaceopt` dispatcher)."""
+
+# per-monitor-workspaces.patch: waybar all-outputs false: each bar lists its own output's workspaces (shell-hub's per-monitor workspace numbering)
+patches = ["linuxmobile/awww-polkit.patch", "linuxmobile/per-monitor-workspaces.patch"]
+
+[[files]]
+from = ".config/waybar"
+to = "waybar"
+
+[[files]]
+from = ".config/rofi"
+to = "rofi"
+
+[[files]]
+from = ".config/dunst"
+to = "dunst"
+
+[[files]]
+from = ".config/swaylock"
+to = "swaylock"
+
+[[files]]
+from = ".config/wlogout"
+to = "wlogout"
+
+[[files]]
+from = ".scripts/volume"
+to = "~/.scripts/volume"
+
+[hypr]
+format = "conf"
+from = ".config/hypr"
+entry = "hyprland.conf"
+common = true
+
+[run]
+start = ["waybar", "dunst", "awww-daemon", "wl-paste --type text --watch cliphist store", "wl-paste --type image --watch cliphist store", "wlsunset -t 5200 -S 9:00 -s 19:30"]
+stop = ["^waybar", "^dunst", "^awww-daemon", "^wl-paste --type (text|image) --watch cliphist store", "^wlsunset"]
+
+[daemons]
+notifications = true   # dunst
+polkit = false         # hyprpolkitagent (systemd user unit / fallback); the shell has no agent
+idle = false
+wallpaper = true       # awww
+clipboard = true       # wl-paste | cliphist store
+osd = false
+lock = false           # swaylock on a keybind only
+bar = true
+
+[deps]
+dnf = ["dunst", "file-roller", "gnome-keyring", "google-noto-sans-fonts", "grimblast", "gtk-murrine-engine", "papirus-icon-theme", "polkit-kde", "qt5-qtimageformats", "qt5-qtquickcontrols", "ranger", "rofimoji", "starship", "swaylock-effects", "viewnior", "wezterm", "wf-recorder", "wlsunset", "xdotool", "ImageMagick", "Thunar", "btop", "cava", "cliphist", "colord", "ffmpegthumbnailer", "fontawesome-fonts-all", "google-noto-emoji-fonts", "google-noto-sans-cjk-fonts", "hyprland", "hyprpicker", "jetbrains-mono-fonts", "kvantum", "nwg-look", "pamixer", "pavucontrol", "pipewire", "playerctl", "qt5-qtquickcontrols2", "qt5-qtwayland", "qt5ct", "qt6-qtwayland", "rofi", "swaylock", "thunar-archive-plugin", "tumbler", "waybar", "wireplumber", "wlogout", "xdg-desktop-portal-hyprland", "zsh"]
+copr = [{ repo = "sdegler/hyprland", packages = ["grimblast", "hyprland-contrib", "swaylock-effects"] }, { repo = "atim/starship", packages = ["starship"] }, { repo = "wezfurlong/wezterm-nightly", packages = ["wezterm"] }]
+local = [
+  { name = "Iosevka font (waybar font-family)", method = "download release zip from GitHub into ~/.local/share/fonts, then fc-cache", url = "https://github.com/be5invis/Iosevka", notes = "not packaged in Fedora 45 per fedora-available.txt; fallback fonts are listed (FontAwesome, Noto Sans CJK)" },
+  { name = "ttf-icomoon-feather", method = "download TTF to ~/.local/share/fonts", url = "https://github.com/feathericons/feather", notes = "AUR-only icon font; bar icons depend on it" },
+  { name = "noise-suppression-for-voice", method = "cmake build to ~/.local (LV2/LADSPA)", url = "https://github.com/werman/noise-suppression-for-voice", notes = "optional pipewire config in .config/pipewire" },
+  { name = "spicetify, catppuccin gtk/kvantum themes", method = "optional; spicetify-cli binary from GitHub, themes from GitHub releases into ~/.themes", url = "https://github.com/spicetify/cli", notes = "optional" }
+]
+missing = ["neofetch", "rofi-lbonn-wayland-git", "ocs-url, brave-bin, code, spicetify"]

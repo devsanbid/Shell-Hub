@@ -1,0 +1,168 @@
+diff --color -ruN base/src/quickshell/features/bar/faces/workspaces/NumbersFace.qml work/src/quickshell/features/bar/faces/workspaces/NumbersFace.qml
+--- a/src/quickshell/features/bar/faces/workspaces/NumbersFace.qml	2026-12-07 00:40:42.425537561 -0800
++++ b/src/quickshell/features/bar/faces/workspaces/NumbersFace.qml	2026-12-08 14:35:56.640392346 -0800
+@@ -144,7 +144,7 @@
+ 
+                 Text {
+                     anchors.centerIn: parent
+-                    text: (wsPill.index + 1).toString()
++                    text: widget && typeof widget.labelFor === "function" ? widget.labelFor(wsPill.index) : (wsPill.index + 1).toString() // shell-hub: the workspace name
+                     font.family: "JetBrains Mono"
+                     font.pixelSize: widget ? widget.s(widget.isCompact ? 12 : 14) : 14
+                     font.weight: wsPill.isActive ? Font.Black : (wsPill.isOccupied ? Font.Bold : Font.Medium)
+diff --color -ruN base/src/quickshell/features/bar/faces/workspaces/SideNumbersFace.qml work/src/quickshell/features/bar/faces/workspaces/SideNumbersFace.qml
+--- a/src/quickshell/features/bar/faces/workspaces/SideNumbersFace.qml	2026-12-07 00:40:42.425578191 -0800
++++ b/src/quickshell/features/bar/faces/workspaces/SideNumbersFace.qml	2026-12-08 14:35:56.640410727 -0800
+@@ -144,7 +144,7 @@
+ 
+                 Text {
+                     anchors.centerIn: parent
+-                    text: (wsPill.index + 1).toString()
++                    text: widget && typeof widget.labelFor === "function" ? widget.labelFor(wsPill.index) : (wsPill.index + 1).toString() // shell-hub: the workspace name
+                     font.family: "JetBrains Mono"
+                     font.pixelSize: widget ? widget.s(widget.isCompact ? 12 : 14) : 14
+                     font.weight: wsPill.isActive ? Font.Black : (wsPill.isOccupied ? Font.Bold : Font.Medium)
+diff --color -ruN base/src/quickshell/features/bar/faces/workspaces/SideWorkspacesFace.qml work/src/quickshell/features/bar/faces/workspaces/SideWorkspacesFace.qml
+--- a/src/quickshell/features/bar/faces/workspaces/SideWorkspacesFace.qml	2026-12-07 00:40:42.425578191 -0800
++++ b/src/quickshell/features/bar/faces/workspaces/SideWorkspacesFace.qml	2026-12-08 14:35:56.640365926 -0800
+@@ -83,6 +83,7 @@
+         let count = base;
+         if (act >= count) count = act + 1;
+         if (isNiri && niriMaxWorkspaceIndex >= count) count = niriMaxWorkspaceIndex + 1;
++        if (!isNiri && !isSway) return Math.max(1, hyprIds.length);
+         return Math.max(2, count, hideEmptyWorkspaces ? workspaceVisibleLimit : 0);
+     }
+ 
+@@ -149,6 +150,15 @@
+         return val;
+     }
+ 
++    // shell-hub (Hyprland): slot i is the i-th workspace that exists on this bar's monitor, by id
++    // (111, 121, 211 ... with per-monitor ids), labeled by its name; not workspace i + 1.
++    readonly property var hyprIds: (isNiri || isSway) ? [] : Hyprland.workspaces.values.filter(w => w.id > 0 && w.monitor && w.monitor.name === myOutput).map(w => w.id).sort((a, b) => a - b)
++
++    function labelFor(index) {
++        let ws = wsForId(hyprIds[index]);
++        return ws && ws.name ? ws.name : (index + 1).toString();
++    }
++
+     function wsForId(id) {
+         if (isNiri || isSway) return null;
+         return Hyprland.workspaces.values.find(w => w.id === id) ?? null;
+@@ -157,7 +167,7 @@
+     function isOccupied(index) {
+         if (isNiri) return !!(niriExistingMap[index] && niriOccupiedMap[index]);
+         if (isSway) return !!swayOccupiedMap[index];
+-        let ws = wsForId(index + 1);
++        let ws = wsForId(hyprIds[index]);
+         return ws !== null && ws.toplevels && ws.toplevels.values && ws.toplevels.values.length > 0;
+     }
+ 
+@@ -165,7 +175,7 @@
+     readonly property var shownIndices: visibleWorkspaceIndices()
+ 
+     function visibleWorkspaceIndices() {
+-        let count = hideEmptyWorkspaces ? workspaceVisibleLimit : workspaceCount;
++        let count = (hideEmptyWorkspaces && (isNiri || isSway)) ? workspaceVisibleLimit : workspaceCount;
+         let indices = [];
+         for (let i = 0; i < count; i++) indices.push(i);
+         if (hideEmptyWorkspaces && activeIndex >= count) indices[count - 1] = activeIndex;
+@@ -177,7 +187,8 @@
+     }
+ 
+     function focusWorkspace(index) {
+-        let wsId = index + 1;
++        let wsId = (isNiri || isSway) ? index + 1 : hyprIds[index];
++        if (wsId === undefined) return;
+         if (isNiri) {
+             Quickshell.execDetached(["niri", "msg", "action", "focus-workspace", wsId.toString()]);
+         } else if (isSway) {
+@@ -195,9 +206,11 @@
+         } else if (isSway) {
+             idx = swayActiveIndex;
+         } else {
+-            const fw = Hyprland.focusedWorkspace;
++            // shell-hub: this monitor's own workspace, also when another monitor has the focus
++            const mon = Hyprland.monitors.values.find(m => m.name === myOutput);
++            const fw = mon ? mon.activeWorkspace : null;
+             if (!fw) return -1;
+-            idx = fw.id - 1;
++            idx = hyprIds.indexOf(fw.id);
+         }
+         return idx >= 0 ? idx : -1;
+     }
+diff --color -ruN base/src/quickshell/features/bar/faces/workspaces/WorkspacesFace.qml work/src/quickshell/features/bar/faces/workspaces/WorkspacesFace.qml
+--- a/src/quickshell/features/bar/faces/workspaces/WorkspacesFace.qml	2026-12-07 00:40:42.425578191 -0800
++++ b/src/quickshell/features/bar/faces/workspaces/WorkspacesFace.qml	2026-12-08 14:35:56.640282486 -0800
+@@ -97,6 +97,7 @@
+         let count = base;
+         if (act >= count) count = act + 1;
+         if (isNiri && niriMaxWorkspaceIndex >= count) count = niriMaxWorkspaceIndex + 1;
++        if (!isNiri && !isSway) return Math.max(1, hyprIds.length);
+         if (blockSize > 0) count = Math.min(count, blockSize);
+         return Math.max(2, count, hideEmptyWorkspaces ? workspaceVisibleLimit : 0);
+     }
+@@ -163,6 +164,15 @@
+         return val;
+     }
+ 
++    // shell-hub (Hyprland): slot i is the i-th workspace that exists on this bar's monitor, by id
++    // (111, 121, 211 ... with per-monitor ids), labeled by its name; not workspace i + 1.
++    readonly property var hyprIds: (isNiri || isSway) ? [] : Hyprland.workspaces.values.filter(w => w.id > 0 && w.monitor && w.monitor.name === myOutput).map(w => w.id).sort((a, b) => a - b)
++
++    function labelFor(index) {
++        let ws = wsForId(hyprIds[index]);
++        return ws && ws.name ? ws.name : (index + 1).toString();
++    }
++
+     function wsForId(id) {
+         if (isNiri || isSway) return null;
+         return Hyprland.workspaces.values.find(w => w.id === id) ?? null;
+@@ -171,7 +181,7 @@
+     function isOccupied(index) {
+         if (isNiri) return !!(niriExistingMap[index] && niriOccupiedMap[index]);
+         if (isSway) return !!swayOccupiedMap[index];
+-        let ws = wsForId(hyprBase + index + 1);
++        let ws = wsForId(hyprIds[index]);
+         return ws !== null && ws.toplevels && ws.toplevels.values && ws.toplevels.values.length > 0;
+     }
+ 
+@@ -179,7 +189,7 @@
+     readonly property var shownIndices: visibleWorkspaceIndices()
+ 
+     function visibleWorkspaceIndices() {
+-        let count = hideEmptyWorkspaces ? workspaceVisibleLimit : workspaceCount;
++        let count = (hideEmptyWorkspaces && (isNiri || isSway)) ? workspaceVisibleLimit : workspaceCount;
+         let indices = [];
+         for (let i = 0; i < count; i++) indices.push(i);
+         if (hideEmptyWorkspaces && activeIndex >= count) indices[count - 1] = activeIndex;
+@@ -191,7 +201,8 @@
+     }
+ 
+     function focusWorkspace(index) {
+-        let wsId = (isNiri || isSway ? 0 : hyprBase) + index + 1;
++        let wsId = (isNiri || isSway) ? index + 1 : hyprIds[index];
++        if (wsId === undefined) return;
+         if (isNiri) {
+             Quickshell.execDetached(["niri", "msg", "action", "focus-workspace", wsId.toString()]);
+         } else if (isSway) {
+@@ -209,15 +220,11 @@
+         } else if (isSway) {
+             idx = swayActiveIndex;
+         } else {
+-            let fw = Hyprland.focusedWorkspace;
+-            if (perMonitorNumbering) {
+-                // this monitor's own workspace, also when another monitor has the focus
+-                const mon = Hyprland.monitors.values.find(m => m.name === myOutput);
+-                if (mon && mon.activeWorkspace) fw = mon.activeWorkspace;
+-            }
++            // this monitor's own workspace, also when another monitor has the focus
++            const mon = Hyprland.monitors.values.find(m => m.name === myOutput);
++            const fw = mon ? mon.activeWorkspace : null;
+             if (!fw) return -1;
+-            idx = fw.id - 1 - hyprBase;
+-            if (blockSize > 0 && idx >= blockSize) idx = -1;
++            idx = hyprIds.indexOf(fw.id);
+         }
+         return idx >= 0 ? idx : -1;
+     }

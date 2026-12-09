@@ -1,0 +1,361 @@
+diff -ruN a/dotfiles/.config/hypr/conf/keybindings/default.lua b/dotfiles/.config/hypr/conf/keybindings/default.lua
+--- a/dotfiles/.config/hypr/conf/keybindings/default.lua	2026-12-07 04:12:18.396999880 -0800
++++ b/dotfiles/.config/hypr/conf/keybindings/default.lua	2026-12-07 04:12:18.397952526 -0800
+@@ -103,9 +103,9 @@
+ hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("~/.config/ml4w/scripts/ml4w-cliphist"), { description = "Open clipboard manager" })
+ hl.bind(mainMod .. " + CTRL + T", hl.dsp.exec_cmd("~/.config/waybar/themeswitcher.sh"), { description = "Open waybar theme switcher" })
+ hl.bind(mainMod .. " + SHIFT + M", hl.dsp.exec_cmd("~/.config/ml4w/scripts/ml4w-toggle-theme"), { description = "Toggle between light and dark mode" })
+-hl.bind(mainMod .. " + CTRL + S", hl.dsp.exec_cmd("qs ipc call sidebar toggle"), { description = "Open ML4W Sidebar widget" })
+-hl.bind(mainMod .. " + CTRL + C", hl.dsp.exec_cmd("qs ipc call calendar toggle"), { description = "Open ML4W Calendar widget" })
+-hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd("qs ipc call statusbar focus"), { description = "Expand statusbar and focus it for keyboard navigation" })
++hl.bind(mainMod .. " + CTRL + S", hl.dsp.exec_cmd("qs -c ml4w ipc call sidebar toggle"), { description = "Open ML4W Sidebar widget" })
++hl.bind(mainMod .. " + CTRL + C", hl.dsp.exec_cmd("qs -c ml4w ipc call calendar toggle"), { description = "Open ML4W Calendar widget" })
++hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd("qs -c ml4w ipc call statusbar focus"), { description = "Expand statusbar and focus it for keyboard navigation" })
+ hl.bind(mainMod .. " + ALT + G", hl.dsp.exec_cmd("~/.config/hypr/scripts/gamemode.sh"), { description = "Toggle game mode" })
+ hl.bind(mainMod .. " + CTRL + L", hl.dsp.exec_cmd("~/.config/ml4w/scripts/ml4w-power -l"), { description = "Lock Screen" })
+ hl.bind(mainMod .. " + SHIFT + H", hl.dsp.exec_cmd("~/.config/ml4w/scripts/ml4w-toggle-hyprsunset"), { description = "Toggle Hyprsunset" })
+diff -ruN a/dotfiles/.config/hypr/scripts/killactive.sh b/dotfiles/.config/hypr/scripts/killactive.sh
+--- a/dotfiles/.config/hypr/scripts/killactive.sh	2026-12-07 04:12:18.399281795 -0800
++++ b/dotfiles/.config/hypr/scripts/killactive.sh	2026-12-07 04:12:18.400153012 -0800
+@@ -3,8 +3,8 @@
+ # If a Quickshell overlay panel is open, close it instead of killing the
+ # window behind it (SUPER+Q should not reach the background window).
+ for panel in sidebar wallpaper wallpaper-carousel calendar; do
+-    if [ "$(qs ipc call "$panel" isOpen 2>/dev/null)" = "true" ]; then
+-        qs ipc call "$panel" close
++    if [ "$(qs -c ml4w ipc call "$panel" isOpen 2>/dev/null)" = "true" ]; then
++        qs -c ml4w ipc call "$panel" close
+         exit 0
+     fi
+ done
+@@ -20,7 +20,7 @@
+ # Determine the action based on the window's title
+ case "$ACTIVE_TITLE" in
+     "ML4W Welcome")
+-        qs ipc call welcome toggle
++        qs -c ml4w ipc call welcome toggle
+         ;;
+     "ML4W Dotfiles Settings")
+         qs -p $HOME/.local/share/ml4w-dotfiles-settings/quickshell ipc call settings toggle
+diff -ruN a/dotfiles/.config/ml4w/listeners/gtk-theme-switcher.sh b/dotfiles/.config/ml4w/listeners/gtk-theme-switcher.sh
+--- a/dotfiles/.config/ml4w/listeners/gtk-theme-switcher.sh	2026-12-07 04:12:18.401408240 -0800
++++ b/dotfiles/.config/ml4w/listeners/gtk-theme-switcher.sh	2026-12-07 04:12:18.402287906 -0800
+@@ -51,7 +51,7 @@
+         $MATUGEN_BIN image $(cat ~/.cache/ml4w/hyprland-dotfiles/current_wallpaper) --source-color-index 0 -m "dark"
+ 
+         # Update Quickshell theme
+-        qs ipc call theme-manager reload
++        qs -c ml4w ipc call theme-manager reload
+         echo "Quickshell Theme updated"
+ 
+         # Update ML4W Dotfiles Settings theme
+@@ -70,7 +70,7 @@
+         $MATUGEN_BIN image $(cat ~/.cache/ml4w/hyprland-dotfiles/current_wallpaper) --source-color-index 0 -m "light"
+ 
+         # Update Quickshell theme
+-        qs ipc call theme-manager reload
++        qs -c ml4w ipc call theme-manager reload
+         echo "Quickshell Theme updated"
+ 
+         # Reload Waybar
+diff -ruN a/dotfiles/.config/ml4w/scripts/ml4w-autostart b/dotfiles/.config/ml4w/scripts/ml4w-autostart
+--- a/dotfiles/.config/ml4w/scripts/ml4w-autostart	2026-12-07 04:12:18.403548184 -0800
++++ b/dotfiles/.config/ml4w/scripts/ml4w-autostart	2026-12-07 04:12:18.404452650 -0800
+@@ -45,17 +45,17 @@
+ info "Quickshell icon theme: ${QS_ICON_THEME:-<unset>}"
+ 
+ # Kill any existing qs instances
+-killall qs 2>/dev/null || true
++pkill -f "^qs -c ml4w" 2>/dev/null || true
+ 
+ # Start Quickshell first
+ info "Starting Quickshell"
+-qs &
++qs -c ml4w &
+ 
+ # Wait for qs process to be ready, then let IPC initialize
+ info "Waiting for Quickshell..."
+ timeout=15
+ elapsed=0
+-until pgrep -x qs >/dev/null 2>&1; do
++until pgrep -f "^qs -c ml4w" >/dev/null 2>&1; do
+     sleep 0.2
+     elapsed=$((elapsed + 1))
+     if [ $elapsed -ge $((timeout * 5)) ]; then
+@@ -126,7 +126,7 @@
+     timeout=30
+     count=0
+     sleep 1
+-    until qs ipc call welcome toggle >/dev/null 2>&1; do
++    until qs -c ml4w ipc call welcome toggle >/dev/null 2>&1; do
+         (( count++ ))
+         if (( count >= timeout )); then
+             warn "Welcome IPC not available after ${timeout}s"
+diff -ruN a/dotfiles/.config/ml4w/scripts/ml4w-install-system-updates b/dotfiles/.config/ml4w/scripts/ml4w-install-system-updates
+--- a/dotfiles/.config/ml4w/scripts/ml4w-install-system-updates	2026-12-07 04:12:18.405681888 -0800
++++ b/dotfiles/.config/ml4w/scripts/ml4w-install-system-updates	2026-12-07 04:12:18.406512664 -0800
+@@ -103,8 +103,8 @@
+ pkill -RTMIN+1 waybar
+ 
+ # Refresh Quickshell Statusbar
+-qs ipc call updates refresh
+-# qs ipc call updates reset
++qs -c ml4w ipc call updates refresh
++# qs -c ml4w ipc call updates reset
+ 
+ # Finishing
+ echo ":: Update complete! Press [ENTER] to close."
+diff -ruN a/dotfiles/.config/ml4w/scripts/ml4w-reload-statusbar b/dotfiles/.config/ml4w/scripts/ml4w-reload-statusbar
+--- a/dotfiles/.config/ml4w/scripts/ml4w-reload-statusbar	2026-12-07 04:12:18.407761382 -0800
++++ b/dotfiles/.config/ml4w/scripts/ml4w-reload-statusbar	2026-12-07 04:12:18.408605078 -0800
+@@ -18,7 +18,7 @@
+ 
+ case "$statusbar" in
+     quickshell)
+-        qs ipc call statusbar reload
++        qs -c ml4w ipc call statusbar reload
+         ;;
+     waybar)
+         "$HOME/.config/waybar/launch.sh"
+diff -ruN a/dotfiles/.config/ml4w/scripts/ml4w-toggle-statusbar b/dotfiles/.config/ml4w/scripts/ml4w-toggle-statusbar
+--- a/dotfiles/.config/ml4w/scripts/ml4w-toggle-statusbar	2026-12-07 04:12:18.409783406 -0800
++++ b/dotfiles/.config/ml4w/scripts/ml4w-toggle-statusbar	2026-12-07 04:12:18.410616602 -0800
+@@ -19,7 +19,7 @@
+ 
+ case "$statusbar" in
+     quickshell)
+-        qs ipc call statusbar toggle
++        qs -c ml4w ipc call statusbar toggle
+         ;;
+     waybar)
+         "$HOME/.config/waybar/toggle.sh"
+diff -ruN a/dotfiles/.config/ml4w/scripts/ml4w-toggle-statusbar-autohide b/dotfiles/.config/ml4w/scripts/ml4w-toggle-statusbar-autohide
+--- a/dotfiles/.config/ml4w/scripts/ml4w-toggle-statusbar-autohide	2026-12-07 04:12:18.411778630 -0800
++++ b/dotfiles/.config/ml4w/scripts/ml4w-toggle-statusbar-autohide	2026-12-07 04:12:18.412599985 -0800
+@@ -11,4 +11,4 @@
+ # persisted into the statusbar's settings file
+ # (~/.config/ml4w-statusbar/config.json) by the statusbar itself.
+ 
+-qs ipc call statusbar autohideToggle
++qs -c ml4w ipc call statusbar autohideToggle
+diff -ruN a/dotfiles/.config/ml4w/scripts/ml4w-wallpaper b/dotfiles/.config/ml4w/scripts/ml4w-wallpaper
+--- a/dotfiles/.config/ml4w/scripts/ml4w-wallpaper	2026-12-07 04:12:18.413777383 -0800
++++ b/dotfiles/.config/ml4w/scripts/ml4w-wallpaper	2026-12-07 04:12:18.414598498 -0800
+@@ -142,8 +142,8 @@
+ }
+ 
+ reload_quickshell() {
+-    if pgrep -x qs >/dev/null; then
+-        qs ipc call theme-manager reload
++    if pgrep -f "^qs -c ml4w" >/dev/null; then
++        qs -c ml4w ipc call theme-manager reload
+         qs -p "$HOME/.local/share/ml4w-dotfiles-settings/quickshell" ipc call theme-manager reload
+         info "Quickshell theme updated"
+     else
+diff -ruN a/dotfiles/.config/ml4w/scripts/ml4w-wallpaper-app b/dotfiles/.config/ml4w/scripts/ml4w-wallpaper-app
+--- a/dotfiles/.config/ml4w/scripts/ml4w-wallpaper-app	2026-12-07 04:12:18.415805246 -0800
++++ b/dotfiles/.config/ml4w/scripts/ml4w-wallpaper-app	2026-12-07 04:12:18.416637072 -0800
+@@ -47,7 +47,7 @@
+ elif [ "$1" == "--carousel" ]; then
+     if [ "$WALLPAPER_APP" == "quickshell" ]; then
+         info "Toggle Quickshell Wallpaper Carousel"
+-        qs ipc call wallpaper-carousel toggle
++        qs -c ml4w ipc call wallpaper-carousel toggle
+     elif [ "$WALLPAPER_APP" == "waypaper" ]; then
+         info "Launch Waypaper"
+         waypaper --folder $WALLPAPER_FOLDER
+@@ -60,7 +60,7 @@
+ # Launch wallpaper app
+ if [ "$WALLPAPER_APP" == "quickshell" ]; then
+     info "Toggle Quickshell Wallpaper App"
+-    qs ipc call wallpaper toggle
++    qs -c ml4w ipc call wallpaper toggle
+ elif [ "$WALLPAPER_APP" == "waypaper" ]; then
+     info "Launch Waypaper"
+     waypaper --folder $WALLPAPER_FOLDER
+diff -ruN a/dotfiles/.config/quickshell/SidebarApp/SidebarWindow.qml b/dotfiles/.config/quickshell/SidebarApp/SidebarWindow.qml
+--- a/dotfiles/.config/quickshell/SidebarApp/SidebarWindow.qml	2026-12-07 04:12:18.419842073 -0800
++++ b/dotfiles/.config/quickshell/SidebarApp/SidebarWindow.qml	2026-12-07 04:12:18.420777639 -0800
+@@ -308,7 +308,7 @@
+                     text: "Welcome"
+                     onClicked: {
+                         root.isOpen = false
+-                        Quickshell.execDetached(["bash", "-c", "qs ipc call welcome toggle"])
++                        Quickshell.execDetached(["bash", "-c", "qs -c ml4w ipc call welcome toggle"])
+                     }
+                 }
+                 ML4WButton {
+@@ -808,8 +808,8 @@
+                                     // Persist the selection, then apply it live:
+                                     // enable the chosen bar and disable the other.
+                                     let cmd = checked
+-                                        ? "echo quickshell > ~/.config/ml4w/settings/statusbar; qs ipc call statusbar enable; touch ~/.config/ml4w/settings/waybar-disabled; " + Quickshell.env("HOME") + "/.config/waybar/launch.sh"
+-                                        : "echo waybar > ~/.config/ml4w/settings/statusbar; rm -f ~/.config/ml4w/settings/waybar-disabled; " + Quickshell.env("HOME") + "/.config/waybar/launch.sh; qs ipc call statusbar disable"
++                                        ? "echo quickshell > ~/.config/ml4w/settings/statusbar; qs -c ml4w ipc call statusbar enable; touch ~/.config/ml4w/settings/waybar-disabled; " + Quickshell.env("HOME") + "/.config/waybar/launch.sh"
++                                        : "echo waybar > ~/.config/ml4w/settings/statusbar; rm -f ~/.config/ml4w/settings/waybar-disabled; " + Quickshell.env("HOME") + "/.config/waybar/launch.sh; qs -c ml4w ipc call statusbar disable"
+                                     console.log("Status Bar Engine cmd: " + cmd)
+                                     Quickshell.execDetached(["bash", "-c", cmd])
+                                 }
+@@ -864,8 +864,8 @@
+                                     // so the switch always reflects the real bar state,
+                                     // even if the bar was toggled elsewhere meanwhile.
+                                     let cmd = activeBar === "quickshell"
+-                                        ? (checked ? "qs ipc call statusbar enable"
+-                                                   : "qs ipc call statusbar disable")
++                                        ? (checked ? "qs -c ml4w ipc call statusbar enable"
++                                                   : "qs -c ml4w ipc call statusbar disable")
+                                         : (checked ? "rm -f ~/.config/ml4w/settings/waybar-disabled; " + Quickshell.env("HOME") + "/.config/waybar/launch.sh"
+                                                    : "touch ~/.config/ml4w/settings/waybar-disabled; " + Quickshell.env("HOME") + "/.config/waybar/launch.sh")
+                                     console.log("Status Bar cmd: " + cmd)
+@@ -951,8 +951,8 @@
+                                     // the new state via IPC. `checked` already
+                                     // reflects the post-click position.
+                                     let ipcCmd = checked
+-                                    ? "qs ipc call statusbar alwaysExpand"
+-                                    : "qs ipc call statusbar autoCollapse"
++                                    ? "qs -c ml4w ipc call statusbar alwaysExpand"
++                                    : "qs -c ml4w ipc call statusbar autoCollapse"
+                                     console.log("Statusbar Expanded cmd: " + ipcCmd)
+                                     Quickshell.execDetached(["bash", "-c", ipcCmd])
+                                 }
+@@ -998,8 +998,8 @@
+                                     // the new state via IPC. `checked` already
+                                     // reflects the post-click position.
+                                     let ipcCmd = checked
+-                                    ? "qs ipc call statusbar autohideOn"
+-                                    : "qs ipc call statusbar autohideOff"
++                                    ? "qs -c ml4w ipc call statusbar autohideOn"
++                                    : "qs -c ml4w ipc call statusbar autohideOff"
+                                     console.log("Statusbar Autohide cmd: " + ipcCmd)
+                                     Quickshell.execDetached(["bash", "-c", ipcCmd])
+                                 }
+diff -ruN a/dotfiles/.config/quickshell/StatusbarApp/ClipboardModule.qml b/dotfiles/.config/quickshell/StatusbarApp/ClipboardModule.qml
+--- a/dotfiles/.config/quickshell/StatusbarApp/ClipboardModule.qml	2026-12-07 04:12:18.422149649 -0800
++++ b/dotfiles/.config/quickshell/StatusbarApp/ClipboardModule.qml	2026-12-07 04:12:18.422956124 -0800
+@@ -137,7 +137,7 @@
+         onTriggered: clipboard.refresh()
+     }
+ 
+-    // `qs ipc call clipboard refresh` recounts on demand.
++    // `qs -c ml4w ipc call clipboard refresh` recounts on demand.
+     IpcHandler {
+         target: "clipboard"
+         function refresh(): void { clipboard.refresh() }
+diff -ruN a/dotfiles/.config/quickshell/StatusbarApp/Ml4wLogoModule.qml b/dotfiles/.config/quickshell/StatusbarApp/Ml4wLogoModule.qml
+--- a/dotfiles/.config/quickshell/StatusbarApp/Ml4wLogoModule.qml	2026-12-07 04:12:18.424213833 -0800
++++ b/dotfiles/.config/quickshell/StatusbarApp/Ml4wLogoModule.qml	2026-12-07 04:12:18.425041348 -0800
+@@ -6,6 +6,6 @@
+     iconSrc: Quickshell.env("HOME") + "/.config/ml4w/assets/ml4w.svg"
+     colorize: false
+     onClicked: {
+-        Quickshell.execDetached(["qs", "ipc", "call", "sidebar", "toggle"])
++        Quickshell.execDetached(["qs", "-c", "ml4w", "ipc", "call", "sidebar", "toggle"])
+     }
+ }
+diff -ruN a/dotfiles/.config/quickshell/StatusbarApp/StatusbarWindow.qml b/dotfiles/.config/quickshell/StatusbarApp/StatusbarWindow.qml
+--- a/dotfiles/.config/quickshell/StatusbarApp/StatusbarWindow.qml	2026-12-07 04:12:18.426287536 -0800
++++ b/dotfiles/.config/quickshell/StatusbarApp/StatusbarWindow.qml	2026-12-07 04:12:18.427151152 -0800
+@@ -108,7 +108,7 @@
+ 
+     // The settings file. Changes made by hand are not picked up automatically;
+     // trigger a re-read explicitly with
+-    //   qs ipc call statusbar reload
++    //   qs -c ml4w ipc call statusbar reload
+     // printErrors is off so a missing file does not log an error before it has
+     // been created.
+     FileView {
+@@ -250,7 +250,7 @@
+ 
+     // Whether the bar is shown. The "enabled" flag in config.json is the
+     // single source of truth; it is toggled from the SidebarApp switch and via
+-    // "qs ipc call statusbar toggle", persisted back to the file, and survives
++    // "qs -c ml4w ipc call statusbar toggle", persisted back to the file, and survives
+     // restarts. Kept as a binding so a settings reload updates it for free.
+     property bool barEnabled: settings.bar.enabled
+ 
+@@ -258,7 +258,7 @@
+     // window back until the settings files have been read (see above).
+     //
+     // The window also stays mapped while the calendar is open, so the panel
+-    // remains reachable with the bar switched off — "qs ipc call calendar
++    // remains reachable with the bar switched off — "qs -c ml4w ipc call calendar
+     // toggle" is bound to a key and used by the waybar clock, neither of which
+     // knows or cares whether this bar is the one on screen. The pill itself is
+     // hidden in that case (see below).
+@@ -279,7 +279,7 @@
+     }
+ 
+     // Keep the pill expanded regardless of hover. Set via IPC
+-    // ("qs ipc call statusbar focus") which is bound to SUPER + SPACE in
++    // ("qs -c ml4w ipc call statusbar focus") which is bound to SUPER + SPACE in
+     // Hyprland, and cleared on Escape, after running a module, or when the
+     // focus grab is released because the user interacted with another window.
+     property bool barExpanded: false
+@@ -302,7 +302,7 @@
+     // at the very top of the screen), while it holds the keyboard for navigation
+     // (SUPER + SPACE), and while a tray menu is open. A hiding bar reserves no
+     // space, so windows tile up to the screen edge. Toggled from the SidebarApp
+-    // switch and via "qs ipc call statusbar autohideToggle".
++    // switch and via "qs -c ml4w ipc call statusbar autohideToggle".
+     property bool autohide: settings.bar.autohide
+ 
+     // Persist the autohide state into the settings file and apply it. Mirrors
+diff -ruN a/dotfiles/.config/quickshell/StatusbarApp/UpdatesModule.qml b/dotfiles/.config/quickshell/StatusbarApp/UpdatesModule.qml
+--- a/dotfiles/.config/quickshell/StatusbarApp/UpdatesModule.qml	2026-12-07 04:12:18.428543241 -0800
++++ b/dotfiles/.config/quickshell/StatusbarApp/UpdatesModule.qml	2026-12-07 04:12:18.429396367 -0800
+@@ -123,7 +123,7 @@
+         onTriggered: updates.refresh()
+     }
+ 
+-    // Let external scripts drive the module via `qs ipc call updates ...`.
++    // Let external scripts drive the module via `qs -c ml4w ipc call updates ...`.
+     // `reset` clears the count immediately (e.g. right after an update run,
+     // so the module hides itself without waiting for the next poll); `refresh`
+     // re-runs the check script on demand.
+diff -ruN a/dotfiles/.config/quickshell/WallpaperApp/WallpaperWindow.qml b/dotfiles/.config/quickshell/WallpaperApp/WallpaperWindow.qml
+--- a/dotfiles/.config/quickshell/WallpaperApp/WallpaperWindow.qml	2026-12-07 04:12:18.430622965 -0800
++++ b/dotfiles/.config/quickshell/WallpaperApp/WallpaperWindow.qml	2026-12-07 04:12:18.431447281 -0800
+@@ -326,7 +326,7 @@
+                     iconSource: "../shared/icons/carousel.svg"
+                     onClicked: {
+                         root.isOpen = false
+-                        Quickshell.execDetached(["qs", "ipc", "call", "wallpaper-carousel", "open"])
++                        Quickshell.execDetached(["qs", "-c", "ml4w", "ipc", "call", "wallpaper-carousel", "open"])
+                     }
+                 }
+ 
+diff -ruN a/dotfiles/.config/quickshell/WelcomeApp/WelcomeWindow.qml b/dotfiles/.config/quickshell/WelcomeApp/WelcomeWindow.qml
+--- a/dotfiles/.config/quickshell/WelcomeApp/WelcomeWindow.qml	2026-12-07 04:12:18.432839041 -0800
++++ b/dotfiles/.config/quickshell/WelcomeApp/WelcomeWindow.qml	2026-12-07 04:12:18.433707326 -0800
+@@ -167,7 +167,7 @@
+                 ML4WMenuItem { 
+                     text: qsTr("Sidebar");
+                     onClicked: {
+-                        Quickshell.execDetached(["qs", "ipc", "call", "sidebar", "toggle"])
++                        Quickshell.execDetached(["qs", "-c", "ml4w", "ipc", "call", "sidebar", "toggle"])
+                     }
+                 }
+                 ML4WMenuItem { 
+diff -ruN a/dotfiles/.config/waybar/modules.json b/dotfiles/.config/waybar/modules.json
+--- a/dotfiles/.config/waybar/modules.json	2026-12-07 04:12:18.435074375 -0800
++++ b/dotfiles/.config/waybar/modules.json	2026-12-07 04:12:18.435892231 -0800
+@@ -56,8 +56,8 @@
+   },
+   // ML4W Welcome App
+   "custom/ml4w-welcome": {
+-    "on-click": "qs ipc call sidebar toggle",
+-    "on-click-right": "qs ipc call welcome toggle",
++    "on-click": "qs -c ml4w ipc call sidebar toggle",
++    "on-click-right": "qs -c ml4w ipc call welcome toggle",
+     "format": " ",
+     "tooltip-format": "Left: Open ML4W Sidebar\nRight: Open ML4W Welcome App"
+   },
+@@ -223,7 +223,7 @@
+   // Clock
+   "clock": {
+     "format": "{:%H:%M %a}",
+-    "on-click": "qs ipc call calendar toggle",
++    "on-click": "qs -c ml4w ipc call calendar toggle",
+     "timezone": "",
+     "tooltip": false
+   },

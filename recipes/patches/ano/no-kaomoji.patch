@@ -1,0 +1,126 @@
+diff -ruN a/bin/ano-emoji-pro b/bin/ano-emoji-pro
+--- a/bin/ano-emoji-pro	2026-12-07 00:40:11.508487583 -0800
++++ b/bin/ano-emoji-pro	2026-12-07 12:05:36.143183041 -0800
+@@ -35,7 +35,6 @@
+     ("objects", "󰦬", "Objets"),
+     ("symbols", "󰘨", "Symboles"),
+     ("flags", "󰈻", "Drapeaux"),
+-    ("kaomoji", "ツ", "Kaomoji"),
+     ("glyphs", "󰣇", "Glyphes"),
+ ]
+ 
+@@ -125,7 +124,9 @@
+ 
+ 
+ def is_kaomoji(glyph: str) -> bool:
+-    if len(glyph) < 3:
++    # shell-hub: kaomoji (text faces) are left out of the picker; keycaps
++    # (#️⃣ 1️⃣ ...) are emoji, not kaomoji
++    if len(glyph) < 3 or "\u20e3" in glyph:
+         return False
+     return any(ch.isascii() and ch not in "©®™!?¿." for ch in glyph)
+ 
+@@ -145,8 +146,6 @@
+     tags_l = tags.casefold()
+     if "nf-" in tags_l:
+         return "glyphs"
+-    if is_kaomoji(glyph):
+-        return "kaomoji"
+     cp = first_cp(glyph)
+     if 0xE000 <= cp <= 0xF8FF or cp >= 0xF0000:
+         return "glyphs"
+@@ -222,6 +221,8 @@
+         rest = rest.strip()
+         if not glyph or glyph in seen:
+             continue
++        if "nf-" not in rest.casefold() and is_kaomoji(glyph):
++            continue
+         seen.add(glyph)
+         label = rest.split("  ")[0].strip() if rest else glyph
+         # Prefer a readable label: skip leading emoticons like ":D"
+diff -ruN a/bin/ano-shortcuts b/bin/ano-shortcuts
+--- a/bin/ano-shortcuts	2026-12-07 00:40:11.508487583 -0800
++++ b/bin/ano-shortcuts	2026-12-07 12:05:36.143241171 -0800
+@@ -135,7 +135,7 @@
+         ("Super + Alt + V", "Supprimer une entrée du presse-papiers"),
+         ("Super + Maj + V", "Épingler une entrée du presse-papiers"),
+         ("Ctrl + Maj + Alt + V", "Taper le dernier élément copié"),
+-        ("Super + .", "Emojis, kaomoji et symboles (insérés dans la fenêtre)"),
++        ("Super + .", "Emojis et symboles (insérés dans la fenêtre)"),
+     ]),
+     ("Média et son", "󰝚", [
+         ("Ctrl + Super + Espace | ⏯", "Lecture / pause"),
+diff -ruN a/cli/ano_shell/data/emojis.txt b/cli/ano_shell/data/emojis.txt
+--- a/cli/ano_shell/data/emojis.txt	2026-12-07 00:40:11.509524650 -0800
++++ b/cli/ano_shell/data/emojis.txt	2026-12-07 12:05:36.144646672 -0800
+@@ -12,8 +12,6 @@
+ ⇶ three rightwards arrows
+ • dot circle separator
+ 「」 japanese quote square bracket
+-¯\_(ツ)_/¯ shrug idk i dont know
+-(ง🔥ﾛ🔥)ง person with fire eyes eyes on fire
+ ↵ enter key return
+ ° degrees
+ ™ tm trademark
+diff -ruN a/shell/modules/spotlight/Emoji.qml b/shell/modules/spotlight/Emoji.qml
+--- a/shell/modules/spotlight/Emoji.qml	2026-12-07 00:40:11.551640223 -0800
++++ b/shell/modules/spotlight/Emoji.qml	2026-12-07 12:05:36.145579767 -0800
+@@ -96,11 +96,6 @@
+             title: I18n.tr("Drapeaux")
+         },
+         {
+-            key: "kaomoji",
+-            glyph: "ツ",
+-            title: I18n.tr("Kaomoji")
+-        },
+-        {
+             key: "glyphs",
+             glyph: "󰣇",
+             title: I18n.tr("Glyphes")
+@@ -115,7 +110,6 @@
+     readonly property real cell: 46
+     readonly property int columns: 10
+     readonly property var current: items[sel] ?? null
+-    readonly property bool wide: category === "kaomoji" && !query
+ 
+     function close(): void {
+         screenState.emoji = false;
+@@ -162,8 +156,7 @@
+     }
+ 
+     function move(dx: int, dy: int): void {
+-        const cols = wide ? 3 : columns;
+-        sel = Math.max(0, Math.min(items.length - 1, sel + dx + dy * cols));
++        sel = Math.max(0, Math.min(items.length - 1, sel + dx + dy * columns));
+     }
+ 
+     onCategoryChanged: if (shown)
+@@ -351,7 +344,7 @@
+                 anchors.topMargin: 34
+                 width: root.columns * root.cell
+                 height: root.cell * 7
+-                cellWidth: root.wide ? width / 3 : root.cell
++                cellWidth: root.cell
+                 cellHeight: root.cell
+                 clip: true
+                 model: root.items
+@@ -383,7 +376,7 @@
+                         color: root.fg
+                         elide: Text.ElideRight
+                         font.family: root.category === "glyphs" && !root.query ? root.glyphFont : ""
+-                        font.pixelSize: root.wide ? 14 : 27
++                        font.pixelSize: 27
+                         scale: emoArea.containsMouse ? 1.18 : 1
+ 
+                         Behavior on scale {
+diff -ruN a/shell/services/I18nEn.js b/shell/services/I18nEn.js
+--- a/shell/services/I18nEn.js	2026-12-07 00:40:11.552266768 -0800
++++ b/shell/services/I18nEn.js	2026-12-07 12:05:36.145765098 -0800
+@@ -612,7 +612,6 @@
+     "Italien": "Italian",
+     "Jamais": "Never",
+     "Je vous écoute…": "Listening…",
+-    "Kaomoji": "Kaomoji",
+     "L'enregistrement « %1 » sera définitivement supprimé.": "Recording '%1' will be permanently deleted.",
+     "L'externe seul": "External only",
+     "L'historique se remplit (un point toutes les 5 min)": "History is building up (1 sample every 5 min)",

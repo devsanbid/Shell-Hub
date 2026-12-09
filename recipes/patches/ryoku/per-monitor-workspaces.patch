@@ -1,0 +1,226 @@
+diff -ruN a/ryoku/shell/quickshell/shell/modules/bar/barstyles/orpheus/modules/Workspaces.qml b/ryoku/shell/quickshell/shell/modules/bar/barstyles/orpheus/modules/Workspaces.qml
+--- a/ryoku/shell/quickshell/shell/modules/bar/barstyles/orpheus/modules/Workspaces.qml
++++ b/ryoku/shell/quickshell/shell/modules/bar/barstyles/orpheus/modules/Workspaces.qml
+@@ -158,6 +158,11 @@
+             const number = Number(shown[index].label);
+             if (!Number.isInteger(number) || number < 1 || byNumber[number] !== undefined)
+                 return shown;
++            // Only plain workspaces (named by their id) have holes to fill: a
++            // workspace named "1" with id 111 (shell-hub's workspace engine)
++            // would get padding slots that open workspaces 2, 3 … by id.
++            if (String(shown[index].key) !== shown[index].label)
++                return shown;
+             byNumber[number] = shown[index];
+             last = Math.max(last, number);
+         }
+diff -ruN a/ryoku/shell/quickshell/shell/modules/bar/barstyles/orpheus/modules/workspaces/Strip.qml b/ryoku/shell/quickshell/shell/modules/bar/barstyles/orpheus/modules/workspaces/Strip.qml
+--- a/ryoku/shell/quickshell/shell/modules/bar/barstyles/orpheus/modules/workspaces/Strip.qml
++++ b/ryoku/shell/quickshell/shell/modules/bar/barstyles/orpheus/modules/workspaces/Strip.qml
+@@ -69,7 +69,7 @@
+ 
+     function numberText(data, fallback) {
+         const label = String((data && data.label) || "").trim();
+-        return /^\d+$/.test(label) ? label : String(numberFor(data, fallback));
++        return label.length > 0 ? label : String(numberFor(data, fallback));
+     }
+ 
+     function kanjiText(data, fallback) {
+diff -ruN a/ryoku/shell/quickshell/shell/modules/bar/framebars/widgets/RailWorkspaces.qml b/ryoku/shell/quickshell/shell/modules/bar/framebars/widgets/RailWorkspaces.qml
+--- a/ryoku/shell/quickshell/shell/modules/bar/framebars/widgets/RailWorkspaces.qml
++++ b/ryoku/shell/quickshell/shell/modules/bar/framebars/widgets/RailWorkspaces.qml
+@@ -27,7 +27,12 @@
+     readonly property real iconPx: 10 * scale
+     readonly property int maxIcons: 3
+ 
+-    // Non-special workspaces sorted by (output, workspace number).
++    // The screen this rail is on: each monitor's rail lists its own workspaces.
++    readonly property string screenName: root.QsWindow && root.QsWindow.window && root.QsWindow.window.screen
++        ? root.QsWindow.window.screen.name : ""
++
++    // Non-special workspaces of this screen, keyed and sorted by workspace id
++    // (names can repeat across monitors).
+     readonly property var entries: {
+         const list = Wm.workspaces;
+         const out = [];
+@@ -36,16 +41,18 @@
+             const w = list[i];
+             if (!w || w.special)
+                 continue;
+-            const name = w.name || "";
+-            if (name === "" || seen[name])
++            const key = String(w.id || "");
++            if (key === "" || seen[key])
++                continue;
++            if (root.screenName !== "" && w.output && w.output !== root.screenName)
+                 continue;
+-            seen[name] = true;
+-            out.push({ name: name, output: w.output || "" });
++            seen[key] = true;
++            out.push({ key: key, name: w.name || key, output: w.output || "" });
+         }
+         if (out.length === 0 && Wm.focusedWorkspace)
+-            out.push({ name: Wm.focusedWorkspace.name, output: Wm.focusedWorkspace.output || "" });
++            out.push({ key: String(Wm.focusedWorkspace.id), name: Wm.focusedWorkspace.name, output: Wm.focusedWorkspace.output || "" });
+         out.sort((a, b) => a.output < b.output ? -1 :
+-            (a.output > b.output ? 1 : Number(a.name) - Number(b.name)));
++            (a.output > b.output ? 1 : Number(a.key) - Number(b.key)));
+         return out;
+     }
+ 
+@@ -59,7 +66,7 @@
+                 s[o.activeWorkspace] = true;
+         }
+         if (Wm.focusedWorkspace)
+-            s[Wm.focusedWorkspace.name] = true;
++            s[Wm.focusedWorkspace.id] = true;
+         return s;
+     }
+ 
+@@ -115,8 +122,8 @@
+ 
+             required property var modelData
+ 
+-            readonly property string wsName: modelData.name
+-            readonly property bool isActive: root.activeIds[wsName] === true
++            readonly property string wsKey: modelData.key
++            readonly property bool isActive: root.activeIds[wsKey] === true
+ 
+             // Up to maxIcons unique app ids for windows on this workspace.
+             readonly property var _liveClasses: {
+@@ -127,7 +134,7 @@
+                     if (out.length >= root.maxIcons)
+                         break;
+                     const t = wins[i];
+-                    if (!t || t.workspace !== pill.wsName)
++                    if (!t || t.workspace !== pill.wsKey)
+                         continue;
+                     const cls = t.appId || "";
+                     if (!cls || seen[cls])
+@@ -329,7 +336,7 @@
+                 anchors.fill: parent
+                 acceptedButtons: Qt.LeftButton
+                 cursorShape: Qt.PointingHandCursor
+-                onClicked: root.focusWorkspace(pill.wsName)
++                onClicked: root.focusWorkspace(pill.wsKey)
+             }
+         }
+     }
+diff -ruN a/ryoku/wm/hyprland/watch.go b/ryoku/wm/hyprland/watch.go
+--- a/ryoku/wm/hyprland/watch.go
++++ b/ryoku/wm/hyprland/watch.go
+@@ -435,7 +435,14 @@
+ 		key := workspaceKey(w.ID, w.Name)
+ 		index := 0
+ 		if w.ID > 0 {
+-			index = w.ID
++			// The rank among this monitor's workspaces by id, not the id: with
++			// shell-hub's workspace engine a monitor holds 111, 121, 131 …
++			index = 1
++			for _, other := range raw {
++				if other.ID > 0 && other.ID < w.ID && other.Monitor == w.Monitor {
++					index++
++				}
++			}
+ 		} else if parsed, err := strconv.Atoi(w.Name); err == nil && parsed > 0 {
+ 			index = parsed
+ 		}
+@@ -584,7 +591,14 @@
+ 
+ // The name is what a dispatcher accepts and what a user recognises; the id is
+ // the fallback for an unnamed workspace.
++// A normal workspace is keyed by its id: names can repeat (shell-hub's
++// workspace engine names 111 on one monitor and 211 on the next both "1"), and
++// a bare name like "1" sent back to focus would be read as workspace id 1.
++// Special workspaces keep their name.
+ func workspaceKey(id int, name string) string {
++	if id > 0 {
++		return strconv.Itoa(id)
++	}
+ 	if name != "" {
+ 		return name
+ 	}
+diff -ruN a/ryoku/shell/quickshell/shell/modules/overview/DesktopStrip.qml b/ryoku/shell/quickshell/shell/modules/overview/DesktopStrip.qml
+--- a/ryoku/shell/quickshell/shell/modules/overview/DesktopStrip.qml
++++ b/ryoku/shell/quickshell/shell/modules/overview/DesktopStrip.qml
+@@ -71,7 +71,8 @@
+ 
+                     Text {
+                         anchors.horizontalCenter: parent.horizontalCenter
+-                        text: dcard.isNew ? I18n.tr("NEW") : ("0" + (dcard.deskIdx + 1)).slice(-2)
++                        // shell-hub: numbered by Overview.deskNum (a row with the per-monitor workspace engine)
++                        text: dcard.isNew ? I18n.tr("NEW") : ("0" + strip.ov.deskNum(dcard.deskIdx)).slice(-2)
+                         color: dcard.activeD ? Theme.brand : (dcard.isNew ? Theme.faint : Theme.cream)
+                         font.family: Theme.mono
+                         font.pixelSize: 13 * strip.s
+diff -ruN a/ryoku/shell/quickshell/shell/modules/overview/Overview.qml b/ryoku/shell/quickshell/shell/modules/overview/Overview.qml
+--- a/ryoku/shell/quickshell/shell/modules/overview/Overview.qml
++++ b/ryoku/shell/quickshell/shell/modules/overview/Overview.qml
+@@ -70,6 +70,8 @@
+     function deskOf(id) { return id > 0 ? Math.floor((id - 1) / root.perDesktop) : 0; }
+     readonly property int activeDesktop: root.deskOf(root.activeWsId)
+ 
++    // shell-hub: workspaces are taken by their id (the provider's key: 111, 121 … with the
++    // per-monitor workspace engine), not by their name, which is "1", "2-3" there.
+     readonly property var allWsIds: {
+         var out = [];
+         var all = Wm.workspaces;
+@@ -77,7 +79,7 @@
+             var w = all[i];
+             if (!w || w.special || w.output !== root.screenName)
+                 continue;
+-            var id = Number(w.name);
++            var id = Number(w.id);
+             if (id > 0)
+                 out.push(id);
+         }
+@@ -91,7 +93,7 @@
+             var w = all[i];
+             if (!w || w.special)
+                 continue;
+-            var id = Number(w.name);
++            var id = Number(w.id);
+             if (id > 0)
+                 out.push(id);
+         }
+@@ -110,7 +112,13 @@
+             m = Math.max(m, root.deskOf(root.globalWsIds[i]));
+         return Math.max(m, root.activeDesktop);
+     }
+-    readonly property int newDesktopIdx: root.maxOccDeskGlobal + 1
++    // shell-hub: with the per-monitor workspace engine (ids slot * 100 + row * 10 + column,
++    // rows and columns 1..9) a desktop is one row of this monitor's grid: it is numbered by
++    // its row, a new desktop is the row after this monitor's last one, and a desktop's
++    // workspaces are columns 1..9. With plain ids 1..N nothing changes.
++    readonly property bool gridIds: root.allWsIds.length > 0 && root.allWsIds[root.allWsIds.length - 1] >= 100
++    function deskNum(d) { return root.gridIds ? d % 10 : d + 1; }
++    readonly property int newDesktopIdx: (root.gridIds ? root.maxOccDesk : root.maxOccDeskGlobal) + 1
+     // Only desktops that actually hold workspaces, then ONE trailing "add
+     // desktop" card. Empty desktops in between are never shown, so the strip
+     // stays short (no wall of blank "NEW" cards).
+@@ -127,7 +135,7 @@
+     }
+     property int viewedDesktop: 0
+     function wsHasWindows(id) {
+-        var ws = Wm.workspaceByName(String(id));
++        var ws = Wm.workspaceById(String(id));
+         return !!ws && ws.occupied;
+     }
+     function deskDots(d) {
+@@ -165,7 +173,7 @@
+         for (var i = 0; i < root.globalWsIds.length; i++)
+             used[root.globalWsIds[i]] = true;
+         var lo = root.blockBase + 1;
+-        var hi = root.blockBase + root.perDesktop;
++        var hi = root.blockBase + (root.gridIds ? 9 : root.perDesktop);
+         for (var id = lo; id <= hi; id++)
+             if (!used[id])
+                 return id;
+@@ -454,7 +462,7 @@
+                 font.weight: Font.DemiBold
+             }
+             Text {
+-                text: I18n.tr("DESKTOP %1").arg(("0" + (root.viewedDesktop + 1)).slice(-2))
++                text: I18n.tr("DESKTOP %1").arg(("0" + root.deskNum(root.viewedDesktop)).slice(-2))
+                 color: Theme.faint
+                 font.family: Theme.mono
+                 font.pixelSize: 9 * root.s

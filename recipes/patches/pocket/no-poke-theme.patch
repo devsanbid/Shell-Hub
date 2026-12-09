@@ -1,0 +1,301 @@
+diff -ruN a/home/.config/hypr/set-wallpaper.sh b/home/.config/hypr/set-wallpaper.sh
+--- a/home/.config/hypr/set-wallpaper.sh	2026-12-07 00:40:04.293480725 -0800
++++ b/home/.config/hypr/set-wallpaper.sh	2026-12-07 12:06:30.529374729 -0800
+@@ -4,10 +4,9 @@
+ #
+ # Normally the palette comes from the wallpaper itself, where it has always come
+ # from. --paleta-de breaks that link on purpose: the wallpaper is one image and
+-# the colours come from ANOTHER. Pokémon mode ('poke-theme wear') uses it: there
+-# the creature rules -its artwork gives the palette- and the wallpaper is just
+-# the collection's best match. Everything else in this script -the eleven
++# the colours come from ANOTHER. Everything else in this script -the eleven
+ # reloads, the lock, the lock-screen background, the bar strip- is shared as is.
++# (shell-hub: the pokémon theme, 'poke-theme', that used it is removed.)
+ set -uo pipefail
+ 
+ # The one notification here follows the rice language, like the other scripts.
+@@ -69,19 +68,12 @@
+ [ -x "$HOME/.local/bin/wallfx" ] && eleccion="$("$HOME/.local/bin/wallfx" elige "$IMG" 2>/dev/null 9>&-)"
+ 
+ # --saturate 0.5: raises the palette's saturation for more vivid colours (0.4 gentle, 0.6 strong, remove it for the original)
+-# $PALETA is $IMG unless --paleta-de was passed (pokémon mode).
++# $PALETA is $IMG unless --paleta-de was passed.
+ if ! wal -i "$PALETA" --saturate 0.5 -n -q -s -t; then
+   notify-send -u critical "$(tr_ "Tema dinámico" "Dynamic theme" "Tema dinamico")" "$(tr_ "Pywal no pudo generar la paleta" "Pywal could not generate the palette" "Pywal non è riuscito a generare la palette")" 2>/dev/null || true
+   exit 1
+ fi
+ 
+-# The worn pokémon stops being true as soon as the palette comes from elsewhere.
+-# A normal wallpaper change -the picker, the shortcut- passes through here
+-# WITHOUT --paleta-de, so this is the exact point to forget it: otherwise the
+-# notch would keep announcing a Gengar that no longer paints anything.
+-# 'poke-theme wear' rewrites it afterwards, when the call does carry --paleta-de.
+-[ "$PALETA" = "$IMG" ] && rm -f "$HOME/.config/poke-theme/worn" 2>/dev/null
+-
+ # In its 'wallpaper' field pywal points to the image it took the colours from,
+ # which with --paleta-de is NOT the wallpaper. And that field gets consumed:
+ # Colors.qml reads it and publishes it as Colors.wallpaper, which is what the
+@@ -263,10 +255,6 @@
+ ~/.config/hypr/scripts/qt-pywal.py >/dev/null 2>&1 || true
+ ~/.config/hypr/scripts/discord-pywal.sh 2>/dev/null || true
+ # (spicetify has already been launched above, before the wallpaper transition)
+-# Re-ranks the pokémon sprites for the new palette (~0.1 s) so that the next
+-# terminal already shows the ones that match. If it fails, pokefetch goes random.
+-# (absolute path: hyprland does not always inherit ~/.local/bin in PATH)
+-[ -x "$HOME/.local/bin/poke-theme" ] && "$HOME/.local/bin/poke-theme" rank -q >/dev/null 2>&1 9>&- &
+ # (hyprlock and the SDDM theme read their colours when they open -> no reload.
+ # This used to list rofi and wlogout too: both were uninstalled on 2026-08-19,
+ # when the launcher and the power menu became the shell's own.)
+diff -ruN a/home/.config/quickshell/ControlPanel.qml b/home/.config/quickshell/ControlPanel.qml
+--- a/home/.config/quickshell/ControlPanel.qml	2026-12-07 00:40:04.294224550 -0800
++++ b/home/.config/quickshell/ControlPanel.qml	2026-12-07 12:06:30.528599584 -0800
+@@ -217,16 +217,11 @@
+                     on: ShellState.remoteMode
+                     onActivated: ShellState.toggleRemoteMode()
+                 }
+-                Toggle {
+-                    icon: Icons.pokeball; label: I18n.tr("Pokémon"); idx: 6
+-                    on: ShellState.pokeTheme
+-                    onActivated: ShellState.togglePokeTheme()
+-                }
+                 // `on` is always false on purpose: the other tiles switch something on
+                 // and the colour says whether it is on, but this one is a door, not a
+                 // switch. Painting it on would promise a state that does not exist.
+                 Toggle {
+-                    icon: Icons.calendar; label: I18n.tr("Calendario"); idx: 7
++                    icon: Icons.calendar; label: I18n.tr("Calendario"); idx: 6
+                     on: false
+                     panel: "calendar"
+                 }
+diff -ruN a/home/.config/quickshell/NotchContent.qml b/home/.config/quickshell/NotchContent.qml
+--- a/home/.config/quickshell/NotchContent.qml	2026-12-07 00:40:04.294224550 -0800
++++ b/home/.config/quickshell/NotchContent.qml	2026-12-07 12:06:30.528755495 -0800
+@@ -38,56 +38,12 @@
+             }
+             spacing: 11
+ 
+-            // Inner row with spacing 0 ON PURPOSE: the gap between the
+-            // pokemon and the time goes INSIDE the sprite's width, not in the
+-            // outer row's spacing. If it were left in the spacing, putting on
+-            // a pokemon would make the time jump a hard 11 px instead of
+-            // moving along with the sprite as it comes in.
++            // shell-hub: the worn-pokémon sprite that sat left of the time
++            // (poke-theme wear) is removed; the row keeps the clock alone.
+             Row {
+                 anchors.verticalCenter: parent.verticalCenter
+                 spacing: 0
+ 
+-                // ---- the pokemon you are wearing ----
+-                // Only there if 'poke-theme wear' has left something: the rest
+-                // of the time it measures 0 and is neither seen nor takes room.
+-                Item {
+-                    id: pokeSlot
+-                    anchors.verticalCenter: parent.verticalCenter
+-                    height: 22
+-                    width: ShellState.pokeWorn ? pokeSprite.implicitWidth + Appearance.gapM : 0
+-                    // Without this the row would still reserve its spacing when
+-                    // there is no pokemon, and the time would be off-centre.
+-                    visible: width > 0.5
+-                    clip: true
+-                    Behavior on width {
+-                        SpringAnimation {
+-                            spring: Appearance.sprTight
+-                            damping: Appearance.dmpTight
+-                            epsilon: Appearance.eppPx
+-                        }
+-                    }
+-
+-                    AnimatedImage {
+-                        id: pokeSprite
+-                        anchors.left: parent.left
+-                        anchors.verticalCenter: parent.verticalCenter
+-                        source: ShellState.pokeWornSprite
+-                        // Decoded straight at the final height: rescaling a 63 px
+-                        // sprite to 22 on each of its 40 frames costs more and
+-                        // looks worse.
+-                        sourceSize.height: 22
+-                        height: 22
+-                        fillMode: Image.PreserveAspectFit
+-                        // Still when not visible: there is no point decoding
+-                        // frames for nobody.
+-                        playing: pokeSlot.visible
+-                        opacity: ShellState.pokeWorn ? 1 : 0
+-                        Behavior on opacity {
+-                            NumberAnimation { duration: Appearance.mIn; easing.type: Easing.OutCubic }
+-                        }
+-                    }
+-                }
+-
+                 Text {
+                     anchors.verticalCenter: parent.verticalCenter
+                     anchors.verticalCenterOffset: Appearance.clockNudge(Config.clockSize)
+diff -ruN a/home/.config/quickshell/SettingsSystem.qml b/home/.config/quickshell/SettingsSystem.qml
+--- a/home/.config/quickshell/SettingsSystem.qml	2026-12-07 00:40:04.294898683 -0800
++++ b/home/.config/quickshell/SettingsSystem.qml	2026-12-07 12:06:30.528645334 -0800
+@@ -291,15 +291,6 @@
+             title: I18n.tr("Terminal")
+ 
+             SettingsControls.Row_ {
+-                label: I18n.tr("Pokémon del tema")
+-                hint: I18n.tr("El pokémon que sale al abrir la primera terminal se elige entre los que mejor pegan con la paleta del fondo (tema azul → pokémon azules). Apagado sale uno al azar, como antes.")
+-                SettingsControls.Switch_ {
+-                    checked: ShellState.pokeTheme
+-                    onToggled: ShellState.togglePokeTheme()
+-                }
+-            }
+-
+-            SettingsControls.Row_ {
+                 label: I18n.tr("Entorno de Python")
+                 hint: I18n.tr("Abre el prompt con (nombre) en verde cuando hay un entorno activo, sea un venv o uno de conda, para no acabar instalando en el que no era. Se aplica en las terminales que abras a partir de ahora.")
+                 SettingsControls.Switch_ {
+diff -ruN a/home/.config/quickshell/ShellState.qml b/home/.config/quickshell/ShellState.qml
+--- a/home/.config/quickshell/ShellState.qml	2026-12-07 00:40:04.294898683 -0800
++++ b/home/.config/quickshell/ShellState.qml	2026-12-07 12:06:30.528458593 -0800
+@@ -1938,27 +1938,6 @@
+         }
+     }
+ 
+-    // ════════════════════════ theme pokémon ═════════════════════════
+-    // The pokémon that appears when the first terminal opens is chosen by
+-    // comparing the sprite's palette with pywal's (~/.local/bin/poke-theme). Off
+-    // goes back to the usual random pick, which is how it was before: the switch
+-    // does not remove the pokémon, it just stops choosing it by colour.
+-    property bool pokeTheme: true
+-    function togglePokeTheme() {
+-        root.pokeTheme = !root.pokeTheme;
+-        Quickshell.execDetached([root.home + "/.local/bin/poke-theme",
+-            root.pokeTheme ? "on" : "off"]);
+-    }
+-    // Real state at start-up (the script itself says so, we do not guess it here).
+-    Process {
+-        id: pokeThemeProbe
+-        command: [root.home + "/.local/bin/poke-theme", "is-on"]
+-        running: true
+-        stdout: SplitParser {
+-            onRead: function (line) { root.pokeTheme = line.trim() === "on"; }
+-        }
+-    }
+-
+     // ══════════════════ python environment in the prompt ══════════════════
+     // The (name) that opens the prompt when you have a venv or a conda active.
+     // The preference is stored by ~/.local/bin/prompt-env and read by
+@@ -2215,59 +2194,6 @@
+         onTriggered: root.pokeTeamSync()
+     }
+ 
+-    // ═══════════════════ the pokémon you are wearing ════════════════════
+-    // Written by 'poke-theme wear' to ~/.config/poke-theme/worn, and
+-    // set-wallpaper.sh DELETES it as soon as the palette comes from a wallpaper
+-    // again -- so the file never lies: if it is there, the theme belongs to
+-    // that creature.
+-    //
+-    // It is read with FileView and not with a Process on purpose: the watcher
+-    // wakes us only when it changes, so there is no fork to pay for and no
+-    // asking every few seconds about something that changes once a day.
+-    //
+-    // Four tab-separated fields: number, name, wallpaper that was set and
+-    // wallpaper that an '--off' goes back to. Only the first two are needed here.
+-    property int pokeWornNum: 0
+-    property string pokeWornName: ""
+-    readonly property bool pokeWorn: root.pokeWornNum > 0
+-
+-    // The animated gen5 sprite. It already comes trimmed to the creature and
+-    // with a transparent background, so it needs no cropping to go on the island.
+-    readonly property string pokeWornSprite: root.pokeWornNum > 0
+-        ? "file://" + root.home + "/.cache/pokeanim/" + root.pokeWornNum + ".gif"
+-        : ""
+-
+-    function pokeWear(quien) {
+-        Quickshell.execDetached([root.home + "/.local/bin/poke-theme", "wear", quien]);
+-    }
+-    function pokeWearOff() {
+-        Quickshell.execDetached([root.home + "/.local/bin/poke-theme", "wear", "--off"]);
+-    }
+-
+-    FileView {
+-        id: pokeWornFile
+-        path: root.home + "/.config/poke-theme/worn"
+-        watchChanges: true
+-        // Not existing is normal, not a failure: without this the log fills with
+-        // 'File does not exist' every time the shell starts with no pokémon.
+-        printErrors: false
+-        onFileChanged: reload()
+-        // Not existing is the NORMAL case: it means you are not wearing any.
+-        // It is not a failure worth warning about, so it goes back to zero and that is that.
+-        onLoadFailed: { root.pokeWornNum = 0; root.pokeWornName = ""; }
+-        onLoaded: {
+-            const campos = pokeWornFile.text().trim().split("\t");
+-            const n = parseInt(campos[0]);
+-            if (campos.length >= 2 && !isNaN(n) && n > 0) {
+-                root.pokeWornNum = n;
+-                root.pokeWornName = campos[1];
+-            } else {
+-                root.pokeWornNum = 0;
+-                root.pokeWornName = "";
+-            }
+-        }
+-    }
+-
+     // ══════════════════════ the weather ══════════════════════
+     // Inherited from the Sidebar when it was retired. Refreshes every half hour.
+     //
+diff -ruN a/home/.config/quickshell/translations-en.js b/home/.config/quickshell/translations-en.js
+--- a/home/.config/quickshell/translations-en.js	2026-12-07 00:40:04.296161724 -0800
++++ b/home/.config/quickshell/translations-en.js	2026-12-07 12:06:30.528947286 -0800
+@@ -240,7 +240,6 @@
+     "El mismo brillo que las teclas de función, y con el mismo OSD en el notch.": "The same brightness as the function keys, with the same OSD in the notch.",
+     "El negro puro es el que imita al MacBook; el del tema sigue a pywal.": "Pure black is the one that mimics the MacBook; the theme colour follows pywal.",
+     "El nombre de la ventana que tienes enfocada.": "The name of the window you have focused.",
+-    "El pokémon que sale al abrir la primera terminal se elige entre los que mejor pegan con la paleta del fondo (tema azul → pokémon azules). Apagado sale uno al azar, como antes.": "The pokémon you get when you open the first terminal is picked from the ones that suit the wallpaper's palette best (blue theme → blue pokémon). Off, you get a random one, as before.",
+     "El portapapeles está vacío": "The clipboard is empty",
+     "El procesador está caliente · {0} °C": "The processor is hot · {0} °C",
+     "El reloj del notch en reposo.": "The notch clock at rest.",
+@@ -391,8 +390,6 @@
+     "Pausa": "Pause",
+     "Perfiles de red": "Network profiles",
+     "picker wallpaper (local+web)": "wallpaper picker (local+web)",
+-    "Pokémon": "Pokémon",
+-    "Pokémon del tema": "Themed Pokémon",
+     "Pon el equipo cerca y activa su modo de emparejamiento. Aparecerá aquí en cuanto Bluez lo encuentre.": "Bring the device close and put it into pairing mode. It will show up here as soon as Bluez finds it.",
+     "Portapapeles": "Clipboard",
+     "predeterminado": "default",
+diff -ruN a/home/.config/quickshell/translations-it.js b/home/.config/quickshell/translations-it.js
+--- a/home/.config/quickshell/translations-it.js	2026-12-07 00:40:04.296161724 -0800
++++ b/home/.config/quickshell/translations-it.js	2026-12-07 12:06:30.529136668 -0800
+@@ -228,7 +228,6 @@
+     "El mismo brillo que las teclas de función, y con el mismo OSD en el notch.": "La stessa luminosità dei tasti funzione, con lo stesso OSD nel notch.",
+     "El negro puro es el que imita al MacBook; el del tema sigue a pywal.": "Il nero puro imita il MacBook; quello del tema segue pywal.",
+     "El nombre de la ventana que tienes enfocada.": "Il nome della finestra su cui hai il focus.",
+-    "El pokémon que sale al abrir la primera terminal se elige entre los que mejor pegan con la paleta del fondo (tema azul → pokémon azules). Apagado sale uno al azar, como antes.": "Il Pokémon che compare aprendo il primo terminale viene scelto tra quelli che si abbinano meglio alla palette dello sfondo (tema blu → Pokémon blu). Disattivato, ne esce uno a caso, come prima.",
+     "El portapapeles está vacío": "Gli appunti sono vuoti",
+     "El procesador está caliente · {0} °C": "Il processore è caldo · {0} °C",
+     "El reloj del notch en reposo.": "L'orologio del notch a riposo.",
+@@ -379,8 +378,6 @@
+     "Pausa": "Pausa",
+     "Perfiles de red": "Profili di rete",
+     "picker wallpaper (local+web)": "selettore sfondi (locale + web)",
+-    "Pokémon": "Pokémon",
+-    "Pokémon del tema": "Pokémon del tema",
+     "Pon el equipo cerca y activa su modo de emparejamiento. Aparecerá aquí en cuanto Bluez lo encuentre.": "Avvicina il dispositivo e attiva la modalità di associazione. Comparirà qui non appena Bluez lo trova.",
+     "Portapapeles": "Appunti",
+     "predeterminado": "predefinito",
+diff -ruN a/home/.config/quickshell/translations-pt.js b/home/.config/quickshell/translations-pt.js
+--- a/home/.config/quickshell/translations-pt.js	2026-12-07 00:40:04.296161724 -0800
++++ b/home/.config/quickshell/translations-pt.js	2026-12-07 12:06:30.529327079 -0800
+@@ -228,7 +228,6 @@
+     "El mismo brillo que las teclas de función, y con el mismo OSD en el notch.": "O mesmo brilho das teclas de função, com o mesmo aviso no notch.",
+     "El negro puro es el que imita al MacBook; el del tema sigue a pywal.": "O preto puro é o que imita o MacBook; o do tema segue o pywal.",
+     "El nombre de la ventana que tienes enfocada.": "O nome da janela em foco.",
+-    "El pokémon que sale al abrir la primera terminal se elige entre los que mejor pegan con la paleta del fondo (tema azul → pokémon azules). Apagado sale uno al azar, como antes.": "O pokémon que aparece ao abrir o primeiro terminal é escolhido entre os que mais combinam com a paleta do fundo (tema azul → pokémons azuis). Desligado, sai um aleatório, como antes.",
+     "El portapapeles está vacío": "A área de transferência está vazia",
+     "El procesador está caliente · {0} °C": "O processador está quente · {0} °C",
+     "El reloj del notch en reposo.": "O relógio do notch em repouso.",
+@@ -379,8 +378,6 @@
+     "Pausa": "Pausar",
+     "Perfiles de red": "Perfis de rede",
+     "picker wallpaper (local+web)": "seletor de wallpaper (local+web)",
+-    "Pokémon": "Pokémon",
+-    "Pokémon del tema": "Pokémon do tema",
+     "Pon el equipo cerca y activa su modo de emparejamiento. Aparecerá aquí en cuanto Bluez lo encuentre.": "Deixe o aparelho perto e ative o modo de pareamento dele. Vai aparecer aqui assim que o Bluez o encontrar.",
+     "Portapapeles": "Área de transferência",
+     "predeterminado": "padrão",

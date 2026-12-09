@@ -1,0 +1,78 @@
+# noctalia-plugins: the community plugin repo for Noctalia v4 (QML). INERT on the installed v5.
+id = "noctalia-plugins"
+name = "Noctalia plugins"
+group = "addon"
+parent = "noctalia"
+upstream = "noctalia-dev/noctalia-plugins"
+commit = "ea21cb63d063075bc0acd72d8b946ce2c5eef00d"
+license = "NONE"
+toolkit = "QML plugins (Quickshell/QtQuick) for the Noctalia v4 QML shell (\"noctalia-shell\", config dir ~/.config/noctalia); 132 plugins in registry.json, no compiled code"
+description = "~130 plugins for Noctalia v4 (QML); not loadable by v5. Repo has no license file at the top level (check each plugin's manifest): local use only."
+status = "staged"
+tagline = "Plugin collection for Noctalia v4"
+patches = ["noctalia-plugins/screen-toolkit-litterbox.patch", "noctalia-plugins/screen-shot-litterbox.patch"]   # uguu.se (gone) -> litterbox.catbox.moe upload host
+notes = """
+INCOMPATIBLE WITH THE INSTALLED NOCTALIA. These are v4 QML plugins (manifests say
+minNoctaliaVersion 4.x, entry points are QML files). Noctalia v5 (/usr/bin/noctalia,
+native C++) loads Luau plugins from git/path sources (official: noctalia-dev/official-plugins,
+community: noctalia-dev/community-plugins; manage with `noctalia msg plugins`),
+so none of this loads. For v5 clone those two repos instead (not cloned yet); a recipe for
+them should reuse this one's shape. The tree is staged to ~/.local/share/noctalia-plugins
+only so the anime removal below is applied and the list is browsable.
+Plugins in the registry (132):
+activate-linux, agent-session-status, air-quality, arch-updater, assistant-panel,
+asus-um5606-fan-state, battery-actions, battery-and-power-management, battery-monitor-plus,
+battery-threshold, calendar-widget, calibre-provider, catwalk, claude-code-panel, clipboard,
+clipper, cloudflare-warp, coin-flip, color-scheme-creator, cookie-clock, currency-exchange,
+custom-commands, custom-sticker, daily-wallpaper, deskvis, display-settings, dmenu, dns-switcher,
+ds4-colors, fancy-audiovisualizer, file-search, giphy-search, git-companion, github-feed, habitica,
+hassio, hello-world, hot-corners, hyprland-steam-overlay, hyprland-visual-editor,
+ideapad-battery-health, ip-monitor, kagi-quick-search, kaomoji-provider, kde-connect,
+keep-awake-plus, keybind-cheatsheet, khal-agenda-widget, kubectl-ctx, latency-monitor,
+launcher-pass, linux-wallpaperengine-controller, lyrics-fetch, mangowc-layout-switcher, mawaqit,
+mimeapp-gui, mini-docker, mirror-mirror, model-usage, monique, monitor-layout, mpd, mpris-lyric,
+mpvpaper, mullvad, music-search, netbird, network-indicator, network-manager-vpn, news,
+niri-animation-picker, niri-auto-tile, niri-overview-launcher, niri-screensaver,
+niri-urgent-on-notification, niri-workspaces, noctalia-calculator, noctalia-supergfxctl,
+not-just-text, notes-scratchpad, ntfy-notifications, nvibrant, nvim-session-provider, obs-control,
+obsidian-provider, openhue, osk-toggle, parallax-wallpaper, plugin-manager, polkit-agent, pomodoro,
+port-monitor, privacy-indicator, protonvpn, ramadan-iftar, rss-feed, ru-menu, saved-desktop-widgets,
+screen-recorder, screen-shot-and-record, screen-toolkit, screenshot, shell-profiles, show-keys,
+simple-notes, slowbongo, special-workspaces, squeekboard-toggle, ssh-sessions, steam-price-watcher,
+sticky-notes, syncthing-status, sys-info-widget, tailscale, tamagotchi, thinkpad-fan, timer, todo,
+translator, unicode-picker, update-count, usb-drive-manager, valent-connect, video-wallpaper,
+vscode-provider, wallcards, weather-indicator, web-search, weekly-calendar, workspace-overview,
+world-clock, zed-provider
+ANIME / WEEB CHECK (grep of every plugin for anime, waifu, booru, nekos, kawaii, manga,
+girl, konachan, wallhaven, anilist, jikan ...): no plugin fetches anime content. One is
+weeb-adjacent and is deleted: kaomoji-provider (Japanese kaomoji emoticon picker with a
+520 KB database). Looked at and kept: tamagotchi (a frog pet, "girl" only appears as
+"girlfriend" in its README), catwalk and slowbongo (cat widgets), habitica, custom-sticker
+(user-supplied images), daily-wallpaper (Bing/NASA only), wallcards, video-wallpaper,
+linux-wallpaperengine-controller (your own Steam content), giphy-search.
+Arch-only ones that can never work here: arch-updater, update-count (pacman).
+"""
+
+[addon]
+attach = "noctalia"
+
+[[files]]
+from = "."
+to = "~/.local/share/noctalia-plugins"
+
+[anime]
+delete = ["kaomoji-provider"]
+patches = ["noctalia-plugins/no-kaomoji-listing.patch"]
+note = "kaomoji-provider (Japanese kaomoji emoticon picker), its registry.json entry, and the kaomoji title copied onto kagi-quick-search's README"
+
+[deps]
+dnf = ["cliphist", "curl", "jq", "python3", "wl-clipboard"]
+copr = [{ repo = "brycensranch/gpu-screen-recorder-git", packages = ["gpu-screen-recorder"] }, { repo = "lukenukem/asus-linux", packages = ["supergfxctl"] }]
+local = [
+  { name = "monique (display layout)", method = "cargo install --root ~/.local --git ...", url = "https://github.com/ToRvaLDz/monique", notes = "needed only by the monique plugin; build not verified" },
+  { name = "linux-wallpaperengine", method = "cmake --install-prefix ~/.local", url = "https://github.com/Almamu/linux-wallpaperengine", notes = "only for linux-wallpaperengine-controller" },
+  { name = "nvibrant", method = "upstream binary / cargo or pip --user", url = "https://github.com/Tremeschin/nvibrant", notes = "only nvibrant plugin, NVIDIA only" },
+  { name = "wvkbd / squeekboard", method = "meson/make --prefix ~/.local", url = "https://git.sr.ht/~proycon/wvkbd", notes = "osk-toggle / squeekboard-toggle only" },
+  { name = "kubectl, netbird, mullvad-vpn, protonvpn cli, openhue, ashuffle, wl-screenrec, zed", method = "vendor repos / releases (each plugin README)", url = "https://github.com/noctalia-dev/noctalia-plugins", notes = "per-plugin vendor tools, not in Fedora repos" }
+]
+missing = ["paru / pacman-contrib (arch-updater plugin)", "kubectl, netbird, mullvad-vpn, protonvpn, openhue-cli, ashuffle, wvkbd, squeekboard, wl-screenrec, zed, linux-wallpaperengine, nvibrant, monique"]

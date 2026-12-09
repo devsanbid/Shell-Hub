@@ -1,0 +1,13 @@
+diff -ruN a/modules/background/widgets/VisualiserWave.qml b/modules/background/widgets/VisualiserWave.qml
+--- a/modules/background/widgets/VisualiserWave.qml	2026-12-07 14:22:33.399230608 -0800
++++ b/modules/background/widgets/VisualiserWave.qml	2026-12-07 14:22:33.404578494 -0800
+@@ -274,7 +274,8 @@
+         ShapePath {
+             strokeWidth: root.outlineOnly ? 3 : 2
+             strokeColor: Colours.palette.m3primary
+-            strokeGradient: root.colourAt ? root.spectrumStroke : null
++            // shell-hub: ShapePath.strokeGradient is newer than Fedora's Qt 6.11 and stopped the
++            // whole shell loading; the outline uses strokeColor only (the fill keeps its gradient).
+             joinStyle: ShapePath.RoundJoin
+             capStyle: ShapePath.RoundCap
+             fillGradient: root.colourAt ? root.spectrumFront : frontFill

@@ -1,0 +1,155 @@
+# Caelestia shell. celestelove/caelestia COPR provides caelestia-shell (installed
+# under /etc/xdg/quickshell/caelestia and /usr/lib64/qt6/qml/Caelestia) and
+# caelestia-cli (`caelestia`). Caelestia's own Hyprland config (caelestia-dots/
+# caelestia) is not cloned, so this is the generic base + binds designed from the
+# shell's README/IPC (targets: drawers, lock, nexus, notifs, picker, wallpaper, ...).
+id = "caelestia"
+name = "Caelestia"
+group = "shell"
+parent = ""
+upstream = "caelestia-dots/shell"
+commit = "b67a32cb6b74ad29223f79c2fbf76fd30089064d"
+license = "GPL-3.0"
+toolkit = "Quickshell (Qt6/QML) + C++ QML plugin modules (Caelestia.*, needs Qt>=6.9) + M3Shapes; helper scripts in fish/bash"
+description = "Caelestia Quickshell shell (system COPR package) on a generic Hyprland base with IPC binds"
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Smooth Material You desktop with a dashboard"
+notes = """
+Uses the SYSTEM package (caelestia-shell + caelestia-cli from the COPR), so
+no files are owned: `qs -c caelestia` finds /etc/xdg/quickshell/caelestia.
+Forks (cykler-caelestia, midnight-shell) own ~/.config/quickshell/caelestia,
+which overrides the system copy while they are active.
+Not installed yet at the time of writing (rpm -q caelestia-shell fails): staging
+works, a live switch needs `dnf install caelestia-shell caelestia-cli` first.
+Binds use `caelestia shell <target> <fn>` IPC instead of Hyprland global
+shortcuts (the dots' keybinds.lua is not cloned). Volume, brightness and media
+keys come from the generic base (wpctl, brightnessctl, playerctl).
+Not run by the shell itself: polkit agent and the wl-paste|cliphist writer
+(fallbacks start them). Shell options live in ~/.config/caelestia/shell.json
+(not owned: it holds your edits); defaults come from the README sample copied
+to recipes/data/caelestia-shell.defaults.json.
+Missing from the recipe: the dots' window/layer rules and wallpaper scripts.
+"""
+
+[hypr]
+base = "generic"
+common = true
+lua = """
+-- Caelestia draws its own panels; keep Hyprland from animating them twice.
+hl.layer_rule({
+  name = "caelestia-no-anim",
+  match = { namespace = "^caelestia-.*$" },
+  no_anim = true,
+})
+"""
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "D"
+cmd = "caelestia shell drawers toggle launcher"
+desc = "Launcher"
+
+[[hypr.binds]]
+mods = "SUPER SHIFT"
+key = "C"
+cmd = "caelestia shell drawers toggle dashboard"
+desc = "Dashboard"
+
+[[hypr.binds]]
+mods = "SUPER SHIFT"
+key = "D"
+cmd = "caelestia shell drawers toggle sidebar"
+desc = "Sidebar (notifications)"
+
+[[hypr.binds]]
+mods = "SUPER SHIFT"
+key = "U"
+cmd = "caelestia shell drawers toggle utilities"
+desc = "Utilities"
+
+[[hypr.binds]]
+mods = "CTRL ALT"
+key = "P"
+cmd = "caelestia shell drawers toggle session"
+desc = "Session menu"
+
+[[hypr.binds]]
+mods = "CTRL ALT"
+key = "L"
+cmd = "caelestia shell lock lock"
+desc = "Lock screen"
+
+[[hypr.binds]]
+mods = "CTRL ALT"
+key = "S"
+cmd = "caelestia shell nexus open"
+desc = "Settings (Nexus)"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "N"
+cmd = "caelestia shell notifs toggleDnd"
+desc = "Do not disturb"
+
+[[hypr.binds]]
+mods = "SUPER SHIFT"
+key = "W"
+cmd = "caelestia wallpaper -r"
+desc = "Random wallpaper"
+
+[[hypr.binds]]
+mods = ""
+key = "Print"
+cmd = "caelestia shell picker open"
+desc = "Screenshot (select area)"
+
+[[hypr.binds]]
+mods = "CTRL"
+key = "Print"
+cmd = "caelestia shell picker openFreeze"
+desc = "Screenshot (freeze screen)"
+
+[[hypr.binds]]
+mods = "ALT"
+key = "Print"
+cmd = "caelestia shell picker openClip"
+desc = "Screenshot to clipboard"
+
+[run]
+start = ["caelestia shell -d"]
+stop = ["qs -c caelestia", "quickshell .*-c caelestia"]
+# the caelestia CLI launches the shell daemonized and exits
+[run.spawns]
+"caelestia shell -d" = "qs -c caelestia -n -d"
+
+[daemons]
+notifications = true
+polkit = false        # not in the shell
+idle = true
+wallpaper = true
+clipboard = false     # UI only; the cliphist writer is the fallback
+osd = true
+lock = true
+bar = true
+
+[[settings]]
+adapter = "lua_table"
+file = "~/.config/shell-hub/common/common_options.lua"
+repo = "common"
+sections = { enabled = "Monitors & input", start_fallback_daemons = "Daemons", shell_hub = "Other" }
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/caelestia/shell.json"
+defaults = "recipes/data/caelestia-shell.defaults.json"
+sections = { bar = "Bar", launcher = "Launcher", lock = "Lock & idle", notifs = "Notifications", osd = "Notifications", background = "Wallpapers", appearance = "Appearance", dashboard = "Other", sidebar = "Other", session = "Other", general = "Other", services = "Media", border = "Appearance", nexus = "Other", utilities = "Other", paths = "Other" }
+
+[deps]
+dnf = ["aubio", "ffmpeg", "fish", "google-rubik-fonts", "material-symbols-fonts", "quickshell-git", "NetworkManager", "bash", "brightnessctl", "cliphist", "ddcutil", "fuzzel", "glib2", "grim", "libnotify", "libqalculate", "lm_sensors", "pipewire", "qt6-qtbase", "qt6-qtdeclarative", "qt6-qtimageformats", "qt6-qtmultimedia", "qt6-qtsvg", "slurp", "swappy", "tuned-ppd", "wl-clipboard", "xkeyboard-config"]
+copr = [{ repo = "celestelove/caelestia", packages = ["caelestia-shell", "caelestia-cli", "python3-materialyoucolor", "dart-sass", "cascadia-code-nerd-fonts"] }, { repo = "celestelove/libcava", packages = ["libcava", "libcava-devel"] }, { repo = "celestelove/app2unit", packages = ["app2unit"] }, { repo = "brycensranch/gpu-screen-recorder-git", packages = ["gpu-screen-recorder"] }, { repo = "errornointernet/quickshell", packages = ["quickshell-git"] }]
+local = [
+  { name = "caelestia-cli (only if not using the celestelove/caelestia COPR)", method = "pip --user (hatchling + hatch-vcs build backend, needs python>=3.13; Fedora 45 python3 is 3.14)", url = "https://github.com/caelestia-dots/cli", notes = "pip install --user . ; needs python3-pillow (or pip pillow) + materialyoucolor (pip --user materialyoucolor). Installs ~/.local/bin/caelestia. External tools it calls: libnotify swappy grim dart-sass wl-clipboard slurp gpu-screen-recorder glib2 cliphist fuzzel ffmpeg." },
+  { name = "M3Shapes QML module (only for source builds; the COPR RPM bundles it)", method = "cmake --install-prefix ~/.local (or -DINSTALL_QMLDIR=~/.local/lib/qt6/qml); add QML2_IMPORT_PATH/QML_IMPORT_PATH", url = "https://github.com/soramanew/m3shapes", notes = "Pinned commit 32ad9ce328bb77ed349b40a3be10ee9ea610b8ab in caelestia flake.lock. desertedman/m3shapes COPR exists but only fedora-44." },
+  { name = "caelestia-shell (alternative to COPR)", method = "cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$HOME/.local -DINSTALL_QSCONFDIR=$HOME/.config/quickshell/caelestia -DINSTALL_QMLDIR=$HOME/.local/lib/qt6/qml -DINSTALL_LIBDIR=$HOME/.local/lib/caelestia", url = "https://github.com/caelestia-dots/shell", notes = "README documents INSTALL_LIBDIR/INSTALL_QMLDIR/INSTALL_QSCONFDIR; if INSTALL_LIBDIR is changed, CAELESTIA_LIB_DIR must be exported to the same dir. Needs libcava (COPR) for linking." }
+]
+missing = []

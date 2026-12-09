@@ -1,0 +1,253 @@
+diff -ruN a/Assets/Translations/cs.json b/Assets/Translations/cs.json
+--- a/Assets/Translations/cs.json	2026-12-07 12:51:55.165262414 -0800
++++ b/Assets/Translations/cs.json	2026-12-07 12:51:55.165618586 -0800
+@@ -2082,7 +2082,6 @@
+       "apikey-placeholder": "Zadejte váš klíč Wallhaven API",
+       "appearance-dark-tab": "Tmavý",
+       "appearance-light-tab": "Světlý",
+-      "categories-anime": "Anime",
+       "categories-label": "Kategorie",
+       "categories-people": "Lidé",
+       "color-extraction-disabled": "Použít extrakci barev tapety",
+diff -ruN a/Assets/Translations/de.json b/Assets/Translations/de.json
+--- a/Assets/Translations/de.json	2026-12-07 12:51:55.166846924 -0800
++++ b/Assets/Translations/de.json	2026-12-07 12:51:55.167216577 -0800
+@@ -2082,7 +2082,6 @@
+       "apikey-placeholder": "Geben Sie Ihren Wallhaven API-Schlüssel ein",
+       "appearance-dark-tab": "Dunkel",
+       "appearance-light-tab": "Hell",
+-      "categories-anime": "Anime",
+       "categories-label": "Kategorien",
+       "categories-people": "Personen",
+       "color-extraction-disabled": "Hintergrundbild-Farbenextraktion verwenden",
+diff -ruN a/Assets/Translations/en-GB.json b/Assets/Translations/en-GB.json
+--- a/Assets/Translations/en-GB.json	2026-12-07 12:51:55.168511106 -0800
++++ b/Assets/Translations/en-GB.json	2026-12-07 12:51:55.168847718 -0800
+@@ -2082,7 +2082,6 @@
+       "apikey-placeholder": "Enter your Wallhaven API Key",
+       "appearance-dark-tab": "Dark",
+       "appearance-light-tab": "Light",
+-      "categories-anime": "Anime",
+       "categories-label": "Categories",
+       "categories-people": "People",
+       "color-extraction-disabled": "Use wallpaper colour extraction",
+diff -ruN a/Assets/Translations/en.json b/Assets/Translations/en.json
+--- a/Assets/Translations/en.json	2026-12-07 12:51:55.170023956 -0800
++++ b/Assets/Translations/en.json	2026-12-07 12:51:55.170388038 -0800
+@@ -2082,7 +2082,6 @@
+       "apikey-placeholder": "Enter your Wallhaven API Key",
+       "appearance-dark-tab": "Dark",
+       "appearance-light-tab": "Light",
+-      "categories-anime": "Anime",
+       "categories-label": "Categories",
+       "categories-people": "People",
+       "color-extraction-disabled": "Use wallpaper color extraction",
+diff -ruN a/Assets/Translations/es.json b/Assets/Translations/es.json
+--- a/Assets/Translations/es.json	2026-12-07 12:51:55.171506666 -0800
++++ b/Assets/Translations/es.json	2026-12-07 12:51:55.171853798 -0800
+@@ -2082,7 +2082,6 @@
+       "apikey-placeholder": "Introduce tu clave API de Wallhaven",
+       "appearance-dark-tab": "Oscuro",
+       "appearance-light-tab": "Claro",
+-      "categories-anime": "Anime",
+       "categories-label": "Categorías",
+       "categories-people": "Personas",
+       "color-extraction-disabled": "Usar extracción de colores del fondo de pantalla",
+diff -ruN a/Assets/Translations/fr.json b/Assets/Translations/fr.json
+--- a/Assets/Translations/fr.json	2026-12-07 12:51:55.172954266 -0800
++++ b/Assets/Translations/fr.json	2026-12-07 12:51:55.173454739 -0800
+@@ -2082,7 +2082,6 @@
+       "apikey-placeholder": "Entrez votre clé API Wallhaven",
+       "appearance-dark-tab": "Sombre",
+       "appearance-light-tab": "Clair",
+-      "categories-anime": "Anime",
+       "categories-label": "Catégories",
+       "categories-people": "Personnes",
+       "color-extraction-disabled": "Utiliser l'extraction des couleurs du fond d'écran",
+diff -ruN a/Assets/Translations/hu.json b/Assets/Translations/hu.json
+--- a/Assets/Translations/hu.json	2026-12-07 12:51:55.174555067 -0800
++++ b/Assets/Translations/hu.json	2026-12-07 12:51:55.174886789 -0800
+@@ -2082,7 +2082,6 @@
+       "apikey-placeholder": "Add meg a Wallhaven API kulcsod!",
+       "appearance-dark-tab": "Sötét",
+       "appearance-light-tab": "Világos",
+-      "categories-anime": "Anime",
+       "categories-label": "Kategóriák",
+       "categories-people": "Emberek",
+       "color-extraction-disabled": "Háttérkép színkivonás használata",
+diff -ruN a/Assets/Translations/it.json b/Assets/Translations/it.json
+--- a/Assets/Translations/it.json	2026-12-07 12:51:55.175983976 -0800
++++ b/Assets/Translations/it.json	2026-12-07 12:51:55.176322799 -0800
+@@ -2082,7 +2082,6 @@
+       "apikey-placeholder": "Inserisci la tua chiave API Wallhaven",
+       "appearance-dark-tab": "Scuro",
+       "appearance-light-tab": "Chiaro",
+-      "categories-anime": "Anime",
+       "categories-label": "Categorie",
+       "categories-people": "Persone",
+       "color-extraction-disabled": "Usa estrazione colori dallo sfondo",
+diff -ruN a/Assets/Translations/ja.json b/Assets/Translations/ja.json
+--- a/Assets/Translations/ja.json	2026-12-07 12:51:55.177402156 -0800
++++ b/Assets/Translations/ja.json	2026-12-07 12:51:55.177734638 -0800
+@@ -2082,7 +2082,6 @@
+       "apikey-placeholder": "Wallhaven APIキーを入力してください",
+       "appearance-dark-tab": "ダーク",
+       "appearance-light-tab": "ライト",
+-      "categories-anime": "アニメ",
+       "categories-label": "カテゴリ",
+       "categories-people": "人物",
+       "color-extraction-disabled": "壁紙の色抽出を使用する",
+diff -ruN a/Assets/Translations/ko-KR.json b/Assets/Translations/ko-KR.json
+--- a/Assets/Translations/ko-KR.json	2026-12-07 12:51:55.178810075 -0800
++++ b/Assets/Translations/ko-KR.json	2026-12-07 12:51:55.179149058 -0800
+@@ -2082,7 +2082,6 @@
+       "apikey-placeholder": "Wallhaven API 키 입력",
+       "appearance-dark-tab": "어둡게",
+       "appearance-light-tab": "라이트",
+-      "categories-anime": "애니메이션",
+       "categories-label": "카테고리",
+       "categories-people": "인물",
+       "color-extraction-disabled": "배경화면 색상 추출 사용",
+diff -ruN a/Assets/Translations/ku.json b/Assets/Translations/ku.json
+--- a/Assets/Translations/ku.json	2026-12-07 12:51:55.180224525 -0800
++++ b/Assets/Translations/ku.json	2026-12-07 12:51:55.180578918 -0800
+@@ -1715,7 +1715,6 @@
+       "apikey-label": "Kilîta API",
+       "apikey-managed-by-env": "Bi rêya guherbara hawîrdorê ya NOCTALIA_WALLHAVEN_API_KEY tê birêvebirin.",
+       "apikey-placeholder": "API Key-a Wallhavenê xwe binivîse",
+-      "categories-anime": "Anîme",
+       "categories-label": "Beş",
+       "categories-people": "Mirov",
+       "order-asc": "Berjor",
+diff -ruN a/Assets/Translations/nl.json b/Assets/Translations/nl.json
+--- a/Assets/Translations/nl.json	2026-12-07 12:51:55.181675085 -0800
++++ b/Assets/Translations/nl.json	2026-12-07 12:51:55.182001677 -0800
+@@ -2082,7 +2082,6 @@
+       "apikey-placeholder": "Voer uw Wallhaven API-sleutel in",
+       "appearance-dark-tab": "Donker",
+       "appearance-light-tab": "Licht",
+-      "categories-anime": "Anime",
+       "categories-label": "Categorieën",
+       "categories-people": "Mensen",
+       "color-extraction-disabled": "Achtergrondkleurextractie gebruiken",
+diff -ruN a/Assets/Translations/nn-NO.json b/Assets/Translations/nn-NO.json
+--- a/Assets/Translations/nn-NO.json	2026-12-07 12:51:55.183106555 -0800
++++ b/Assets/Translations/nn-NO.json	2026-12-07 12:51:55.183423827 -0800
+@@ -1891,7 +1891,6 @@
+       "apikey-label": "API-lykel",
+       "apikey-managed-by-env": "Styrt med NOCTALIA_WALLHAVEN_API_KEY miljøvariabel.",
+       "apikey-placeholder": "Skriv inn API-lyklen din for Wallhaven",
+-      "categories-anime": "Anime",
+       "categories-label": "Kategoriar",
+       "categories-people": "Folk",
+       "color-extraction-disabled": "Tak fargane frå bakgrunnsbiletet",
+diff -ruN a/Assets/Translations/pl.json b/Assets/Translations/pl.json
+--- a/Assets/Translations/pl.json	2026-12-07 12:51:55.184493594 -0800
++++ b/Assets/Translations/pl.json	2026-12-07 12:51:55.184814396 -0800
+@@ -2082,7 +2082,6 @@
+       "apikey-placeholder": "Wprowadź swój klucz API Wallhaven",
+       "appearance-dark-tab": "Ciemny",
+       "appearance-light-tab": "Jasny",
+-      "categories-anime": "Anime",
+       "categories-label": "Kategorie",
+       "categories-people": "Ludzie",
+       "color-extraction-disabled": "Użyj ekstrakcji kolorów tapety",
+diff -ruN a/Assets/Translations/pt.json b/Assets/Translations/pt.json
+--- a/Assets/Translations/pt.json	2026-12-07 12:51:55.185877523 -0800
++++ b/Assets/Translations/pt.json	2026-12-07 12:51:55.186195346 -0800
+@@ -2082,7 +2082,6 @@
+       "apikey-placeholder": "Insira sua chave da API Wallhaven",
+       "appearance-dark-tab": "Escuro",
+       "appearance-light-tab": "Claro",
+-      "categories-anime": "Anime",
+       "categories-label": "Categorias",
+       "categories-people": "Pessoas",
+       "color-extraction-disabled": "Usar extração de cores do papel de parede",
+diff -ruN a/Assets/Translations/ro.json b/Assets/Translations/ro.json
+--- a/Assets/Translations/ro.json	2026-12-07 12:51:55.187271613 -0800
++++ b/Assets/Translations/ro.json	2026-12-07 12:51:55.187608455 -0800
+@@ -2082,7 +2082,6 @@
+       "apikey-placeholder": "Introdu Wallhaven API Key",
+       "appearance-dark-tab": "Întunecat",
+       "appearance-light-tab": "Luminos",
+-      "categories-anime": "Anime",
+       "categories-label": "Categorii",
+       "categories-people": "Oameni",
+       "color-extraction-disabled": "Utilizează extracția culorilor din tapet",
+diff -ruN a/Assets/Translations/ru.json b/Assets/Translations/ru.json
+--- a/Assets/Translations/ru.json	2026-12-07 12:51:55.188843273 -0800
++++ b/Assets/Translations/ru.json	2026-12-07 12:51:55.189195656 -0800
+@@ -2082,7 +2082,6 @@
+       "apikey-placeholder": "Введите свой API-ключ Wallhaven",
+       "appearance-dark-tab": "Темный",
+       "appearance-light-tab": "Светлый",
+-      "categories-anime": "Аниме",
+       "categories-label": "Категории",
+       "categories-people": "Люди",
+       "color-extraction-disabled": "Использовать извлечение цветов обоев",
+diff -ruN a/Assets/Translations/sv.json b/Assets/Translations/sv.json
+--- a/Assets/Translations/sv.json	2026-12-07 12:51:55.190324514 -0800
++++ b/Assets/Translations/sv.json	2026-12-07 12:51:55.190647056 -0800
+@@ -2082,7 +2082,6 @@
+       "apikey-placeholder": "Ange din Wallhaven API-nyckel",
+       "appearance-dark-tab": "Mörk",
+       "appearance-light-tab": "Ljus",
+-      "categories-anime": "Anime",
+       "categories-label": "Kategorier",
+       "categories-people": "Personer",
+       "color-extraction-disabled": "Använd bakgrundsfärgsutvinning",
+diff -ruN a/Assets/Translations/tr.json b/Assets/Translations/tr.json
+--- a/Assets/Translations/tr.json	2026-12-07 12:51:55.191837294 -0800
++++ b/Assets/Translations/tr.json	2026-12-07 12:51:55.192167616 -0800
+@@ -2082,7 +2082,6 @@
+       "apikey-placeholder": "Wallhaven API anahtarınızı girin",
+       "appearance-dark-tab": "Koyu",
+       "appearance-light-tab": "Açık",
+-      "categories-anime": "Anime",
+       "categories-label": "Kategoriler",
+       "categories-people": "İnsanlar",
+       "color-extraction-disabled": "Duvar kağıdı renk çıkarma kullan",
+diff -ruN a/Assets/Translations/uk-UA.json b/Assets/Translations/uk-UA.json
+--- a/Assets/Translations/uk-UA.json	2026-12-07 12:51:55.193221333 -0800
++++ b/Assets/Translations/uk-UA.json	2026-12-07 12:51:55.193589646 -0800
+@@ -2082,7 +2082,6 @@
+       "apikey-placeholder": "Введіть свій API-ключ Wallhaven",
+       "appearance-dark-tab": "Темний",
+       "appearance-light-tab": "Світлий",
+-      "categories-anime": "Аніме",
+       "categories-label": "Категорії",
+       "categories-people": "Люди",
+       "color-extraction-disabled": "Використовувати вилучення кольорів шпалер",
+diff -ruN a/Assets/Translations/vi.json b/Assets/Translations/vi.json
+--- a/Assets/Translations/vi.json	2026-12-07 12:51:55.194754694 -0800
++++ b/Assets/Translations/vi.json	2026-12-07 12:51:55.195104606 -0800
+@@ -2082,7 +2082,6 @@
+       "apikey-placeholder": "Nhập Wallhaven API Key của bạn",
+       "appearance-dark-tab": "Tối",
+       "appearance-light-tab": "Sáng",
+-      "categories-anime": "Anime",
+       "categories-label": "Danh mục",
+       "categories-people": "Mọi người",
+       "color-extraction-disabled": "Sử dụng trích xuất màu hình nền.",
+diff -ruN a/Assets/Translations/zh-CN.json b/Assets/Translations/zh-CN.json
+--- a/Assets/Translations/zh-CN.json	2026-12-07 12:51:55.196193393 -0800
++++ b/Assets/Translations/zh-CN.json	2026-12-07 12:51:55.196524026 -0800
+@@ -2082,7 +2082,6 @@
+       "apikey-placeholder": "输入您的 Wallhaven API 密钥",
+       "appearance-dark-tab": "深色",
+       "appearance-light-tab": "浅色",
+-      "categories-anime": "动漫",
+       "categories-label": "分类",
+       "categories-people": "人物",
+       "color-extraction-disabled": "使用壁纸颜色提取",
+diff -ruN a/Assets/Translations/zh-TW.json b/Assets/Translations/zh-TW.json
+--- a/Assets/Translations/zh-TW.json	2026-12-07 12:51:55.197571293 -0800
++++ b/Assets/Translations/zh-TW.json	2026-12-07 12:51:55.197887405 -0800
+@@ -2082,7 +2082,6 @@
+       "apikey-placeholder": "輸入你的 Wallhaven API Key",
+       "appearance-dark-tab": "深色",
+       "appearance-light-tab": "淺色",
+-      "categories-anime": "動漫",
+       "categories-label": "分類",
+       "categories-people": "人物",
+       "color-extraction-disabled": "使用桌布顏色擷取",

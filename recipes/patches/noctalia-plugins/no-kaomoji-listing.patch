@@ -1,0 +1,35 @@
+diff -ruN a/kagi-quick-search/README.md b/kagi-quick-search/README.md
+--- a/kagi-quick-search/README.md	2026-12-07 12:54:23.439781601 -0800
++++ b/kagi-quick-search/README.md	2026-12-07 12:54:23.440143654 -0800
+@@ -1,4 +1,4 @@
+-# Kaomoji Provider
++# Kagi Quick Search
+ 
+ A launcher provider plugin that allows you to get Quick Search answers from Kagi.
+ 
+diff -ruN a/registry.json b/registry.json
+--- a/registry.json	2026-12-07 12:54:23.440466507 -0800
++++ b/registry.json	2026-12-07 12:54:23.441651204 -0800
+@@ -724,22 +724,6 @@
+       "lastUpdated": "2026-03-10T11:27:20-04:00"
+     },
+     {
+-      "id": "kaomoji-provider",
+-      "name": "Kaomoji Provider",
+-      "version": "1.0.3",
+-      "official": true,
+-      "author": "Noctalia Team",
+-      "description": "Browse and search kaomoji emoticons from the launcher",
+-      "repository": "https://github.com/noctalia-dev/noctalia-plugins",
+-      "minNoctaliaVersion": "4.4.1",
+-      "license": "MIT",
+-      "tags": [
+-        "Launcher",
+-        "Fun"
+-      ],
+-      "lastUpdated": "2026-02-10T10:12:36-05:00"
+-    },
+-    {
+       "id": "kde-connect",
+       "name": "KDE Connect",
+       "version": "1.2.1",

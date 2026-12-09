@@ -1,0 +1,496 @@
+--- a/wal/zen/sites.json
++++ b/wal/zen/sites.json
+@@ -1,493 +1,4 @@
+ {
+- "anilist": {
+-  "domains": [
+-   "anilist.co"
+-  ],
+-  "scopes": {},
+-  "tokens": {
+-   "--color-background": {
+-    "fmt": "rgb-comma",
+-    "orig": "11,22,34",
+-    "spec": [
+-     "bg",
+-     null,
+-     0,
+-     1.0
+-    ]
+-   },
+-   "--color-background-100": {
+-    "fmt": "rgb-comma",
+-    "orig": "21,31,46",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     5,
+-     1.0
+-    ]
+-   },
+-   "--color-background-1000": {
+-    "fmt": "rgb-comma",
+-    "orig": "221,230,238",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     95,
+-     1.0
+-    ]
+-   },
+-   "--color-background-1100": {
+-    "fmt": "rgb-comma",
+-    "orig": "240,243,246",
+-    "spec": [
+-     "fg",
+-     null,
+-     0,
+-     1.0
+-    ]
+-   },
+-   "--color-background-1200": {
+-    "fmt": "rgb-comma",
+-    "orig": "251,251,251",
+-    "spec": [
+-     "fg",
+-     null,
+-     0,
+-     1.0
+-    ]
+-   },
+-   "--color-background-200": {
+-    "fmt": "rgb-comma",
+-    "orig": "11,22,34",
+-    "spec": [
+-     "bg",
+-     null,
+-     0,
+-     1.0
+-    ]
+-   },
+-   "--color-background-300": {
+-    "fmt": "rgb-comma",
+-    "orig": "30,42,56",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     11,
+-     1.0
+-    ]
+-   },
+-   "--color-background-400": {
+-    "fmt": "rgb-comma",
+-    "orig": "81,97,112",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     38,
+-     1.0
+-    ]
+-   },
+-   "--color-background-500": {
+-    "fmt": "rgb-comma",
+-    "orig": "100,115,128",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     46,
+-     1.0
+-    ]
+-   },
+-   "--color-background-600": {
+-    "fmt": "rgb-comma",
+-    "orig": "116,136,153",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     55,
+-     1.0
+-    ]
+-   },
+-   "--color-background-700": {
+-    "fmt": "rgb-comma",
+-    "orig": "139,160,178",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     66,
+-     1.0
+-    ]
+-   },
+-   "--color-background-800": {
+-    "fmt": "rgb-comma",
+-    "orig": "173,192,210",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     79,
+-     1.0
+-    ]
+-   },
+-   "--color-background-900": {
+-    "fmt": "rgb-comma",
+-    "orig": "201,215,227",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     89,
+-     1.0
+-    ]
+-   },
+-   "--color-blue-100": {
+-    "fmt": "rgb-comma",
+-    "orig": "247,250,252",
+-    "spec": [
+-     "fg",
+-     null,
+-     0,
+-     1.0
+-    ]
+-   },
+-   "--color-blue-1000": {
+-    "fmt": "rgb-comma",
+-    "orig": "16,61,85",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     19,
+-     1.0
+-    ]
+-   },
+-   "--color-blue-200": {
+-    "fmt": "rgb-comma",
+-    "orig": "236,246,254",
+-    "spec": [
+-     "fg",
+-     null,
+-     0,
+-     1.0
+-    ]
+-   },
+-   "--color-blue-300": {
+-    "fmt": "rgb-comma",
+-    "orig": "201,232,255",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     95,
+-     1.0
+-    ]
+-   },
+-   "--color-blue-400": {
+-    "fmt": "rgb-comma",
+-    "orig": "143,215,255",
+-    "spec": [
+-     "accentL",
+-     null,
+-     0.846,
+-     1.0
+-    ]
+-   },
+-   "--color-blue-500": {
+-    "fmt": "rgb-comma",
+-    "orig": "111,200,255",
+-    "spec": [
+-     "accentL",
+-     null,
+-     0.799,
+-     1.0
+-    ]
+-   },
+-   "--color-blue-600": {
+-    "fmt": "rgb-comma",
+-    "orig": "61,180,242",
+-    "spec": [
+-     "accentL",
+-     null,
+-     0.731,
+-     1.0
+-    ]
+-   },
+-   "--color-blue-700": {
+-    "fmt": "rgb-comma",
+-    "orig": "8,143,214",
+-    "spec": [
+-     "accentL",
+-     null,
+-     0.623,
+-     1.0
+-    ]
+-   },
+-   "--color-blue-800": {
+-    "fmt": "rgb-comma",
+-    "orig": "12,101,166",
+-    "spec": [
+-     "accentL",
+-     null,
+-     0.494,
+-     1.0
+-    ]
+-   },
+-   "--color-blue-900": {
+-    "fmt": "rgb-comma",
+-    "orig": "11,70,113",
+-    "spec": [
+-     "accentL",
+-     null,
+-     0.382,
+-     1.0
+-    ]
+-   },
+-   "--color-foreground": {
+-    "fmt": "rgb-comma",
+-    "orig": "21,31,46",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     5,
+-     1.0
+-    ]
+-   },
+-   "--color-foreground-blue": {
+-    "fmt": "rgb-comma",
+-    "orig": "15,22,31",
+-    "spec": [
+-     "bg",
+-     null,
+-     0,
+-     1.0
+-    ]
+-   },
+-   "--color-foreground-blue-dark": {
+-    "fmt": "rgb-comma",
+-    "orig": "6,12,19",
+-    "spec": [
+-     "bg",
+-     "black",
+-     23,
+-     1.0
+-    ]
+-   },
+-   "--color-foreground-grey": {
+-    "fmt": "rgb-comma",
+-    "orig": "15,22,31",
+-    "spec": [
+-     "bg",
+-     null,
+-     0,
+-     1.0
+-    ]
+-   },
+-   "--color-foreground-grey-dark": {
+-    "fmt": "rgb-comma",
+-    "orig": "6,12,19",
+-    "spec": [
+-     "bg",
+-     "black",
+-     23,
+-     1.0
+-    ]
+-   },
+-   "--color-gray-100": {
+-    "fmt": "rgb-comma",
+-    "orig": "21,31,46",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     5,
+-     1.0
+-    ]
+-   },
+-   "--color-gray-1000": {
+-    "fmt": "rgb-comma",
+-    "orig": "221,230,238",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     95,
+-     1.0
+-    ]
+-   },
+-   "--color-gray-1100": {
+-    "fmt": "rgb-comma",
+-    "orig": "240,243,246",
+-    "spec": [
+-     "fg",
+-     null,
+-     0,
+-     1.0
+-    ]
+-   },
+-   "--color-gray-1200": {
+-    "fmt": "rgb-comma",
+-    "orig": "251,251,251",
+-    "spec": [
+-     "fg",
+-     null,
+-     0,
+-     1.0
+-    ]
+-   },
+-   "--color-gray-200": {
+-    "fmt": "rgb-comma",
+-    "orig": "11,22,34",
+-    "spec": [
+-     "bg",
+-     null,
+-     0,
+-     1.0
+-    ]
+-   },
+-   "--color-gray-300": {
+-    "fmt": "rgb-comma",
+-    "orig": "30,42,56",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     11,
+-     1.0
+-    ]
+-   },
+-   "--color-gray-400": {
+-    "fmt": "rgb-comma",
+-    "orig": "81,97,112",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     38,
+-     1.0
+-    ]
+-   },
+-   "--color-gray-500": {
+-    "fmt": "rgb-comma",
+-    "orig": "100,115,128",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     46,
+-     1.0
+-    ]
+-   },
+-   "--color-gray-600": {
+-    "fmt": "rgb-comma",
+-    "orig": "116,136,153",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     55,
+-     1.0
+-    ]
+-   },
+-   "--color-gray-700": {
+-    "fmt": "rgb-comma",
+-    "orig": "139,160,178",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     66,
+-     1.0
+-    ]
+-   },
+-   "--color-gray-800": {
+-    "fmt": "rgb-comma",
+-    "orig": "173,192,210",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     79,
+-     1.0
+-    ]
+-   },
+-   "--color-gray-900": {
+-    "fmt": "rgb-comma",
+-    "orig": "201,215,227",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     89,
+-     1.0
+-    ]
+-   },
+-   "--color-green-100": {
+-    "fmt": "rgb-comma",
+-    "orig": "245,249,243",
+-    "spec": [
+-     "fg",
+-     null,
+-     0,
+-     1.0
+-    ]
+-   },
+-   "--color-green-200": {
+-    "fmt": "rgb-comma",
+-    "orig": "226,246,217",
+-    "spec": [
+-     "fg",
+-     null,
+-     0,
+-     1.0
+-    ]
+-   },
+-   "--color-red-100": {
+-    "fmt": "rgb-comma",
+-    "orig": "255,244,246",
+-    "spec": [
+-     "fg",
+-     null,
+-     0,
+-     1.0
+-    ]
+-   },
+-   "--color-red-200": {
+-    "fmt": "rgb-comma",
+-    "orig": "254,212,220",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     94,
+-     1.0
+-    ]
+-   },
+-   "--color-shadow-blue": {
+-    "fmt": "rgb-comma",
+-    "orig": "0,5,15",
+-    "spec": [
+-     "bg",
+-     "black",
+-     43,
+-     1.0
+-    ]
+-   },
+-   "--color-text": {
+-    "fmt": "rgb-comma",
+-    "orig": "159,173,189",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     72,
+-     1.0
+-    ]
+-   },
+-   "--color-text-light": {
+-    "fmt": "rgb-comma",
+-    "orig": "114,138,161",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     56,
+-     1.0
+-    ]
+-   },
+-   "--color-text-lighter": {
+-    "fmt": "rgb-comma",
+-    "orig": "133,150,165",
+-    "spec": [
+-     "bg",
+-     "fg",
+-     62,
+-     1.0
+-    ]
+-   }
+-  },
+-  "url": "https://anilist.co/anime/21/ONE-PIECE"
+- },
+  "archwiki": {
+   "domains": [
+    "wiki.archlinux.org"

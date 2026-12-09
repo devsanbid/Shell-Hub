@@ -1,0 +1,19 @@
+diff -ruN a/hypr/init.lua b/hypr/init.lua
+--- a/hypr/init.lua	2026-12-07 04:05:14.471124209 -0800
++++ b/hypr/init.lua	2026-12-07 04:05:14.472055295 -0800
+@@ -124,15 +124,7 @@
+ 	hl.bind(keys, hl.dsp.exec_cmd(cmd), { description = desc })
+ end
+ 
+-rebind(mainMod .. " + D", IPC .. "shell launcher", "Open the application launcher")
+-rebind(mainMod .. " + A", IPC .. "shell dashboard", "Toggle the dashboard")
+-rebind(mainMod .. " + N", IPC .. "shell control", "Toggle the control centre")
+-rebind(mainMod .. " + CTRL + Q", IPC .. "shell session", "Open the session menu")
+-rebind(mainMod .. " + CTRL + W", IPC .. "shell wallpapers", "Open the wallpaper selector")
+-rebind(mainMod .. " + SHIFT + W", IPC .. "wallpaper random", "Random wallpaper")
+ rebind(mainMod .. " + SHIFT + B", QS .. " kill; " .. QS_START, "Restart the shell")
+-rebind(mainMod .. " + CTRL + B", IPC .. "shell closeAll", "Close shell overlays")
+-rebind(mainMod .. " + ALT + N", IPC .. "shell dnd", "Toggle do not disturb")
+ 
+ -- Workspaces through the shell, which turns the switch into a cube
+ -- (quickshell/ancient/workspace). The keys call the shell's global shortcuts

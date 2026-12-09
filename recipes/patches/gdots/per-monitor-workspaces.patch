@@ -1,0 +1,32 @@
+diff --color -ruN a/.config/waybar/bars/top.jsonc b/.config/waybar/bars/top.jsonc
+--- a/.config/waybar/bars/top.jsonc
++++ b/.config/waybar/bars/top.jsonc
+@@ -12,7 +12,7 @@
+   "hyprland/workspaces": {
+     "format": "{icon}",
+     "on-click": "activate",
+-    "all-outputs": true,
++    "all-outputs": false,
+     // "format-icons": {
+     //   "1": "一",
+     //   "2": "二",
+@@ -35,7 +35,18 @@
+       "7": "७",
+       "8": "८",
+       "9": "९",
+-      "10": "०"
++      "10": "०",
++      // shell-hub: the same icons for names with 1 to 3 U+FEFF marks (the engine's per-monitor names on monitors 2 to 4)
++      "1\ufeff": "१", "1\ufeff\ufeff": "१", "1\ufeff\ufeff\ufeff": "१",
++      "2\ufeff": "२", "2\ufeff\ufeff": "२", "2\ufeff\ufeff\ufeff": "२",
++      "3\ufeff": "३", "3\ufeff\ufeff": "३", "3\ufeff\ufeff\ufeff": "३",
++      "4\ufeff": "४", "4\ufeff\ufeff": "४", "4\ufeff\ufeff\ufeff": "४",
++      "5\ufeff": "५", "5\ufeff\ufeff": "५", "5\ufeff\ufeff\ufeff": "५",
++      "6\ufeff": "६", "6\ufeff\ufeff": "६", "6\ufeff\ufeff\ufeff": "६",
++      "7\ufeff": "७", "7\ufeff\ufeff": "७", "7\ufeff\ufeff\ufeff": "७",
++      "8\ufeff": "८", "8\ufeff\ufeff": "८", "8\ufeff\ufeff\ufeff": "८",
++      "9\ufeff": "९", "9\ufeff\ufeff": "९", "9\ufeff\ufeff\ufeff": "९",
++      "10\ufeff": "०", "10\ufeff\ufeff": "०", "10\ufeff\ufeff\ufeff": "०"
+       // "10": "१०"
+     }
+   },

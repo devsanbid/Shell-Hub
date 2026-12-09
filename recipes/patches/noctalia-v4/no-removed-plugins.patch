@@ -1,0 +1,13 @@
+diff -ruN a/Services/Noctalia/PluginService.qml b/Services/Noctalia/PluginService.qml
+--- a/Services/Noctalia/PluginService.qml	2026-12-07 11:22:30.403370835 -0800
++++ b/Services/Noctalia/PluginService.qml	2026-12-07 12:38:09.128516151 -0800
+@@ -301,6 +301,9 @@
+           // Add source info to each plugin
+           for (var i = 0; i < registry.plugins.length; i++) {
+             var plugin = registry.plugins[i];
++            // shell-hub: plugins removed from shell-hub's noctalia-plugins copy are not offered for download
++            if (plugin.id === "kaomoji-provider")
++              continue;
+             plugin.source = source;
+ 
+             // Check if already downloaded - use composite key

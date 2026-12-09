@@ -1,0 +1,114 @@
+--- a/src/compositor/interface/hyprland/workspace.ts
++++ b/src/compositor/interface/hyprland/workspace.ts
+@@ -12,6 +12,7 @@
+     protected get ws() { return this.#ws; }
+ 
+     get name() { return this.ws.get_name(); }
++    get monitorName() { return this.ws.get_monitor()?.get_name() ?? null; }
+ 
+     constructor(compositor: Hyprland, workspace: AstalHyprland.Workspace) {
+         super(compositor, { id: workspace.get_id() });
+@@ -32,7 +33,10 @@
+                 createBinding(this.ws, "clients")
+             ]).subscribe(() => {
+                 this.syncLastFocusedClient();
+-            })
++            }),
++            // shell-hub: renamed, or moved to another monitor: the bars label and filter it again
++            createBinding(this.ws, "name").subscribe(() => this.notify("name")),
++            createBinding(this.ws, "monitor").subscribe(() => this.compositor.notify("workspaces"))
+         );
+     }
+ 
+--- a/src/compositor/workspace.ts
++++ b/src/compositor/workspace.ts
+@@ -22,6 +22,9 @@
+     @getter(Array)
+     get clients() { return this._clients; }
+ 
++    /** shell-hub: name of the monitor the workspace is on (null if not known) */
++    get monitorName(): string|null { return null; }
++
+     @getter(gtype<Client|null>(GObject.Object))
+     get lastFocusedClient() { return this._lastFocusedClient; }
+ 
+--- a/src/window/bar/index.tsx
++++ b/src/window/bar/index.tsx
+@@ -9,7 +9,7 @@
+ import Windows from "..";
+ 
+ 
+-export const Bar = Windows.forMonitors(() => {
++export const Bar = Windows.forMonitors((mon) => {
+     const widgetSpacing = 4;
+ 
+     return <Astal.Window namespace={"top-bar"} layer={Astal.Layer.TOP}
+@@ -23,7 +23,7 @@
+                   $type="start">
+ 
+                     <Apps />
+-                    <Workspaces />
++                    <Workspaces monitor={mon} />
+                     <FocusedClient />
+                 </Gtk.Box>
+                 <Gtk.Box class={"widgets-center"}
+--- a/src/window/bar/widgets/Workspaces.tsx
++++ b/src/window/bar/widgets/Workspaces.tsx
+@@ -1,4 +1,4 @@
+-import { Gtk } from "ags/gtk4";
++import { Gdk, Gtk } from "ags/gtk4";
+ import { getAppIcon, getSymbolicIcon } from "../../../modules/apps";
+ import { Separator } from "../../../widget/Separator";
+ import { generalConfig } from "../../../config";
+@@ -12,10 +12,17 @@
+     setShowNumbers(show);
+ 
+ 
+-export const Workspaces = () => {
++// shell-hub: a workspace's number for the helper: its name's leading number (the row: "2" and "2-3" are 2)
++const wsNumber = (ws?: Compositor.Workspace) => parseInt(ws?.name ?? String(ws?.id));
++
++export const Workspaces = ({ monitor }: { monitor?: Gdk.Monitor } = {}) => {
++    // shell-hub: only the workspaces on this bar's monitor, labeled by their name (shell-hub's workspace
++    // engine gives every monitor its own ids, e.g. 111, 121 named "1", "2"; without it name = id)
++    const connector = monitor?.get_connector() ?? null;
+     const workspaces = createBinding(Compositor.getDefault(), "workspaces"),
+         defaultWorkspaces = workspaces.as(wss => 
+-            wss.filter(ws => ws.id > 0).sort((a, b) => a.id - b.id)),
++            wss.filter(ws => ws.id > 0 && (!connector || ws.monitorName === connector))
++                .sort((a, b) => a.id - b.id)),
+         specialWorkspaces = workspaces.as(wss => 
+             wss.filter(ws => ws.id < 0).sort((a, b) => a.id - b.id)),
+         focusedWorkspace = createBinding(Compositor.getDefault(), "focusedWorkspace");
+@@ -89,10 +96,10 @@
+                             const nextWorkspace = defaultWorkspaces.get()[i+1];
+ 
+                             if((defaultWorkspaces.get().filter((_, ii) => ii < i).length > 0 && 
+-                                previousWorkspace?.id < (ws.id-1)) || 
++                                wsNumber(previousWorkspace) < (wsNumber(ws)-1)) || 
+                                (defaultWorkspaces.get().filter((_, ii) => ii > i).length > 0 && 
+-                                nextWorkspace?.id > (ws.id+1))
+-                              || (i === 0 && ws.id > 1)) {
++                                wsNumber(nextWorkspace) > (wsNumber(ws)+1))
++                              || (i === 0 && wsNumber(ws) > 1)) {
+ 
+                                 return true;
+                             }
+@@ -111,7 +118,7 @@
+                           createBinding(ws, "lastFocusedClient"),
+                           focusedWorkspace
+                       ], (lastClient, focusWs) => focusWs?.id === ws.id ? "" : 
+-                          `workspace ${ws.id}${ lastClient ? ` - ${
++                          `workspace ${ws.name ?? ws.id}${ lastClient ? ` - ${
+                               !lastClient.title.toLowerCase().includes(lastClient.class) ?
+                                   `${lastClient.class}: `
+                               : ""
+@@ -127,7 +134,7 @@
+                                               Gtk.RevealerTransitionType.SLIDE_LEFT
+                                           : Gtk.RevealerTransitionType.SLIDE_RIGHT
+                                       )}>
+-                                        <Gtk.Label label={createBinding(ws, "id").as(String)}
++                                        <Gtk.Label label={createBinding(ws, "name").as(name => name ?? String(ws.id))}
+                                           class={"id"} hexpand 
+                                         />
+                                     </Gtk.Revealer>

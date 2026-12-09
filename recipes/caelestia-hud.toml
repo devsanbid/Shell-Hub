@@ -1,0 +1,84 @@
+# Caelestia desktop HUD: widget overlay for the Caelestia shell's background module.
+id = "caelestia-hud"
+name = "Caelestia desktop HUD"
+group = "addon"
+parent = "caelestia"
+upstream = "atheon006/caelestia-desktop-hud"
+commit = "0065a7eb3090d3089493d9f49c1f90c7d0e084c8"
+license = "GPL-3.0"
+toolkit = "QML overlay (Quickshell/Qt6) patched into an existing Caelestia shell config + Python 3 helper scripts (rembg/onnxruntime in a venv)"
+description = "desktop widgets for Caelestia (depth clock, weather, todo, lyrics, system, GitHub heatmap); dancing anime mascots and the kanji clock removed"
+status = "staged"
+tagline = "Desktop widgets: depth clock, weather, to-dos"
+notes = """
+Overwrites modules/background (Background.qml replaced) inside the Caelestia shell tree,
+so it needs a USER-OWNED full copy of the shell at ~/.config/quickshell/caelestia:
+cykler-caelestia and midnight-shell already own one; plain `caelestia` (system RPM, no
+owned files) gets a copy of /etc/xdg/quickshell/caelestia from [addon].seed, linked whole
+while the add-on is enabled (upstream's install.sh does the same). On forks that own the
+dir the files are copied into the fork's staged tree instead (addon.split). Written against a 2026
+caelestia shell: Background.qml replaces the packaged one, so check it still matches
+the shell version (Colours/Tokens/Players APIs) before trusting it live. For caelestia
+forks it is unverified.
+Files here: modules/background/*.qml, five helper scripts into quickshell/caelestia/scripts,
+the preload systemd user unit. NOT done: the rembg venv (~/.local/share/caelestia-rembg,
+pip install "rembg[cpu]" onnxruntime pillow numpy scipy; models 170 MB to 928 MB in
+~/.local/share/rembg), merging examples/shell.depthclock.json into
+~/.config/caelestia/shell.json, sample ~/.config/desktop-todo.txt and desktop-agenda.txt.
+Without the venv set depthClock.depthEffect = false (widgets only).
+Widget text defaults to French (lang=fr, "MÉTÉO", "À FAIRE"), positions tuned for 1920x1080.
+ANIME REMOVAL (patches/caelestia-hud/no-anime.patch): the dancing Shigure/Konata mascot
+(AnimatedImage danceMascot in Background.qml; its image assets were already taken out
+of the clone), the "kanji" clock style (labeled KANJI ANIME), and the isnet-anime model
+option in the depth clock. The generic Bongo Cat in the now-playing widget stays.
+"""
+
+[addon]
+attach = "caelestia"
+# plain caelestia runs from the RPM's copy: start the add-on's from a full copy of it
+seed = { "quickshell/caelestia" = "/etc/xdg/quickshell/caelestia" }
+
+[run]
+start = ["systemctl --user daemon-reload && systemctl --user start caelestia-depth-preload.service"]
+oneshot = ["systemctl --user daemon-reload && systemctl --user start caelestia-depth-preload.service"]
+stop = ["quickshell/caelestia/scripts/depth_preload\\.py"]   # the unit's process; SIGTERM is a clean stop for systemd
+
+[[files]]
+from = "modules/background"
+to = "quickshell/caelestia/modules/background"
+
+[[files]]
+from = "scripts/depth_analyse.py"
+to = "quickshell/caelestia/scripts/depth_analyse.py"
+
+[[files]]
+from = "scripts/depth_preload.py"
+to = "quickshell/caelestia/scripts/depth_preload.py"
+
+[[files]]
+from = "scripts/depth_remove.py"
+to = "quickshell/caelestia/scripts/depth_remove.py"
+
+[[files]]
+from = "scripts/github_activity.py"
+to = "quickshell/caelestia/scripts/github_activity.py"
+
+[[files]]
+from = "scripts/sys_metrics.py"
+to = "quickshell/caelestia/scripts/sys_metrics.py"
+
+[[files]]
+from = "systemd/caelestia-depth-preload.service"
+to = "systemd/user/caelestia-depth-preload.service"
+
+[anime]
+patches = ["caelestia-hud/no-anime.patch"]
+note = "dancing anime mascots (Shigure, Konata), kanji clock style, isnet-anime model option"
+
+[deps]
+dnf = ["gh", "google-rubik-fonts", "curl", "lm_sensors", "playerctl", "python3", "python3-numpy", "python3-pillow", "python3-pip", "systemd"]
+copr = [{ repo = "celestelove/caelestia", packages = ["caelestia-shell"] }]
+local = [
+  { name = "rembg + onnxruntime + pillow + numpy + scipy (depth clock)", method = "python3 -m venv ~/.local/share/caelestia-rembg && pip install \"rembg[cpu]\" onnxruntime pillow numpy scipy (done by install.sh; skipped with --no-depth)", url = "https://github.com/danielgatis/rembg", notes = "Models downloaded to ~/.local/share/rembg (birefnet-general ~928 MB, u2net ~170 MB). Python 3.14 wheels for onnxruntime may lag; fall back to python3.13 via uv if pip fails." }
+]
+missing = []

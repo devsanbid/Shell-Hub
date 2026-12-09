@@ -1,0 +1,155 @@
+--- a/modules/ii/settings/DashboardPresetsPage.qml
++++ b/modules/ii/settings/DashboardPresetsPage.qml
+@@ -20,8 +20,7 @@
+     readonly property var sources: [
+         { id: "mine", name: Translation.tr("My presets"), icon: "person", model: Presets.folderModel, count: Presets.folderModel.count },
+         { id: "downloaded", name: Translation.tr("Downloaded"), icon: "cloud_download", model: Presets.onlineFolderModel, count: Presets.onlineFolderModel.count },
+-        { id: "imported", name: Translation.tr("Imported"), icon: "upload", model: Presets.importedFolderModel, count: Presets.importedFolderModel.count },
+-        { id: "online", name: Translation.tr("Browse online"), icon: "public", model: null, count: PresetsOnline.pending.length }
++        { id: "imported", name: Translation.tr("Imported"), icon: "upload", model: Presets.importedFolderModel, count: Presets.importedFolderModel.count }
+     ]
+     readonly property var currentModel: sources.find(s => s.id === source).model
+     readonly property bool onlineEnabled: Config.options.profile.onlinePresets
+@@ -710,7 +709,7 @@
+                     StyledText {
+                         Layout.fillWidth: true
+                         horizontalAlignment: Text.AlignHCenter
+-                        text: Translation.tr("Browse presets shared by the community on blapples.github.io. Nothing is downloaded until you press the button.")
++                        text: Translation.tr("Online presets are turned off in this profile.")
+                         font.pixelSize: Appearance.font.pixelSize.small
+                         color: Appearance.colors.colOnPrimaryContainer
+                         opacity: 0.8
+--- a/modules/ii/settings/pages/Profile.qml
++++ b/modules/ii/settings/pages/Profile.qml
+@@ -33,6 +33,7 @@
+     }
+ 
+     function refreshOnlinePresets() {
++        return // shell-hub: the online presets (Blapples/wallpapers) are anime wallpapers
+         page.onlinePresetsLoading = true
+         page.onlinePresetsError = ""
+         onlinePresetsListProc.running = true
+@@ -520,6 +521,7 @@
+                 }
+ 
+                 ConfigSwitch {
++                    visible: false // shell-hub: online presets are off
+                     buttonIcon: "cloud_download"
+                     text: Translation.tr("Show online presets")
+                     checked: Config.options.profile.onlinePresets
+@@ -704,7 +706,7 @@
+             icon: "link_2"
+             shape: MaterialShape.Shape.Bun
+             title: Translation.tr("Browse Online")
+-            visible: Config.options.profile.onlinePresets
++            visible: false // shell-hub: online presets are off
+ 
+             ColumnLayout {
+                 Layout.fillWidth: true
+--- a/modules/ii/sidebarLeft/AiChat.qml
++++ b/modules/ii/sidebarLeft/AiChat.qml
+@@ -158,8 +158,8 @@
+                 Ai.addMessage(`
+ <think>
+ A longer think block to test revealing animation
+-OwO wem ipsum dowo sit amet, consekituwet awipiscing ewit, sed do eiuwsmod tempow inwididunt ut wabowe et dowo mawa. Ut enim ad minim weniam, quis nostwud exeucitation uwuwamcow bowowis nisi ut awiquip ex ea commowo consequat. Duuis aute iwuwe dowo in wepwependewit in wowuptate velit esse ciwwum dowo eu fugiat nuwa pawiatuw. Excepteuw sint occaecat cupidatat non pwowoident, sunt in cuwpa qui officia desewunt mowit anim id est wabowum. Meouw! >w<
+-Mowe uwu wem ipsum!
++Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
++More lorem ipsum!
+ </think>
+ ## ✏️ Markdown test
+ ### Formatting
+@@ -188,7 +188,7 @@
+ \`\`\`cpp
+ #include <bits/stdc++.h>
+ // This is intentionally very long to test scrolling
+-const std::string GREETING = \"UwU\";
++const std::string GREETING = \"Hello\";
+ int main(int argc, char* argv[]) {
+     std::cout << GREETING;
+ }
+--- a/modules/ii/wallpaperSelector/WallpaperSelectorContent.qml
++++ b/modules/ii/wallpaperSelector/WallpaperSelectorContent.qml
+@@ -394,8 +394,6 @@
+                             model: [
+                                 { value: "local",     displayName: Translation.tr("Local") },
+                                 { value: "wallhaven", displayName: Translation.tr("Wallhaven") },
+-                                { value: "blapples",  displayName: Translation.tr("Blapples") },
+-                                { value: "naive",     displayName: Translation.tr("NA-ive") },
+                                 { value: "unsplash",  displayName: Translation.tr("Unsplash") },
+                                 { value: "pexels",    displayName: Translation.tr("Pexels") },
+                             ]
+--- a/services/DotsUpdater.qml
++++ b/services/DotsUpdater.qml
+@@ -17,6 +17,11 @@
+     }
+ 
+     function runUpdateDots() {
++        // shell-hub: the profile is staged from a pinned upstream with the anime parts removed; a fresh clone
++        // would bring them back and replace the staged config, so update through shell-hub instead.
++        Quickshell.execDetached(["notify-send", "end4-pC", "Updates come from shell-hub: re-stage the end4-pc profile."])
++        Qt.callLater(() => GlobalStates.settingsOpen = false)
++        return
+         const updateScript = `
+             set -e
+             DIR="$HOME/.config/quickshell"
+--- a/services/OnlineWallpapers.qml
++++ b/services/OnlineWallpapers.qml
+@@ -35,14 +35,14 @@
+     readonly property string pexelsApiKey: KeyringStorage.keyringData?.apiKeys?.pexels ?? ""
+ 
+     // ─── Blapples ───
+-    readonly property string blapplesJsonUrl: "https://raw.githubusercontent.com/Blapples/wallpapers/main/wallpapers.json"
+-    readonly property string blapplesPagesBase: "https://raw.githubusercontent.com/Blapples/wallpapers/main/"
+-    readonly property string blapplesFullBase: "https://raw.githubusercontent.com/Blapples/wallpapers/main/"
++    readonly property string blapplesJsonUrl: ""
++    readonly property string blapplesPagesBase: ""
++    readonly property string blapplesFullBase: ""
+ 
+     // ─── NA-ive ───
+-    readonly property string naiveJsonUrl: "https://raw.githubusercontent.com/na-ive/wallpapers/gh-pages/wallpapers.json"
+-    readonly property string naivePagesBase: "https://raw.githubusercontent.com/na-ive/wallpapers/gh-pages/"
+-    readonly property string naiveFullBase: "https://raw.githubusercontent.com/na-ive/wallpapers/main/"
++    readonly property string naiveJsonUrl: ""
++    readonly property string naivePagesBase: ""
++    readonly property string naiveFullBase: ""
+ 
+     // ─── Resolution ───
+     readonly property var resolutionMap: ({
+@@ -176,12 +176,13 @@
+         fetchProc.running  = true;
+     }
+ 
++    // shell-hub: the Blapples and NA-ive collections are anime wallpapers, so they are not fetched
+     function _fetchBlapples() {
+-        _startLocalStream("blapples", root.blapplesJsonUrl);
++        root.loading = false;
+     }
+ 
+     function _fetchNaive() {
+-        _startLocalStream("naive", root.naiveJsonUrl);
++        root.loading = false;
+     }
+ 
+     function _startLocalStream(provider, url) {
+--- a/services/PresetsOnline.qml
++++ b/services/PresetsOnline.qml
+@@ -122,6 +122,10 @@
+     }
+ 
+     function refresh() {
++        // shell-hub: online presets download anime wallpapers, so nothing is listed
++        root.loading = false;
++        root.entries = [];
++        return;
+         root.loading = true;
+         root.error = "";
+         root.collected = [];
+@@ -254,6 +258,7 @@
+     }
+ 
+     function download(entry) {
++        return; // shell-hub: online presets are off (anime wallpapers)
+         if (root.downloadingName !== "") return;
+         root.error = "";
+         root.activeEntry = entry;

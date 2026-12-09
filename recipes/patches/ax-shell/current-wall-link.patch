@@ -1,0 +1,29 @@
+--- a/main.py
++++ b/main.py
+@@ -30,6 +30,26 @@
+         example_wallpaper = os.path.expanduser(
+             f"~/.config/{APP_NAME_CAP}/assets/wallpapers_example/example-1.jpg"
+         )
++        # shell-hub: the example wallpapers were moved out of this checkout, and
++        # a link to the missing file broke the next start (exists() is False
++        # for it, symlink() fails) and the player widget (it opens the file).
++        # Use the first picture in the wallpapers folder, then
++        # ~/Pictures/Wallpapers, then the bundled default.png.
++        if not os.path.exists(example_wallpaper):
++            from config.data import WALLPAPERS_DIR
++
++            example_wallpaper = os.path.expanduser(f"~/.config/{APP_NAME_CAP}/assets/default.png")
++            for folder in (WALLPAPERS_DIR, os.path.expanduser("~/Pictures/Wallpapers")):
++                try:
++                    names = sorted(os.listdir(os.path.expanduser(folder or "")))
++                except OSError:
++                    continue
++                pics = [n for n in names if n.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))]
++                if pics:
++                    example_wallpaper = os.path.join(os.path.expanduser(folder), pics[0])
++                    break
++        if os.path.lexists(current_wallpaper):
++            os.remove(current_wallpaper)
+         os.symlink(example_wallpaper, current_wallpaper)
+ 
+     # Load configuration

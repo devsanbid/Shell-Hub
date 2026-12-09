@@ -1,0 +1,120 @@
+# dhrruvsharma/shell: Quickshell desktop shell (bar, control center, wallpaper picker, themes from wallpaper, lock themes) + Lua Hyprland defaults.
+id = "dhrruvsharma"
+name = "dhrruvsharma shell"
+group = "shell"
+parent = ""
+upstream = "dhrruvsharma/shell"
+commit = "0d9d90d0430169c00a63eda120d543aaa120cfb7"
+license = "GPL-3.0"
+toolkit = "quickshell (Qt6/QML)"
+description = "Quickshell desktop shell: edge bar, control center, wallpaper-derived themes (matugen), lock themes, notes."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Edge bar with colors taken from your wallpaper"
+notes = """
+- Upstream is a checkout symlinked/copied to ~/.config/quickshell root (its code and its *.json state both live under ~/.config/quickshell/).
+  Here it is quickshell/dhrruvsharma and runs as `qs -c dhrruvsharma`; paths.patch rewrites every ~/.config/quickshell/ reference
+  (state json, scripts, Lock.qml, wp-script) to .../dhrruvsharma/. The shell's own state files (palette.json, barsettings.json, ...) are therefore
+  written INTO the profile store dir and are lost on a re-stage (design issue for the main session).
+- Hyprland: upstream gives dotfiles-defaults/hypr/hyprland.lua (+ colors.lua) as a starter and hypr/quickshell.lua, borders.lua, window-shaders.lua
+  as the integration. paths.patch copies the integration files into dotfiles-defaults/hypr so that one dir is the profile's hypr config.
+  The defaults contain nvidia env vars (LIBVA_DRIVER_NAME, GBM_BACKEND...) and starts nm-applet/kdeconnect: adjust for this machine. colors.lua is
+  rewritten by matugen (user's matugen config is not taken, so colors stay the shipped defaults until a matugen template for it is added).
+- Anime removal: modules/anime, services/Anime.qml, scripts/anime_server.py, the left-panel animePlayer loader/IPC/dock entry, anime keybind label,
+  Wallhaven 'Anime' category (bit forced off) and the standalone packaging/ overlays (they bundle the anime player). The MANGA reader (weebcentral
+  scraper) is removed too: modules/manga, services/Manga.qml, scripts/manga_server.py, and no-manga.patch takes out its loader, minimized-dock tab,
+  IPC handler (mangaReader), keybind label and venv. The NOVEL reader and the Aikira character chat (AI roleplay persona, FastAPI backend)
+  are removed as well (user's call): modules/novel, services/Novel.qml, scripts/novel_server, aikira/, scripts/aikira (with its systemd
+  unit) and the reader-only helpers (services/ReaderEnv.qml, services/Http.qml, components/Cover*.qml, components/MinimizedDock.qml) are
+  deleted; no-novel-aikira.patch takes out their shell.qml imports, loaders, input regions, panel-up checks, close timers, the
+  minimized-reader dock, the novelReader and aikiraChat IPC handlers, their keybind-panel labels (scripts/keybinds.py), the pet/edge-line
+  icon hints and the novel venv in install.sh. The clipboard manager's Kaomoji tab is removed too (no-kaomoji.patch + files/kaomoji.json
+  deleted); its Clipboard and Emoji tabs are unchanged. Still in, judged not anime: the bar pet (a drawn cat). quickshell/README.md still
+  describes the removed features (docs only).
+- Updates panel and NightLight hints assume pacman/yay (degrades; checkupdates/yay absent).
+"""
+# per-monitor-workspaces.patch: a workspace disc per screen, labeled by name; edge line, its workspaces pane and the Expose overview show the focused monitor's workspaces; switcher badges by name (shell-hub's per-monitor workspace numbering)
+patches = ["dhrruvsharma/paths.patch", "dhrruvsharma/per-monitor-workspaces.patch"]
+# survey: start_cmd = "~/.config/quickshell/scripts/qs-nothp qs   (hl.exec_cmd in hyprland.lua; wrapper only disables THP). Plain: qs"
+
+[[files]]
+from = "quickshell"
+to = "quickshell/dhrruvsharma"
+
+[hypr]
+format = "lua"
+from = "dotfiles-defaults/hypr"
+entry = "hyprland.lua"
+common = true
+
+[run]
+start = [
+  "nm-applet",
+  "wl-paste --watch cliphist store",
+  "$HOME/.config/quickshell/dhrruvsharma/scripts/qs-nothp qs -c dhrruvsharma",
+]
+stop = [
+  "qs -c dhrruvsharma",
+  "wl-paste --watch cliphist store",
+  "^nm-applet$",
+]
+
+[daemons]
+notifications = true   # quickshell NotificationServer
+polkit = false         # none
+idle = false           # none (fallback hypridle)
+wallpaper = true       # WallpaperEngine.qml (QtMultimedia)
+clipboard = true       # wl-paste --watch cliphist store (hyprland.lua)
+osd = true
+lock = true            # Lock.qml
+bar = true
+
+[anime]
+delete = [
+  "quickshell/modules/anime",
+  "quickshell/services/Anime.qml",
+  "quickshell/scripts/anime_server.py",
+  "quickshell/packaging",
+  "quickshell/modules/manga",
+  "quickshell/services/Manga.qml",
+  "quickshell/scripts/manga_server.py",
+  "quickshell/modules/novel",
+  "quickshell/services/Novel.qml",
+  "quickshell/scripts/novel_server",
+  "quickshell/aikira",
+  "quickshell/scripts/aikira",
+  "quickshell/services/ReaderEnv.qml",
+  "quickshell/services/Http.qml",
+  "quickshell/components/CoverCard.qml",
+  "quickshell/components/CoverPlaceholder.qml",
+  "quickshell/components/CoverProgressBar.qml",
+  "quickshell/components/MinimizedDock.qml",
+  "quickshell/files/kaomoji.json",
+  "quickshell/README.md",
+]
+# no-bundled-wallhaven-key: upstream ships its author's Wallhaven API key as the default; the shell reads an empty key instead
+patches = ["dhrruvsharma/no-anime.patch", "dhrruvsharma/no-bundled-wallhaven-key.patch", "dhrruvsharma/no-manga.patch", "dhrruvsharma/no-novel-aikira.patch", "dhrruvsharma/no-kaomoji.patch", "dhrruvsharma/no-updater.patch", "dhrruvsharma/no-anime-leftovers.patch"]
+note = "anime player panel (AllAnime), its IPC/dock entries, Wallhaven anime category, manga reader (weebcentral), novel reader, Aikira character chat (AI persona), clipboard kaomoji tab; install.sh --update/--finish-update (git pull of dhrruvsharma/shell, which would bring all of that back) only print 'Updates come through shell-hub: shell-hub stage dhrruvsharma'. No UI calls it; the Updates panel is pacman/AUR packages, not the shell.; leftovers: the README (mostly the anime/manga/novel docs), the anime/manga icon rules in IpcCommands.qml, and the ani-cli example in the notes command field"
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/quickshell/dhrruvsharma/barsettings.json"
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/quickshell/dhrruvsharma/palette.json"
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/quickshell/dhrruvsharma/edgeline.json"
+
+[deps]
+dnf = ["google-noto-sans-fonts", "matugen", "power-profiles-daemon", "wf-recorder", "NetworkManager", "bluez", "brightnessctl", "cava", "cliphist", "curl", "fd-find", "google-noto-color-emoji-fonts", "grim", "hyprland", "hyprsunset", "jq", "kitty", "libnotify", "lm_sensors", "mpv", "pipewire", "playerctl", "pulseaudio-utils", "python3", "python3-gobject", "qt6-qt5compat", "qt6-qtbase", "qt6-qtdeclarative", "qt6-qtimageformats", "qt6-qtmultimedia", "qt6-qtsvg", "quickshell", "slurp", "wireplumber", "wl-clipboard", "xdg-desktop-portal-hyprland"]
+copr = [{ repo = "avengemedia/dms", packages = ["material-symbols-fonts"] }]
+local = [
+  { name = "JetBrainsMono Nerd Font", method = "download tar.xz to ~/.local/share/fonts/JetBrainsMonoNF, then fc-cache -f", url = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz", notes = "Not packaged in Fedora; jetbrains-mono-fonts (non-Nerd) is installed but lacks glyphs." },
+  { name = "Nerd Fonts Symbols Only", method = "download tar.xz to ~/.local/share/fonts/NerdSymbols, then fc-cache -f", url = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/NerdFontsSymbolsOnly.tar.xz", notes = "" },
+  { name = "Iosevka Nerd Font", method = "download tar.xz to ~/.local/share/fonts, fc-cache -f", url = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/IosevkaTerm.tar.xz", notes = "Upstream lists ttf-iosevka-nerd; IosevkaTerm is the closest release asset (Iosevka.tar.xz also exists)." },
+  { name = "theme fonts (Limelight, Poiret One, Cinzel, Alegreya, Playfair, Unifraktur, ...)", method = "installer downloads them from github.com/google/fonts into ~/.local/share/fonts/quickshell-themes", url = "https://github.com/google/fonts", notes = "Handled by install.sh install_theme_fonts, no dnf needed." },
+  { name = "ollama/github-cli/go (--extras)", method = "dnf install ollama gh golang (all in Fedora repos)", url = "", notes = "Optional AI/lyrics extras; create python venvs ~/ani-env etc." }
+]
+missing = ["pacman-contrib", "kdeconnectd/nm-applet/rofi (hyprland.lua autostart)"]

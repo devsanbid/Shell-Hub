@@ -1,0 +1,273 @@
+diff --color -ruN a/hyprland/.config/hypr/conf/workspaces.lua b/hyprland/.config/hypr/conf/workspaces.lua
+--- a/hyprland/.config/hypr/conf/workspaces.lua
++++ b/hyprland/.config/hypr/conf/workspaces.lua
+@@ -26,6 +26,10 @@
+ 
+ M.BLOCK = 100 -- ids per monitor
+ M.MAX = 99    -- workspaces per monitor
++-- shell-hub: its workspace engine numbers and places the workspaces of each
++-- monitor itself, so the blocks here bind no ids to monitors, nothing jumps
++-- to a block's first workspace and reordering monitors renumbers nothing
++M.PIN = false
+ 
+ local HOME = os.getenv("HOME") or ""
+ local STATE_DIR = (os.getenv("XDG_STATE_HOME") or (HOME .. "/.local/state")) .. "/lyne"
+@@ -205,6 +209,9 @@
+ -- Every id of the block goes to the monitor, the first one is its default
+ local function add_rules(entry)
+     drop_rules(entry)
++    if not M.PIN then
++        return
++    end
+     local monitor = selector(entry)
+     local base = entry.slot * M.BLOCK
+     entry.rules = {}
+@@ -295,6 +302,9 @@
+ -- empty leftover (the FALLBACK output's): show the first one of its block,
+ -- keeping the focus where it was
+ local function show_own_block(monitor, entry)
++    if not M.PIN then
++        return
++    end
+     local active = monitor.active_workspace
+     if active and in_block(active.id, entry) then
+         return
+@@ -481,6 +491,9 @@
+ -- Gives the workspaces open in block `from` the same positions in block
+ -- `to` (windows stay where they are)
+ local function renumber(from, to)
++    if not M.PIN then
++        return
++    end
+     for _, workspace in ipairs(hl.get_workspaces()) do
+         -- Special workspaces have no numbered id (nil since Hyprland 0.57)
+         local position = workspace.id and workspace.id - from * M.BLOCK
+diff --color -ruN a/quickshell/.config/quickshell/components/workspaces/GroupsStyle.qml b/quickshell/.config/quickshell/components/workspaces/GroupsStyle.qml
+--- a/quickshell/.config/quickshell/components/workspaces/GroupsStyle.qml
++++ b/quickshell/.config/quickshell/components/workspaces/GroupsStyle.qml
+@@ -13,6 +13,7 @@
+     activeWidth: itemWidth
+     // No gaps, so neighbouring backgrounds join into one shape
+     itemSpacing: 0
++    slotWidth: (index, active) => itemWidth + labelExtra(index)
+ 
+     readonly property int groupHeight: itemWidth
+     indicatorInset: Math.round(Config.padding / 4)
+@@ -20,7 +21,7 @@
+     indicatorRadius: indicatorHeight / 2
+ 
+     function occupiedAt(index) {
+-        return index >= 0 && index < total && model.isOccupied(model.monitorOffset + index + 1);
++        return index >= 0 && index < total && model.isOccupied(model.idAt(index));
+     }
+ 
+     // One background per slot: it rounds only the sides whose neighbour is
+@@ -89,7 +90,7 @@
+             required property Item slot
+ 
+             anchors.centerIn: parent
+-            text: slot.index + 1
++            text: slot.label
+             font {
+                 family: Config.font
+                 pixelSize: Config.fontSizeSmall
+diff --color -ruN a/quickshell/.config/quickshell/components/workspaces/IconsStyle.qml b/quickshell/.config/quickshell/components/workspaces/IconsStyle.qml
+--- a/quickshell/.config/quickshell/components/workspaces/IconsStyle.qml
++++ b/quickshell/.config/quickshell/components/workspaces/IconsStyle.qml
+@@ -20,13 +20,13 @@
+     itemSpacing: Math.round(Config.padding / 2)
+ 
+     function appsAt(index) {
+-        return model.appsOf(model.monitorOffset + index + 1).slice(0, maxIcons);
++        return model.appsOf(model.idAt(index)).slice(0, maxIcons);
+     }
+ 
+     slotWidth: (index, active) => {
+         const n = appsAt(index).length;
+         if (n === 0)
+-            return active ? activeWidth : itemWidth;
++            return (active ? activeWidth : itemWidth) + labelExtra(index);
+         return n * iconSize + (n - 1) * iconGap + groupPadding * 2;
+     }
+ 
+@@ -82,7 +82,7 @@
+             Text {
+                 anchors.centerIn: parent
+                 visible: cell.apps.length === 0
+-                text: cell.slot.index + 1
++                text: cell.slot.label
+                 font {
+                     family: Config.font
+                     pixelSize: Config.fontSizeSmall
+diff --color -ruN a/quickshell/.config/quickshell/components/workspaces/NumbersStyle.qml b/quickshell/.config/quickshell/components/workspaces/NumbersStyle.qml
+--- a/quickshell/.config/quickshell/components/workspaces/NumbersStyle.qml
++++ b/quickshell/.config/quickshell/components/workspaces/NumbersStyle.qml
+@@ -9,13 +9,14 @@
+     itemWidth: Math.round(Config.fontSizeSmall * 1.5)
+     activeWidth: itemWidth + Config.padding * 2
+     itemSpacing: Math.round(Config.padding / 3)
++    slotWidth: (index, active) => (active ? activeWidth : itemWidth) + labelExtra(index)
+ 
+     slotContent: Component {
+         Text {
+             required property Item slot
+ 
+             anchors.centerIn: parent
+-            text: slot.isEmpty && !slot.isActive ? "·" : slot.index + 1
++            text: slot.isEmpty && !slot.isActive ? "·" : slot.label
+             font {
+                 family: Config.font
+                 pixelSize: Config.fontSizeSmall
+diff --color -ruN a/quickshell/.config/quickshell/components/workspaces/WorkspacesModel.qml b/quickshell/.config/quickshell/components/workspaces/WorkspacesModel.qml
+--- a/quickshell/.config/quickshell/components/workspaces/WorkspacesModel.qml
++++ b/quickshell/.config/quickshell/components/workspaces/WorkspacesModel.qml
+@@ -15,7 +15,7 @@
+ 
+     // The screen the widget lives on; falls back to the focused monitor
+     property var screen: null
+-    property int totalWorkspaces: 99
++    property int totalWorkspaces: live ? shown.length : 99
+     // false for previews: no Hyprland events, and activeId/workspaces are
+     // set by hand
+     property bool live: true
+@@ -30,20 +30,31 @@
+     readonly property var activeWorkspace: monitor?.activeWorkspace ?? null
+ 
+     // --- Normal Workspace Math ---
+-    // Each monitor owns a block of 100 ids (1-99, 101-199, ...), given by
+-    // hypr/conf/workspaces.lua; previews and monitors it doesn't know yet
+-    // fall back to the active workspace's block
++    // shell-hub: the strip lists the workspaces that exist on this monitor,
++    // by id, each labeled with its Hyprland name (its workspace engine gives
++    // 111, 121, 122 ... the names "1", "2", "2-2"; without it they are 1, 2,
++    // 3 ...). Previews (live: false) keep slots 1..totalWorkspaces
+     property int activeId: (activeWorkspace && activeWorkspace.id > 0) ? activeWorkspace.id : 1
+-    readonly property int knownBase: live ? WorkspacesService.baseFor(monitorName) : -1
+-    readonly property int monitorOffset: knownBase >= 0 ? knownBase : Math.floor((activeId - 1) / 100) * 100
+-    // False while the monitor shows a guest (another block's workspace)
+-    readonly property bool activeInBlock: activeId > monitorOffset && activeId <= monitorOffset + 99
+-    // 0 while a guest is shown (no slot of the strip is active)
+-    readonly property int relativeActiveId: activeInBlock ? Math.min(activeId - monitorOffset, totalWorkspaces) : 0
+-
+-    // Workspaces of other blocks on this monitor (those of a disconnected
+-    // monitor, until it comes back): [{ id, position, owner }] by id, where
+-    // owner is the WorkspacesService entry (null if unknown)
++    // [{ id, name }] of this monitor's workspaces, by id
++    readonly property var shown: {
++        if (!live || !Hyprland || !Hyprland.workspaces)
++            return [];
++        return Hyprland.workspaces.values.filter(ws => ws && ws.id > 0 && ws.monitor?.name === monitorName).map(ws => ({
++                    id: ws.id,
++                    // without the engine's U+FEFF marks (labelExtra counts characters)
++                    name: String(ws.name || ws.id).replace(/\uFEFF/g, "")
++                })).sort((a, b) => a.id - b.id);
++    }
++    function idAt(index) {
++        return live ? (shown[index]?.id ?? 0) : index + 1;
++    }
++    function labelAt(index) {
++        return live ? (shown[index]?.name ?? "") : String(index + 1);
++    }
++    // 0 while no slot of the strip is active
++    readonly property int relativeActiveId: live ? shown.findIndex(w => w.id === activeId) + 1 : Math.min(activeId, totalWorkspaces)
++
++    // Every workspace on this monitor is in the strip, so no guest chips
+     property var guests: []
+ 
+     // --- Per-workspace info ---
+@@ -89,20 +100,6 @@
+                 info[id].windows.push(tl.wayland?.appId || tl.lastIpcObject?.class || "");
+         }
+         workspaces = info;
+-
+-        let list = [];
+-        for (const ws of Hyprland.workspaces.values) {
+-            if (!ws || ws.id <= 0 || ws.monitor?.name !== monitorName)
+-                continue;
+-            if (ws.id > monitorOffset && ws.id <= monitorOffset + 99)
+-                continue;
+-            list.push({
+-                id: ws.id,
+-                position: (ws.id - 1) % 100 + 1,
+-                owner: WorkspacesService.ownerOf(ws.id)
+-            });
+-        }
+-        guests = list.sort((a, b) => a.id - b.id);
+     }
+ 
+     // Workspaces holding a window that asked for attention, kept until the
+@@ -129,7 +126,6 @@
+         }
+     }
+     onUrgentIdsChanged: updateTimer.restart()
+-    onMonitorOffsetChanged: updateTimer.restart()
+     onMonitorNameChanged: updateTimer.restart()
+ 
+     // --- Special Workspace ---
+@@ -176,12 +172,16 @@
+         if (id !== activeId)
+             Hyprland.dispatch("hl.dsp.focus({ workspace = " + id + " })");
+     }
+-    // Next (1) or previous (-1) workspace of this monitor, the same way as
+-    // the keyboard (skip empty / go around from Settings › Hyprland ›
+-    // Workspaces); hypr/conf/workspaces.lua picks it
++    // Next (1) or previous (-1) workspace of the strip (shell-hub: the ones
++    // on this monitor, by id; the 100-id blocks of hypr/conf/workspaces.lua
++    // don't match its workspace engine)
+     function step(direction) {
+-        if (live && monitorName !== "")
+-            Hyprland.dispatch("lyne_workspace_step(" + direction + ", \"" + monitorName + "\")");
++        if (!live || shown.length === 0)
++            return;
++        const index = relativeActiveId - 1;
++        const next = index < 0 ? (direction > 0 ? 0 : shown.length - 1) : index + direction;
++        if (next >= 0 && next < shown.length)
++            focus(shown[next].id);
+     }
+     function toggleSpecial() {
+         if (specialName)
+diff --color -ruN a/quickshell/.config/quickshell/components/workspaces/WorkspaceStrip.qml b/quickshell/.config/quickshell/components/workspaces/WorkspaceStrip.qml
+--- a/quickshell/.config/quickshell/components/workspaces/WorkspaceStrip.qml
++++ b/quickshell/.config/quickshell/components/workspaces/WorkspaceStrip.qml
+@@ -25,7 +25,7 @@
+     property int itemSpacing: Math.round(Config.padding * 2 / 3)
+ 
+     // Created in every slot with `slot` set to it (index, workspaceId,
+-    // isActive, isEmpty, isUrgent, hovered)
++    // label, isActive, isEmpty, isUrgent, hovered)
+     property Component slotContent: null
+     // Slot content drawn over the indicator (labels) or under it (shapes the
+     // indicator should cover as it slides)
+@@ -44,7 +44,12 @@
+     readonly property int total: model.totalWorkspaces
+ 
+     function isShown(index) {
+-        return !hideEmpty || index === activeIndex || model.isOccupied(model.monitorOffset + index + 1);
++        return !hideEmpty || index === activeIndex || model.isOccupied(model.idAt(index));
++    }
++
++    // Extra width for a slot whose label is longer than one character ("2-3")
++    function labelExtra(index) {
++        return Math.max(0, model.labelAt(index).length - 1) * Math.round(Config.fontSizeSmall * 0.6);
+     }
+ 
+     // Left edge (xs, plus the end of the last slot) and width (ws) of every
+@@ -75,7 +80,7 @@
+         return index < 0 || index >= total ? slotX(index) : slotX(index) + layout.ws[index];
+     }
+ 
+-    implicitWidth: hideEmpty ? Math.max(0, slotX(total) - itemSpacing) : slotEnd(firstVisible + count - 1) - slotX(firstVisible)
++    implicitWidth: hideEmpty || total <= count ? Math.max(0, slotX(total) - itemSpacing) : slotEnd(firstVisible + count - 1) - slotX(firstVisible)
+     // Eases the bar around a style whose slots change size (app icons)
+     Behavior on implicitWidth {
+         NumberAnimation {
+@@ -214,7 +219,8 @@
+             delegate: Item {
+                 id: slot
+                 required property int index
+-                readonly property int workspaceId: root.model.monitorOffset + index + 1
++                readonly property int workspaceId: root.model.idAt(index)
++                readonly property string label: root.model.labelAt(index)
+                 readonly property bool isActive: index === root.activeIndex
+                 readonly property bool isEmpty: !root.model.isOccupied(workspaceId)
+                 readonly property bool isUrgent: root.model.isUrgent(workspaceId)

@@ -1,0 +1,23 @@
+diff -ruN a/scripts/build.sh b/scripts/build.sh
+--- a/scripts/build.sh	2026-12-07 04:01:58.225372151 -0800
++++ b/scripts/build.sh	2026-12-07 04:01:58.226168837 -0800
+@@ -104,6 +104,6 @@
+ chmod +x "\$file"
+ 
+ 
+-`[[ ! $is_devel ]] && echo -n "LD_PRELOAD='/usr/lib/libgtk4-layer-shell.so'"` \$file \$@
++`[[ ! $is_devel ]] && echo -n "LD_PRELOAD='/usr/lib64/libgtk4-layer-shell.so'"` \$file \$@
+ " > $output/$appname
+ chmod +x $output/$appname
+diff -ruN a/scripts/start.sh b/scripts/start.sh
+--- a/scripts/start.sh	2026-12-07 04:01:58.223187827 -0800
++++ b/scripts/start.sh	2026-12-07 04:01:58.224007822 -0800
+@@ -20,7 +20,7 @@
+         colorshell quit || kill -s 9 `cat $XDG_RUNTIME_DIR/colorshell/.pid`
+     fi
+     echo "[info] starting"
+-    LD_PRELOAD=`[[ $apply_layershell ]] && echo "/usr/lib/libgtk4-layer-shell.so"` \
++    LD_PRELOAD=`[[ $apply_layershell ]] && echo "/usr/lib64/libgtk4-layer-shell.so"` \
+         $file
+ }
+ 

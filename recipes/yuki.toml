@@ -1,0 +1,23 @@
+id = "yuki"
+name = "Yuki"
+group = "app"
+parent = ""
+upstream = "DeadZone-0/Yuki"
+commit = "c205367acc3b69e9f4b823e09d72952bf0a7e358"
+license = "NONE"
+toolkit = "Rust + wgpu (Vulkan/GL) layer-shell overlay (app, not a shell)"
+description = "Falling-snow overlay for the desktop (no license: local use only). App, works on any shell."
+status = "staged"
+notes = """No license upstream, so local use only. Nothing is staged. Upstream's install.sh downloads a prebuilt x86_64 binary (sha256-checked) and installs to ~/.local with a desktop entry; review it before running. Control: yuki toggle | intensity N | clear."""
+
+[app]
+install = "local:installer"
+run = "yuki toggle"
+
+[deps]
+dnf = ["mesa-vulkan-drivers", "vulkan-loader"]
+copr = []
+local = [
+  { name = "yuki", method = "curl -fL https://raw.githubusercontent.com/DeadZone-0/Yuki/main/install.sh -o install.sh && sh install.sh   (downloads the prebuilt glibc x86_64 binary yuki-linux-x86_64 from GitHub releases with sha256 check; installs to ~/.local). Source: cargo build --release -p <app crate> with feature platform-hyprland (needs cargo/rust from dnf)", url = "https://github.com/DeadZone-0/Yuki", notes = "Needs Vulkan/GL driver (wgpu) and a layer-shell Wayland compositor. Hyprland integration uses Hyprland IPC events (no config needed). Release installs self-update daily." }
+]
+missing = []

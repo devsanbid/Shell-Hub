@@ -1,0 +1,411 @@
+diff --color -ruN a/hyprland/kgrid.lua b/hyprland/kgrid.lua
+--- a/hyprland/kgrid.lua
++++ b/hyprland/kgrid.lua
+@@ -40,6 +40,45 @@
+ for i, d in ipairs(M.defs) do M.activities[i] = d.id end
+ M.W, M.H = 5, 5
+ 
++-- shell-hub: with shell-hub's workspace engine on (features.workspaces in
++-- ~/.config/shell-hub/common/niri_options.lua), every monitor has its own grid:
++-- rows are the Niri rows (y), columns the workspaces beside them (x), with ids
++-- S*100 + R*10 + C and names "R" or "R-C" (plus one U+FEFF per monitor after
++-- the first). The grid then shows that engine grid instead of the activities:
++-- the engine names and places the workspaces, and KGrid only moves around it.
++local function engine_options()
++    local x = os.getenv("XDG_CONFIG_HOME")
++    if not x or x:sub(1, 1) ~= "/" then x = (os.getenv("HOME") or "") .. "/.config" end
++    local ok, o = pcall(dofile, x .. "/shell-hub/common/niri_options.lua")
++    if not ok or type(o) ~= "table" then return nil end
++    if type(o.features) == "table" and o.features.workspaces == false then return nil end
++    return o
++end
++local ENGINE = engine_options()
++M.engine = ENGINE ~= nil
++M.separator = "-"
++if M.engine then
++    local ws = type(ENGINE.workspaces) == "table" and ENGINE.workspaces or {}
++    M.W = math.max(1, math.min(M.W, math.floor(tonumber(ws.columns) or 9)))
++    M.H = math.max(1, math.min(M.H, math.floor(tonumber(ws.rows) or 9)))
++    M.separator = ws.name_separator or "-"
++end
++
++-- The engine's functions (common/niri.lua), loaded after this file.
++local function engine()
++    local n = rawget(_G, "NIRI_WORKSPACES")
++    if M.engine and n and n.feature and n.feature("workspaces") then return n end
++    return nil
++end
++
++-- "@<slot>:(x y)" (a cell of monitor slot <slot>'s engine grid) -> engine id.
++local function engine_id(target)
++    local n = engine()
++    local s, x, y = tostring(target):match("^@(%d+):%((%d+) (%d+)%)$")
++    if not n or not s then return nil end
++    return n.make_id(tonumber(s), tonumber(y), tonumber(x))
++end
++
+ -- Lua's %q escapes for Lua, not JSON: it emits decimal byte escapes that no
+ -- JSON parser accepts, which would break any non-ASCII label (a Nerd Font
+ -- glyph). UTF-8 bytes are passed through untouched; JSON is UTF-8 already.
+@@ -62,7 +101,8 @@
+     for i, d in ipairs(M.defs) do
+         parts[i] = string.format('{"id":%s,"label":%s}', json_string(d.id), json_string(d.label))
+     end
+-    f:write(string.format('{"W":%d,"H":%d,"activities":[%s]}\n', M.W, M.H, table.concat(parts, ",")))
++    f:write(string.format('{"W":%d,"H":%d,"engine":%s,"separator":%s,"activities":[%s]}\n', M.W, M.H,
++        tostring(M.engine), json_string(M.separator), table.concat(parts, ",")))
+     f:close()
+ end
+ export_json()
+@@ -148,6 +188,18 @@
+ -- Move within the current activity by (dx, dy). Clamps at edges (no wrap),
+ -- matching the previous `hyprkool move-*` default (cycle = false).
+ function M.go(dx, dy, carry)
++    local n = engine()
++    if n then
++        -- shell-hub: up/down are the engine's rows, left/right its columns, on
++        -- this monitor, the same steps as Super(+Shift)+scroll
++        local A = n.ACTIONS
++        if dy ~= 0 then
++            if carry then A.move_window_row(dy)() else A.row_step(dy, { key = "kgrid" })() end
++        elseif dx ~= 0 then
++            if carry then A.move_window_col(dx)() else A.col_step(dx, { key = "kgrid" })() end
++        end
++        return
++    end
+     local a, x, y = current()
+     if not a then return end
+     local nx, ny = x + dx, y + dy
+@@ -159,6 +211,21 @@
+ -- Switch to an activity, landing on its remembered cell (default 1,1).
+ -- Cross-activity jumps have no meaningful slide direction -> fade.
+ function M.switch_activity(name, carry)
++    local n = engine()
++    if n then
++        -- shell-hub: the "activities" are the monitors ("@<slot>"); the
++        -- activity keys (Ctrl+Super+Z ...) have nothing to switch to
++        local s = tonumber(tostring(name):match("^@(%d+)$"))
++        local _, by_slot = n.monitor_slots()
++        local mon = s and by_slot[s]
++        if not mon then return end
++        if carry then
++            hl.dispatch(hl.dsp.window.move({ monitor = mon.name, follow = true }))
++        else
++            hl.dispatch(hl.dsp.focus({ monitor = mon.name }))
++        end
++        return
++    end
+     if not index[name] then return end
+     local last = M.last[name] or { x = 1, y = 1 }
+     set_anim("fade")
+@@ -169,6 +236,18 @@
+ -- slide/slidevert when staying in the same row/col of the same activity,
+ -- otherwise fade (different activity, diagonal, or wrap).
+ function M.switch_name(target, carry)
++    if engine() then
++        -- shell-hub: a cell of a monitor's engine grid; the engine's workspace
++        -- rule keeps the id on its own monitor
++        local id = engine_id(target)
++        if not id then return end
++        if carry then
++            hl.dispatch(hl.dsp.window.move({ workspace = id, follow = true }))
++        else
++            hl.dispatch(hl.dsp.focus({ workspace = id }))
++        end
++        return
++    end
+     local a, x, y = target:match("^(.-):%((%d+) (%d+)%)$")
+     if not a or not index[a] then return end
+     x, y = tonumber(x), tonumber(y)
+@@ -190,6 +269,13 @@
+ -- window unreachable even though the overview keeps listing it by name.
+ -- Resolving to id_of pins the window to the exact workspace KGrid later focuses.
+ function M.move_window_to_name(target, address, follow)
++    if engine() then
++        local id = engine_id(target)
++        if id then
++            hl.dispatch(hl.dsp.window.move({ workspace = id, window = "address:" .. address, follow = follow or false }))
++        end
++        return
++    end
+     local a, x, y = target:match("^(.-):%((%d+) (%d+)%)$")
+     if not a or not index[a] then return end
+     x, y = tonumber(x), tonumber(y)
+@@ -198,7 +284,9 @@
+ end
+ 
+ -- Declare a default_name rule for every cell so it self-names on creation.
+-for ai = 0, #M.activities - 1 do
++-- shell-hub: not with the engine on: its own rules name ids 111-399 and
++-- these would claim 111-250 for the activities.
++for ai = 0, M.engine and -1 or #M.activities - 1 do
+     for y = 1, M.H do
+         for x = 1, M.W do
+             hl.workspace_rule({ workspace = tostring(id_of(ai, x, y)), default_name = name_of(ai, x, y) })
+diff --color -ruN a/modules/deck/Deck.qml b/modules/deck/Deck.qml
+--- a/modules/deck/Deck.qml
++++ b/modules/deck/Deck.qml
+@@ -426,7 +426,7 @@
+                 Lbl {
+                     anchors.verticalCenter: parent.verticalCenter
+                     visible: root.view === "deck"
+-                    text: root.cell ? `${root.cell.activity === "main" ? "MAIN" : root.cell.activity.toUpperCase()} · X-${root.p2(root.cell.x)} Y-${root.p2(root.cell.y)} · WS ${String(Math.max(0, onScreen.id)).padStart(3, "0")} · ${root.p2(desk.windows.length)} WIN` : ""
++                    text: root.cell ? `${root.cell.activity === "main" ? "MAIN" : KGrid.labelFor(root.cell.activity).toUpperCase()} · X-${root.p2(root.cell.x)} Y-${root.p2(root.cell.y)} · WS ${root.cell.name ?? String(Math.max(0, onScreen.id)).padStart(3, "0")} · ${root.p2(desk.windows.length)} WIN` : ""
+                 }
+             }
+             Lbl {
+@@ -510,7 +510,7 @@
+                         Txt {
+                             x: 10
+                             y: 26
+-                            text: parent.modelData.id === "main" ? "M" : parent.modelData.id.charAt(0).toUpperCase()
++                            text: KGrid.glyphFor(parent.modelData.id)
+                             color: parent.cur ? Tokens.invFg : Tokens.fg
+                             font.family: Tokens.display
+                             font.weight: Tokens.heavy
+diff --color -ruN a/modules/deck/settings/DisplayPage.qml b/modules/deck/settings/DisplayPage.qml
+--- a/modules/deck/settings/DisplayPage.qml
++++ b/modules/deck/settings/DisplayPage.qml
+@@ -149,7 +149,7 @@
+                         anchors.centerIn: parent
+                         readonly property var c: KGrid.parse(mon.modelData.activeWorkspace?.name ?? "")
+ 
+-                        text: c ? (c.activity === "main" ? "M" : c.activity.charAt(0).toUpperCase()) : ""
++                        text: c ? (c.name ?? KGrid.glyphFor(c.activity)) : ""
+                         color: mon.sel ? Tokens.alpha(Tokens.invFg, 0.14) : Tokens.glyph
+                         font.family: Tokens.display
+                         font.weight: Tokens.heavy
+diff --color -ruN a/modules/deck/settings/KgridPage.qml b/modules/deck/settings/KgridPage.qml
+--- a/modules/deck/settings/KgridPage.qml
++++ b/modules/deck/settings/KgridPage.qml
+@@ -21,7 +21,7 @@
+             width: parent.width
+             en: "ACTIVITIES"
+             zh: "活動"
+-            extra: `${KGrid.activities.length} × ${KGrid.columns}×${KGrid.rows} CELLS · FOCUSED ${root.cell ? KGrid.cellName(root.cell.activity, root.cell.x, root.cell.y).toUpperCase() : "—"}`
++            extra: `${KGrid.activities.length} × ${KGrid.columns}×${KGrid.rows} CELLS · FOCUSED ${root.cell ? (root.cell.name !== undefined ? KGrid.where(root.cell).toUpperCase() : KGrid.cellName(root.cell.activity, root.cell.x, root.cell.y).toUpperCase()) : "—"}`
+         }
+         Flow {
+             width: parent.width
+@@ -49,7 +49,7 @@
+                     Txt {
+                         x: 16
+                         y: 6
+-                        text: act.modelData.id === "main" ? "M" : act.modelData.id.charAt(0).toUpperCase()
++                        text: KGrid.glyphFor(act.modelData.id)
+                         color: act.cur ? Tokens.invFg : Tokens.fg
+                         font.family: Tokens.display
+                         font.weight: Tokens.heavy
+diff --color -ruN a/modules/hud/KGridHud.qml b/modules/hud/KGridHud.qml
+--- a/modules/hud/KGridHud.qml
++++ b/modules/hud/KGridHud.qml
+@@ -39,7 +39,7 @@
+         return id === "main" ? "MAIN" : KGrid.labelFor(id).toUpperCase();
+     }
+     function glyph(id: string): string {
+-        return id === "main" ? "M" : id.charAt(0).toUpperCase();
++        return KGrid.glyphFor(id);
+     }
+     function centre(x: int, y: int): point {
+         return Qt.point((x - 1) * (cellSize + gap) + cellSize / 2, (y - 1) * (cellSize + gap) + cellSize / 2);
+@@ -440,7 +440,7 @@
+                 }
+                 Lbl {
+                     anchors.right: parent.right
+-                    text: `/ ${root.p2(KGrid.activities.length || 10)} · ${root.cell ? root.cell.activity.toUpperCase() : ""}`
++                    text: `/ ${root.p2(KGrid.activities.length || 10)} · ${root.cell ? (root.cell.name ?? root.cell.activity.toUpperCase()) : ""}`
+                     color: Tokens.invMute
+                 }
+             }
+diff --color -ruN a/modules/overview/OverviewBody.qml b/modules/overview/OverviewBody.qml
+--- a/modules/overview/OverviewBody.qml
++++ b/modules/overview/OverviewBody.qml
+@@ -211,7 +211,7 @@
+             id: letter
+ 
+             property real shift: 0
+-            readonly property string glyph: Overview.activity === "main" ? "M" : Overview.activity.charAt(0).toUpperCase()
++            readonly property string glyph: KGrid.glyphFor(Overview.activity)
+ 
+             anchors.right: parent.right
+             anchors.rightMargin: -60
+@@ -293,7 +293,7 @@
+                         Txt {
+                             anchors.centerIn: parent
+                             anchors.verticalCenterOffset: 4
+-                            text: chip.modelData.id === "main" ? "M" : chip.modelData.id.charAt(0).toUpperCase()
++                            text: KGrid.glyphFor(chip.modelData.id)
+                             color: chip.shownHere ? Tokens.invFg : Tokens.fg
+                             font.family: Tokens.display
+                             font.weight: Tokens.heavy
+diff --color -ruN a/modules/popouts/KGridPopout.qml b/modules/popouts/KGridPopout.qml
+--- a/modules/popouts/KGridPopout.qml
++++ b/modules/popouts/KGridPopout.qml
+@@ -122,7 +122,7 @@
+ 
+     StyledText {
+         Layout.alignment: Qt.AlignHCenter
+-        text: root.cell ? `${KGrid.labelFor(root.cell.activity)} · ${root.cell.x},${root.cell.y}` : "Not on a grid cell"
++        text: root.cell ? KGrid.where(root.cell) : "Not on a grid cell"
+         color: Colours.surfaceVariantText
+         font.pixelSize: Config.fontSize - 1
+     }
+diff --color -ruN a/modules/popouts/WindowPopout.qml b/modules/popouts/WindowPopout.qml
+--- a/modules/popouts/WindowPopout.qml
++++ b/modules/popouts/WindowPopout.qml
+@@ -58,7 +58,7 @@
+ 
+     StyledText {
+         Layout.fillWidth: true
+-        text: [root.ipc?.class, root.cell ? `${KGrid.labelFor(root.cell.activity)} · ${root.cell.x},${root.cell.y}` : root.toplevel?.workspace?.name, root.ipc?.floating ? "floating" : "", root.ipc?.fullscreen ? "fullscreen" : ""].filter(s => s).join("  ·  ")
++        text: [root.ipc?.class, root.cell ? KGrid.where(root.cell) : root.toplevel?.workspace?.name, root.ipc?.floating ? "floating" : "", root.ipc?.fullscreen ? "fullscreen" : ""].filter(s => s).join("  ·  ")
+         color: Colours.surfaceVariantText
+         font.pixelSize: Config.fontSize - 1
+     }
+diff --color -ruN a/modules/rail/Rail.qml b/modules/rail/Rail.qml
+--- a/modules/rail/Rail.qml
++++ b/modules/rail/Rail.qml
+@@ -208,11 +208,12 @@
+ 
+                 Txt {
+                     anchors.centerIn: parent
+-                    text: root.cell ? (root.cell.activity === "main" ? "M" : root.cell.activity.charAt(0).toUpperCase()) : "·"
++                    // shell-hub: the workspace's name ("1", "2-3") on shell-hub's engine grid
++                    text: root.cell ? (root.cell.name ?? KGrid.glyphFor(root.cell.activity)) : "·"
+                     color: kgRow.lit ? Tokens.accentFg : Tokens.invFg
+                     font.family: Tokens.display
+                     font.weight: Tokens.heavy
+-                    font.pixelSize: 22
++                    font.pixelSize: text.length > 2 ? 14 : text.length > 1 ? 18 : 22
+                 }
+             }
+             Column {
+@@ -229,7 +230,7 @@
+                     font.letterSpacing: 1.3
+                 }
+                 Lbl {
+-                    text: `X-${root.p2(root.cell?.x ?? 1)} Y-${root.p2(root.cell?.y ?? 1)} · WS ${String(Math.max(0, onScreen.id)).padStart(3, "0")}`
++                    text: `X-${root.p2(root.cell?.x ?? 1)} Y-${root.p2(root.cell?.y ?? 1)} · WS ${root.cell?.name ?? String(Math.max(0, onScreen.id)).padStart(3, "0")}`
+                     color: kgRow.fgDim
+                 }
+             }
+diff --color -ruN a/modules/wall/WallContent.qml b/modules/wall/WallContent.qml
+--- a/modules/wall/WallContent.qml
++++ b/modules/wall/WallContent.qml
+@@ -17,7 +17,7 @@
+     readonly property var cell: KGrid.parse(onScreen.name)
+     readonly property int actIndex: Math.max(0, KGrid.activities.findIndex(a => a.id === cell?.activity))
+     readonly property string actName: cell ? (cell.activity === "main" ? "MAIN" : KGrid.labelFor(cell.activity).toUpperCase()) : "—"
+-    readonly property string glyph: cell ? (cell.activity === "main" ? "M" : cell.activity.charAt(0).toUpperCase()) : ""
++    readonly property string glyph: cell ? (cell.name ?? KGrid.glyphFor(cell.activity)) : ""
+     readonly property int cx: cell?.x ?? 1
+     readonly property int cy: cell?.y ?? 1
+     readonly property int screenNo: Quickshell.screens.indexOf(root.screen) + 1
+diff --color -ruN a/services/KGrid.qml b/services/KGrid.qml
+--- a/services/KGrid.qml
++++ b/services/KGrid.qml
+@@ -11,14 +11,67 @@
+ 
+     property int columns: 5
+     property int rows: 5
+-    property list<var> activities: []   // [{ id, label }]
++    property list<var> gridActivities: []   // [{ id, label }] from kgrid.json
++    // shell-hub: with shell-hub's workspace engine on, each monitor has its own
++    // grid of Niri rows (y) and columns (x), named "R" or "R-C" plus one U+FEFF
++    // per monitor slot after the first. The monitors take the activities'
++    // place, as "@<slot>", labeled with the monitor's name.
++    property bool engine: false
++    property string separator: "-"
++    readonly property list<var> activities: engine ? monitorActivities() : gridActivities
+     readonly property var current: parse(Hyprland.focusedWorkspace?.name ?? "")
+ 
+     function parse(name: string): var {
+         const m = name.match(/^(.+):\((\d+) (\d+)\)$/);
+-        if (!m)
++        if (m)
++            return { activity: m[1], x: parseInt(m[2]), y: parseInt(m[3]) };
++        if (!engine)
+             return null;
+-        return { activity: m[1], x: parseInt(m[2]), y: parseInt(m[3]) };
++        const plain = String(name).replace(/\uFEFF/g, "");
++        const sep = separator.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
++        const e = plain.match(new RegExp(`^(\\d+)(?:${sep}(\\d+))?$`));
++        if (!e)
++            return null;
++        const slot = (String(name).match(/\uFEFF/g) ?? []).length + 1;
++        return { activity: "@" + slot, x: e[2] ? parseInt(e[2]) : 1, y: parseInt(e[1]), slot: slot, name: plain };
++    }
++
++    // the engine's slot of a monitor: from the names of its workspaces
++    function slotOf(monitorName: string): int {
++        for (const ws of Hyprland.workspaces.values) {
++            if (ws.monitor?.name !== monitorName || ws.id <= 0)
++                continue;
++            const p = parse(ws.name);
++            if (p?.slot)
++                return p.slot;
++        }
++        return 0;
++    }
++
++    function monitorActivities(): var {
++        const out = [];
++        for (const mon of Hyprland.monitors.values) {
++            const slot = slotOf(mon.name);
++            if (slot > 0 && !out.some(a => a.id === "@" + slot))
++                out.push({ id: "@" + slot, label: mon.name, slot: slot });
++        }
++        return out.sort((a, b) => a.slot - b.slot);
++    }
++
++    // big letter for an activity: "M" for main, the slot number for a monitor
++    function glyphFor(id: string): string {
++        if (id === "main")
++            return "M";
++        if (id.startsWith("@"))
++            return id.slice(1);
++        return id.charAt(0).toUpperCase();
++    }
++
++    // where a cell is, for a caption: "DP-2 · 2-3", or upstream's "Z · 3,2"
++    function where(cell: var): string {
++        if (!cell)
++            return "";
++        return `${labelFor(cell.activity)} · ${cell.name ?? `${cell.x},${cell.y}`}`;
+     }
+ 
+     function labelFor(id: string): string {
+@@ -74,7 +127,9 @@
+                 const doc = JSON.parse(text());
+                 root.columns = doc.W ?? 5;
+                 root.rows = doc.H ?? 5;
+-                root.activities = doc.activities ?? [];
++                root.engine = doc.engine === true;
++                root.separator = doc.separator ?? "-";
++                root.gridActivities = doc.activities ?? [];
+             } catch (e) {
+                 console.warn("KGrid: cannot parse kgrid.json:", e);
+             }
+diff --color -ruN a/services/Overview.qml b/services/Overview.qml
+--- a/services/Overview.qml
++++ b/services/Overview.qml
+@@ -81,6 +81,10 @@
+             return;
+         activity = id;
+         const c = KGrid.current;
++        // shell-hub: on shell-hub's engine grid the activities are monitors;
++        // the overview only shows another monitor's grid
++        if (KGrid.engine)
++            return;
+         if (!c || c.activity !== id)
+             KGrid.switchActivity(id);
+     }
+@@ -96,6 +100,8 @@
+     // put the real workspace on the selected cell, unless it is already there
+     function follow(): void {
+         const c = KGrid.current;
++        if (KGrid.engine && c && c.activity !== activity)
++            return;
+         if (!c || c.activity !== activity || c.x !== selX || c.y !== selY)
+             KGrid.switchTo(activity, selX, selY);
+     }

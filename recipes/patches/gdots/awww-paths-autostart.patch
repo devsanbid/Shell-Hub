@@ -1,0 +1,138 @@
+diff --color -ruN a/bin/after-wal b/bin/after-wal
+--- a/bin/after-wal	2026-12-07 04:07:43.135567283 -0800
++++ b/bin/after-wal	2026-12-07 04:07:43.144187360 -0800
+@@ -23,8 +23,8 @@
+     notify "Error: wal cache not found" "Run 'wal' first"
+     exit 1
+   }
+-  check swww || {
+-    notify "Error: 'swww' command not found" "Install 'swww' package"
++  check awww || {
++    notify "Error: 'awww' command not found" "Install 'awww' package"
+     exit 1
+   }
+ 
+diff --color -ruN a/bin/powermenu b/bin/powermenu
+--- a/bin/powermenu	2026-12-07 04:07:43.133946522 -0800
++++ b/bin/powermenu	2026-12-07 04:07:43.144176170 -0800
+@@ -58,7 +58,7 @@
+   check tmux && tmux kill-server
+   killall -q tmux
+   killall -q swayidle
+-  killall -q swww
++  killall -q awww
+   check hyprctl && hyprctl dispatch exit none
+ }
+ 
+diff --color -ruN a/.config/hypr/bin/ipc b/.config/hypr/bin/ipc
+--- a/.config/hypr/bin/ipc	2026-12-07 04:07:43.132440092 -0800
++++ b/.config/hypr/bin/ipc	2026-12-07 04:07:43.144134940 -0800
+@@ -14,7 +14,7 @@
+ }
+ 
+ bar() {
+-  [ -f "$HOME/.local/bin/bar.sh" ] && "$HOME/.local/bin/bar.sh"
++  [ -f "$HOME/.local/share/gdots/bin/bar.sh" ] && "$HOME/.local/share/gdots/bin/bar.sh"
+ }
+ 
+ handle() {
+diff --color -ruN a/.config/hypr/conf.d/env.conf b/.config/hypr/conf.d/env.conf
+--- a/.config/hypr/conf.d/env.conf	2026-12-07 04:07:43.129178710 -0800
++++ b/.config/hypr/conf.d/env.conf	2026-12-07 04:07:43.144117550 -0800
+@@ -1,6 +1,6 @@
+ # This will load all the require environment variables for Hyprland
+ 
+-env = PATH,$PATH:$HOME/.local/bin
++env = PATH,$HOME/.local/share/gdots/bin:$PATH
+ 
+ # GTK variables
+ env = GTK_THEME,adw-gtk3
+diff --color -ruN a/.config/hypr/conf.d/exec.conf b/.config/hypr/conf.d/exec.conf
+--- a/.config/hypr/conf.d/exec.conf	2026-12-07 04:07:43.127348998 -0800
++++ b/.config/hypr/conf.d/exec.conf	2026-12-07 04:07:43.144232091 -0800
+@@ -6,9 +6,9 @@
+ 
+ # Application/Tools to be started after logging in
+ # exec-once = /usr/lib/xfce-polkit/xfce-polkit
+-exec-once = /usr/bin/lxpolkit # switched to lxsession-gtk3 (works nice with fp)
++exec-once = /usr/libexec/hyprpolkitagent
+ 
+-exec-once = sleep 1;~/.local/bin/bar.sh
++exec-once = sleep 1;~/.local/share/gdots/bin/bar.sh
+ exec-once = ~/.config/hypr/bin/ipc
+ 
+ # gammastep
+@@ -23,47 +23,47 @@
+ 
+ exec-once = udiskie
+ 
+-exec-once = /usr/lib/kdeconnectd
+-exec-once = kdeconnect-indicator
++# shell-hub: dropped (personal setup): exec-once = /usr/lib/kdeconnectd
++# shell-hub: dropped (personal setup): exec-once = kdeconnect-indicator
+ 
+ exec-once = swaync
+ 
+ # force restarting tablet serivce to make sure it is running
+-exec-once = systemctl --user restart opentabletdriver.service
++# shell-hub: dropped (personal setup): exec-once = systemctl --user restart opentabletdriver.service
+ 
+ # TODO: use cronie if possible
+ # exec = ~/.config/hypr/bin/always.sh
+ 
+ # Rclone make sure that logout manges fuserunmount
+-$rclone = rclone mount --daemon --vfs-cache-mode full --vfs-cache-max-size 1G --vfs-cache-poll-interval 1m --vfs-read-chunk-size 128M --vfs-read-chunk-size-limit 1G --vfs-cache-max-age 10m
+-exec-once = $rclone gdrive: ~/drive/gdrive
+-exec-once = $rclone gphotos: ~/drive/gphotos
+-exec-once = $rclone gbudrive: ~/drive/gbudrive
+-exec-once = $rclone shared-gbu: ~/drive/shared-gbu
++# shell-hub: dropped (personal setup): $rclone = rclone mount --daemon --vfs-cache-mode full --vfs-cache-max-size 1G --vfs-cache-poll-interval 1m --vfs-read-chunk-size 128M --vfs-read-chunk-size-limit 1G --vfs-cache-max-age 10m
++# shell-hub: dropped (personal setup): exec-once = $rclone gdrive: ~/drive/gdrive
++# shell-hub: dropped (personal setup): exec-once = $rclone gphotos: ~/drive/gphotos
++# shell-hub: dropped (personal setup): exec-once = $rclone gbudrive: ~/drive/gbudrive
++# shell-hub: dropped (personal setup): exec-once = $rclone shared-gbu: ~/drive/shared-gbu
+ 
+ exec-once = fcitx5
+-exec-once = swww-daemon
++exec-once = awww-daemon
+ 
+ # app-armour
+-exec-once = aa-notify -p -s 1 -w 60 -f /var/log/audit/audit.log
++# shell-hub: dropped (personal setup): exec-once = aa-notify -p -s 1 -w 60 -f /var/log/audit/audit.log
+ 
+ # exec-once = mailspring --password-store="gnome-libsecret"
+ 
+ # To make sure everytime the gestures are working
+-exec = killall -q libinput-gestures; libinput-gestures-setup start
++# shell-hub: dropped (personal setup): exec = killall -q libinput-gestures; libinput-gestures-setup start
+ 
+ exec = killall hypridle; hypridle
+ 
+-exec = hyprpm reload -n; sleep 2s; hyprctl keyword source ~/.config/hypr/conf.d/plugins.conf
++# shell-hub: dropped (personal setup): exec = hyprpm reload -n; sleep 2s; hyprctl keyword source ~/.config/hypr/conf.d/plugins.conf
+ 
+ # waydroid entries to be forced size to 0 bytes
+-exec = truncate -s 0 ~/.local/share/applications/waydroid.*.desktop # Be cautious with this as this will remove all the waydroid desktop files (man truncate)
++# shell-hub: dropped (personal setup): exec = truncate -s 0 ~/.local/share/applications/waydroid.*.desktop # Be cautious with this as this will remove all the waydroid desktop files (man truncate)
+ 
+-exec-once = sleep 1;hyprctl dispatch exec "[workspace 2 silent] firefox"
+-exec-once = sleep 1;hyprctl dispatch exec "[workspace 3 silent] materialgram"
+-exec-once = sleep 1;hyprctl dispatch exec "[workspace 1 silent] vesktop --enable-features=UseOzonePlatform --ozone-platform=wayland"
++# shell-hub: dropped (personal setup): exec-once = sleep 1;hyprctl dispatch exec "[workspace 2 silent] firefox"
++# shell-hub: dropped (personal setup): exec-once = sleep 1;hyprctl dispatch exec "[workspace 3 silent] materialgram"
++# shell-hub: dropped (personal setup): exec-once = sleep 1;hyprctl dispatch exec "[workspace 1 silent] vesktop --enable-features=UseOzonePlatform --ozone-platform=wayland"
+ # exec-once = hyprctl dispatch exec "[workspace special:rough silent] pavucontrol"
+ # exec-once = hyprctl dispatch exec "[workspace special:rough silent] geary"
+-exec-once = tmux has-session -t main || tmux new-session -d -s main
++# shell-hub: dropped (personal setup): exec-once = tmux has-session -t main || tmux new-session -d -s main
+ 
+ # vim: commentstring=#\ %s
+diff --color -ruN a/.config/hypr/conf.d/rules.conf b/.config/hypr/conf.d/rules.conf
+--- a/.config/hypr/conf.d/rules.conf	2026-12-07 04:07:43.130834041 -0800
++++ b/.config/hypr/conf.d/rules.conf	2026-12-07 04:07:43.144159890 -0800
+@@ -1,4 +1,4 @@
+-layerrule = noanim, swww
++layerrule = noanim, awww
+ layerrule = ignorezero, waybar
+ layerrule = ignorezero, notifications
+ 

@@ -1,0 +1,50 @@
+diff -ruN a/ryoku/cli/main.go b/ryoku/cli/main.go
+--- a/ryoku/cli/main.go	2026-12-07 00:40:54.730210182 -0800
++++ b/ryoku/cli/main.go	2026-12-07 15:01:32.207048656 -0800
+@@ -51,6 +51,15 @@
+ 		os.Exit(2)
+ 	}
+ 	var err error
++	// shell-hub: this desktop is a shell-hub profile. Ryoku's own updater, release
++	// channel, rollback, config materializer and redeploy would replace or rewrite
++	// it (and reach for the RPM repo, snapper and the boot menu), so they only say
++	// where updates come from.
++	switch os.Args[1] {
++	case "update", "track", "rollback", "recovery", "deploy", "materialize", "reset", "status", "boot-guard", "boot-menu":
++		fmt.Fprintln(os.Stderr, shellHubUpdates)
++		os.Exit(1)
++	}
+ 	switch os.Args[1] {
+ 	case "update":
+ 		err = updater.Update(os.Args[2:])
+@@ -113,6 +122,8 @@
+ 	}
+ }
+ 
++const shellHubUpdates = "Updates come through shell-hub: shell-hub stage ryoku"
++
+ func usage() {
+ 	fmt.Print(i18n.T("Usage: ryoku <command>\n\n  update         update the Ryoku packages (or channel commits), redeploy, reload\n  update --system  the same, plus your distribution's package upgrade\n  update --wait wait for a channel build or source check to finish\n  update --force  update despite an in-progress build or source check\n  update -v      the same, streaming the full raw output instead of the summary\n  update --gui   run the update in the background, driven from Ryoku Hub\n  track <chan>   packages: stable|unstable|v<tag>; add --source to build from a checkout\n  rollback       list releases and snapshots; --to <tag> moves back to a release; [id] guides a snapshot restore\n  status         show channel, installed/latest version, pending changes, snapshot count\n  version        <version> [<commit>]; --pretty -> <version> · <commit>, --branch -> channel\n  owner          <path>... [--json] | --map: classify config ownership\n  materialize    (internal) compose immutable base + user_edits into ~/.config\n  doctor         converge drift (--check reports only; --explain shows every reconciler)\n  wm             list|status|caps|config|act ... (provider-backed window-manager seam)\n  host           internal host abstraction used by scripts and the Hub\n  bind            set|reset <action> <chord>; list [--json]\n  plugin          new|validate|add|remove|share ...\n  bar             add|remove|move|show|hide|list|settings|position|form ...\n  help           show this help\n"))
+ }
+diff -ruN a/ryoku/shell/ipc/updates.go b/ryoku/shell/ipc/updates.go
+--- a/ryoku/shell/ipc/updates.go	2026-12-07 00:40:54.807210658 -0800
++++ b/ryoku/shell/ipc/updates.go	2026-12-07 15:01:32.207158026 -0800
+@@ -26,14 +26,12 @@
+ 		wake:  make(chan struct{}, 1),
+ 		quit:  d.quit,
+ 	}
++	// shell-hub: no update checks (no `ryoku status` against the release channel,
++	// at login or on a timer); a manual check only answers where updates come from.
+ 	d.registerCall("updates.check", func(json.RawMessage) (any, error) {
+-		select {
+-		case s.wake <- struct{}{}:
+-		default:
+-		}
+-		return map[string]any{"ok": true}, nil
++		return map[string]any{"ok": false, "error": "Updates come through shell-hub: shell-hub stage ryoku"}, nil
+ 	})
+-	go s.run()
++	_ = s
+ }
+ 
+ // run checks once at startup for a login baseline, then on the interval or a

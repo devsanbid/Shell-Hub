@@ -1,0 +1,107 @@
+--- a/panacea/shell.qml	2026-12-08 14:24:09.562054294 -0800
++++ b/panacea/shell.qml	2026-12-08 14:25:15.563948672 -0800
+@@ -3832,9 +3832,18 @@
+     }
+ 
+     // ------------------------------------------------------- рабочий стол
++    // shell-hub: every monitor numbers its own workspaces (ids 111, 121, 211 …
++    // named "1", "2", "1" …), so on Hyprland the island follows the monitor
++    // it is on: its active workspace, its workspaces only, labeled by name.
++    readonly property var wsMon: Compositor.isNiri ? null
++        : ((root.screen ? Hyprland.monitorFor(root.screen) : null) || Hyprland.focusedMonitor)
++    readonly property var wsActive: Compositor.isNiri ? null
++        : (root.wsMon ? root.wsMon.activeWorkspace : Hyprland.focusedWorkspace)
+     readonly property int wsId:
+         Compositor.isNiri ? Compositor.focusedWorkspace
+-                          : (Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1)
++                          : (root.wsActive ? root.wsActive.id : 1)
++    readonly property string wsName:
++        (!Compositor.isNiri && root.wsActive) ? root.wsActive.name : String(root.wsId)
+ 
+     // Столы по порядку номеров — для точек в свёрнутом острове. Спецстолы
+     // (отрицательные) пропускаем: на них не переходят подряд с остальными,
+@@ -3849,8 +3858,11 @@
+             return out;
+         }
+         var all = Hyprland.workspaces ? Hyprland.workspaces.values : [];
++        var mon = root.wsMon ? root.wsMon.name : "";
+         for (var i = 0; i < all.length; i++)
+-            if (all[i] && all[i].id > 0) out.push(all[i].id);
++            if (all[i] && all[i].id > 0
++                && (mon === "" || (all[i].monitor && all[i].monitor.name === mon)))
++                out.push(all[i].id);
+         out.sort(function (a, b) { return a - b; });
+         return out;
+     }
+@@ -6847,7 +6859,7 @@
+ 
+                 Text {
+                     Layout.alignment: Qt.AlignHCenter
+-                    text: String(root.wsId)
++                    text: root.wsName
+                     color: root.colFg
+                     font { family: root.fontFam; pixelSize: root.fontSize - 1; bold: true }
+                 }
+--- a/panacea/PillMock.qml
++++ b/panacea/PillMock.qml
+@@ -80,7 +80,8 @@
+                        pixelSize: mock.fs; bold: true }
+             }
+             Text {
+-                text: mock.sys ? String(mock.sys.wsId) : "1"
++                // shell-hub: the workspace's name, as on the island (ids like 111 are the workspace engine's)
++                text: mock.sys ? mock.sys.wsName : "1"
+                 color: mock.fgCol
+                 font { family: mock.sys ? mock.sys.fontFam : "monospace"
+                        pixelSize: mock.fs - 1; bold: true }
+@@ -144,7 +145,8 @@
+             }
+             Text {
+                 Layout.alignment: Qt.AlignHCenter
+-                text: mock.sys ? String(mock.sys.wsId) : "1"
++                // shell-hub: the workspace's name, as on the island (ids like 111 are the workspace engine's)
++                text: mock.sys ? mock.sys.wsName : "1"
+                 color: mock.fgCol
+                 font { family: mock.sys ? mock.sys.fontFam : "monospace"
+                        pixelSize: mock.fs - 1; bold: true }
+--- a/panacea/OverviewView.qml
++++ b/panacea/OverviewView.qml
+@@ -40,9 +40,14 @@
+         var out = [];
+         if (Compositor.isNiri) return Compositor.workspaces;
+         var all = Hyprland.workspaces ? Hyprland.workspaces.values : [];
++        // shell-hub: every monitor numbers its own workspaces (ids 111, 121 …
++        // named "1", "2" …), so the overview lists only the workspaces of the
++        // monitor it shows (view.mon, whose geometry places the previews).
++        var monName = view.mon ? view.mon.name : "";
+         for (var i = 0; i < all.length; i++) {
+             var w = all[i];
+             if (!w || w.id < 0) continue;      // спецстолы не показываем
++            if (monName !== "" && !(w.monitor && w.monitor.name === monName)) continue;
+             out.push(w);
+         }
+         out.sort(function (a, b) { return a.id - b.id; });
+@@ -81,10 +86,13 @@
+     Keys.onBacktabPressed: view.move(-1)
+     Keys.onPressed: event => {
+         // цифрой — сразу на нужный стол
++        // shell-hub: on Hyprland the digit picks this monitor's workspace by
++        // name ("1", "2" …; ids are 111, 121 …), without the U+FEFF marks
+         if (event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
+             var n = event.key - Qt.Key_0;
+             for (var i = 0; i < view.wsList.length; i++) {
+-                if (view.wsList[i].id !== n) continue;
++                if (Compositor.isNiri ? view.wsList[i].id !== n
++                        : String(view.wsList[i].name).replace(/\uFEFF/g, "") !== String(n)) continue;
+                 view.pick(i);
+                 event.accepted = true;
+                 return;
+@@ -253,7 +261,7 @@
+                         Text {
+                             id: wsNum
+                             anchors.centerIn: parent
+-                            text: card.modelData.name
++                            text: String(card.modelData.name).replace(/\uFEFF/g, "")
+                             color: "#ffffff"
+                             font {
+                                 family: view.sys.fontFam; pixelSize: 12

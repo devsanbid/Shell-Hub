@@ -1,0 +1,124 @@
+diff --color -ruN a/Modules/MainScreen/MainScreen.qml b/Modules/MainScreen/MainScreen.qml
+--- a/Modules/MainScreen/MainScreen.qml	2026-12-07 13:56:53.249408321 -0800
++++ b/Modules/MainScreen/MainScreen.qml	2026-12-07 13:56:53.249770264 -0800
+@@ -212,10 +212,7 @@
+       width: (!barPlaceholder.isFramed && root.barShouldShow && !barPlaceholder.isHidden) ? barPlaceholder.width : 0
+       height: (!barPlaceholder.isFramed && root.barShouldShow && !barPlaceholder.isHidden) ? barPlaceholder.height : 0
+       radius: Style.radiusL
+-      topLeftCorner: barPlaceholder.topLeftCornerState
+-      topRightCorner: barPlaceholder.topRightCornerState
+-      bottomLeftCorner: barPlaceholder.bottomLeftCornerState
+-      bottomRightCorner: barPlaceholder.bottomRightCornerState
++      // shell-hub: per-corner states (topLeftCorner ...) are noctalia-qs only; all corners round here
+     }
+ 
+     // ── Framed bar: full screen minus rounded hole ──
+@@ -243,10 +240,7 @@
+       width: backgroundBlur.panelBg ? Math.round(backgroundBlur.panelBg.width) : 0
+       height: backgroundBlur.panelBg ? Math.round(backgroundBlur.panelBg.height) : 0
+       radius: Style.radiusL
+-      topLeftCorner: backgroundBlur.panelBg ? backgroundBlur.panelBg.topLeftCornerState : CornerState.Normal
+-      topRightCorner: backgroundBlur.panelBg ? backgroundBlur.panelBg.topRightCornerState : CornerState.Normal
+-      bottomLeftCorner: backgroundBlur.panelBg ? backgroundBlur.panelBg.bottomLeftCornerState : CornerState.Normal
+-      bottomRightCorner: backgroundBlur.panelBg ? backgroundBlur.panelBg.bottomRightCornerState : CornerState.Normal
++      // shell-hub: per-corner states (topLeftCorner ...) are noctalia-qs only; all corners round here
+     }
+ 
+     // Closing panel (coexists with opening panel during transition)
+@@ -256,10 +250,7 @@
+       width: backgroundBlur.closingPanelBg ? Math.round(backgroundBlur.closingPanelBg.width) : 0
+       height: backgroundBlur.closingPanelBg ? Math.round(backgroundBlur.closingPanelBg.height) : 0
+       radius: Style.radiusL
+-      topLeftCorner: backgroundBlur.closingPanelBg ? backgroundBlur.closingPanelBg.topLeftCornerState : CornerState.Normal
+-      topRightCorner: backgroundBlur.closingPanelBg ? backgroundBlur.closingPanelBg.topRightCornerState : CornerState.Normal
+-      bottomLeftCorner: backgroundBlur.closingPanelBg ? backgroundBlur.closingPanelBg.bottomLeftCornerState : CornerState.Normal
+-      bottomRightCorner: backgroundBlur.closingPanelBg ? backgroundBlur.closingPanelBg.bottomRightCornerState : CornerState.Normal
++      // shell-hub: per-corner states (topLeftCorner ...) are noctalia-qs only; all corners round here
+     }
+   }
+ 
+diff --color -ruN a/Modules/Panels/Launcher/LauncherOverlayWindow.qml b/Modules/Panels/Launcher/LauncherOverlayWindow.qml
+--- a/Modules/Panels/Launcher/LauncherOverlayWindow.qml	2026-12-07 13:56:53.250964442 -0800
++++ b/Modules/Panels/Launcher/LauncherOverlayWindow.qml	2026-12-07 13:56:53.251313054 -0800
+@@ -50,10 +50,7 @@
+           width: Math.round(launcherPanel.width)
+           height: Math.round(launcherPanel.height)
+           radius: Style.radiusL
+-          topLeftCorner: launcherPanel.topLeftCornerState
+-          topRightCorner: launcherPanel.topRightCornerState
+-          bottomLeftCorner: launcherPanel.bottomLeftCornerState
+-          bottomRightCorner: launcherPanel.bottomRightCornerState
++          // shell-hub: per-corner states (topLeftCorner ...) are noctalia-qs only; all corners round here
+         }
+ 
+         Region {
+diff --color -ruN a/Services/Compositor/CompositorService.qml b/Services/Compositor/CompositorService.qml
+--- a/Services/Compositor/CompositorService.qml	2026-12-07 13:56:53.247713310 -0800
++++ b/Services/Compositor/CompositorService.qml	2026-12-07 13:56:53.248079652 -0800
+@@ -168,11 +168,12 @@
+   }
+ 
+   // Niri backend component
++  // shell-hub: NiriService needs Quickshell.Niri, a module of noctalia-qs
++  // (Noctalia's Quickshell fork) that Fedora's quickshell-git doesn't have.
++  // shell-hub runs this shell on Hyprland only, so the Niri backend is empty.
+   Component {
+     id: niriComponent
+-    NiriService {
+-      id: niriBackend
+-    }
++    Item {}
+   }
+ 
+   // Sway backend component
+@@ -184,11 +185,11 @@
+   }
+ 
+   // Mango backend component
++  // shell-hub: MangoService needs Quickshell.DWL (noctalia-qs only); empty
++  // here, as for Niri.
+   Component {
+     id: mangoComponent
+-    MangoService {
+-      id: mangoBackend
+-    }
++    Item {}
+   }
+ 
+   // Labwc backend component
+diff --color -ruN a/Services/Media/SpectrumService.qml b/Services/Media/SpectrumService.qml
+--- a/Services/Media/SpectrumService.qml	2026-12-07 13:56:53.245990738 -0800
++++ b/Services/Media/SpectrumService.qml	2026-12-07 13:56:53.246434891 -0800
+@@ -42,25 +42,14 @@
+   property var values: []
+   property bool isIdle: true
+ 
+-  PwAudioSpectrum {
++  // shell-hub: PwAudioSpectrum is a type of noctalia-qs (Noctalia's
++  // Quickshell fork). Fedora's quickshell-git doesn't have it, so the audio
++  // visualizer stays idle instead of the whole shell failing to load.
++  QtObject {
+     id: spectrum
+-    node: Pipewire.defaultAudioSink
+-    enabled: root._shouldRun
+-    // TODO Uncomment this in may 2026
+-    // bandCount: Settings.data.audio.spectrumMirrored ? 32 : 64
+-    frameRate: Settings.data.audio.spectrumFrameRate
+-    lowerCutoff: 50
+-    upperCutoff: 12000
+-    noiseReduction: 0.77
+-    smoothing: true
+-
+-    onValuesChanged: {
+-      root.values = spectrum.values;
+-    }
+-
+-    onIdleChanged: {
+-      root.isIdle = spectrum.idle;
+-    }
++    property var values: []
++    property bool idle: true
++    property int bandCount: 0
+   }
+ 
+   // TODO Remove in may 2026 - temporary until noctalia-qs is fully propagated

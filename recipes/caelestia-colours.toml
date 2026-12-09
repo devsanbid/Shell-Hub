@@ -1,0 +1,43 @@
+# CaelestiaColours: Qt6 Widgets color-scheme editor for Caelestia (a standalone app, built
+# from source into ~/.local; nothing is staged into the shell's config).
+id = "caelestia-colours"
+name = "CaelestiaColours"
+group = "addon"
+parent = "caelestia"
+upstream = "Jerzy805/CaelestiaColours"
+commit = "bd287c58af578fa7511f717338d4beaf119165b5"
+license = "GPL-3.0"
+toolkit = "C++23 + Qt6 Widgets desktop app (not a shell); header-only nlohmann_json"
+description = "Qt color editor for Caelestia (and its forks that keep the caelestia CLI)"
+status = "staged"
+tagline = "Color editor for Caelestia"
+notes = """
+Nothing to stage: it is an app. Build once (needs qt6-qtbase-devel, json-devel, cmake, gcc-c++):
+  cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --parallel
+  cmake --install build --prefix $HOME/.local   (binary ~/.local/bin/caelestia_colours + desktop entry)
+It stores schemes in ~/.config/caelestia-colours and writes ~/.local/state/caelestia/scheme.json,
+then runs the `caelestia` CLI (celestelove/caelestia COPR) to apply them. Only tested on
+Arch/CachyOS upstream. Needs a running Caelestia profile; useless on the others.
+No anime content (grepped).
+"""
+
+[addon]
+attach = "caelestia"
+
+[app]
+install = "local:cmake"
+run = "caelestia_colours"
+
+[[hypr.binds]]
+mods = "SUPER ALT"
+key = "C"
+cmd = "caelestia_colours"
+desc = "Caelestia color editor"
+
+[deps]
+dnf = ["python3", "qt6-qtbase"]
+copr = [{ repo = "celestelove/caelestia", packages = ["caelestia-cli"] }]
+local = [
+  { name = "caelestia_colours", method = "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --parallel && cmake --install build --prefix $HOME/.local", url = "https://github.com/Jerzy805/CaelestiaColours", notes = "Needs CMake >=3.25, GCC with C++23 (Fedora 45 gcc OK), Qt6 Widgets (qt6-qtbase-devel), nlohmann_json>=3.11 (Fedora package is json-devel). Only tested on Arch/CachyOS by author." }
+]
+missing = []

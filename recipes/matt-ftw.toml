@@ -1,0 +1,70 @@
+id = "matt-ftw"
+name = "Matt-FTW dotfiles"
+group = "rice"
+parent = ""
+upstream = "Matt-FTW/dotfiles"
+requires = ["noctalia-v4"]   # ~/.config/quickshell/noctalia-shell, linked while active
+commit = "0bcecd91cd93f7cabf891b720ec27f5e564d9e0d"
+license = "GPL-3.0"
+toolkit = "Noctalia shell v4 (Quickshell QML) + Lua Hyprland config; yadm-managed dotfiles"
+description = "Lua Hyprland config (scrolling layout, vicinae launcher, hypridle) with the Noctalia v4 bar/panels. Takes only hypr and noctalia from the repo."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Noctalia v4 on a scrolling layout"
+notes = """Targets the older Noctalia v4 QML shell (noctalia-dev/noctalia-shell), NOT the v5 native `noctalia` binary the noctalia recipe uses: staged from the noctalia-v4 component recipe (`requires`), linked as ~/.config/quickshell/noctalia-shell while this profile is active; it runs as `qs -c noctalia-shell`. Owning ~/.config/noctalia replaces the v5 TOML config while this profile is active (restored from base on switch back); v4 reads settings.json there. fedora-noctalia-v4.patch: `noctalia` -> `qs -c noctalia-shell`, the four `noctalia msg ...` binds -> v4 IPC (bar toggle, controlCenter toggle, notifications toggleDND/clear; names read from v4.7.6 Services/Control/IPCService.qml, check on a newer tag), polkit-gnome and xdg-desktop-portal /usr/lib paths -> /usr/libexec (hyprpolkitagent), removed a hard-coded /home/matt screenshot path and /home/matt avatar/wallpaper paths in noctalia/settings.json. Not taken: waybar, swaync, rofi, ghostty, kitty, fish, nvim, gtk-*, qt5ct, Kvantum, mpv ... (user keeps theirs). Needs hyprland-plugins/pyprland, vicinae (not in Fedora repos), easyeffects, flameshot, udiskie, xwayland-satellite, feishin/neru autostart lines fail harmlessly (neru is macOS-only). The scrolling layout uses layout binds (hl.dsp.layout colresize) that need Hyprland's scrolling layout. Hypr monitors.lua names DP-1/HDMI-A-1 at 2560x1080: the common layer is loaded last and overrides. hypr/theme/walls images were removed from the clone. Live-tested 2026-12-07 (switch, draw, switch back)."""
+
+patches = ["matt-ftw/fedora-noctalia-v4.patch", "matt-ftw/vicinae-no-telemetry.patch", "matt-ftw/hypridle-lock.patch"]
+
+# vicinae-no-telemetry.patch adds a vicinae config (telemetry.system_info = false; the repo has
+# none and vicinae pings its server daily by default). The folder is linked while this profile is active.
+[[files]]
+from = ".config/vicinae"
+to = "vicinae"
+
+[[files]]
+from = ".config/noctalia"
+to = "noctalia"
+
+[hypr]
+format = "lua"
+from = ".config/hypr"
+entry = "hyprland.lua"
+common = true
+
+[run]
+start = ["qs -c noctalia-shell", "awww-daemon --format argb", "hypridle", "vicinae server"]
+# vicinae: `vicinae server` starts vicinae-server and helpers in /usr/libexec/vicinae (left running in the live test of 2026-12-07)
+stop = ["qs -c noctalia-shell", "awww-daemon", "^hypridle", "vicinae"]
+# xfconfd: Xfce's settings service, D-Bus-activated by systemd when something asks for xfconf (seen 2026-12-07); harmless, left running
+shared = ["^/usr/lib64/xfce4/xfconf/xfconfd"]
+
+[daemons]
+notifications = true   # Noctalia v4
+polkit = false         # hyprpolkitagent (systemd user unit / fallback); Noctalia v4 has no agent
+idle = true            # hypridle
+wallpaper = true       # Noctalia + awww-daemon
+clipboard = false      # Noctalia appLauncher.enableClipboardHistory is false: no watchers, fallback runs
+osd = true
+lock = true
+bar = true
+
+[anime]
+delete = [".config/hypr/theme/walls/.github"]
+patches = ["matt-ftw/no-wallhaven-anime.patch"]
+note = "Noctalia's Wallhaven categories set to General only (was 111: general+anime+people); the walls gallery README (it lists anime-skull and arch-chan; the pictures themselves are not in the upstream copy). The Wallhaven anime toggle in Noctalia v4's own UI is handled by the noctalia-v4 component's [anime] patch."
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/noctalia/settings.json"
+
+[deps]
+dnf = ["atuin", "easyeffects", "fish", "flameshot", "ghostty", "hyprland-plugins", "imv", "lazygit", "mate-polkit", "neovim", "pyprland", "satty", "starship", "udiskie", "zathura", "SwayNotificationCenter", "awww", "bat", "btop", "hypridle", "hyprland", "hyprlock", "kvantum", "mpv", "noctalia", "nwg-look", "playerctl", "qt5ct", "quickshell", "tmux", "waybar", "xwayland-satellite", "yazi"]
+copr = [{ repo = "scottames/ghostty", packages = ["ghostty"] }, { repo = "sdegler/hyprland", packages = ["hyprland-plugins", "pyprland"] }, { repo = "errornointernet/packages", packages = ["SwayOSD"] }, { repo = "atim/lazygit", packages = ["lazygit", "starship"] }, { repo = "scottames/vicinae", packages = ["vicinae"] }]
+local = [
+  { name = "mise", method = "curl https://mise.run | sh (installs to ~/.local/bin/mise) or cargo install mise", url = "https://mise.jdx.dev", notes = "not in Fedora repos" },
+  { name = "vicinae", method = "download AppImage/release from GitHub or use COPR scottames/vicinae", url = "https://github.com/vicinaehq/vicinae", notes = "launcher server started at login" },
+  { name = "feishin", method = "AppImage/flatpak (flatpak: org.jeffvli.feishin if present)", url = "https://github.com/jeffvli/feishin", notes = "optional music client" },
+  { name = "neru", method = "build from source", url = "https://github.com/y3owk1n/neru", notes = "optional keyboard-mouse tool (macOS-originated; likely not usable on Linux); skip" },
+  { name = "zen-browser", method = "flatpak install flathub app.zen_browser.zen", url = "https://zen-browser.app", notes = "referenced as browser variable" },
+  { name = "yadm", method = "git clone https://github.com/yadm-dev/yadm ~/.local/share/yadm && ln -s .../yadm ~/.local/bin/yadm (or COPR antros/yadm / jloehel/yadm)", url = "https://yadm.io", notes = "not needed for shell-hub (just copy the files)" },
+  ]
+missing = ["polkit-gnome-authentication-agent-1", "neru", "hyprpm plugins hyprtasking/hycov/hyprspace/hyprscrollover"]

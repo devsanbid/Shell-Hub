@@ -1,0 +1,12 @@
+diff -ruN a/home/.config/hypr/modules/keybinds.lua b/home/.config/hypr/modules/keybinds.lua
+--- a/home/.config/hypr/modules/keybinds.lua	2026-12-07 18:42:24.100688759 -0800
++++ b/home/.config/hypr/modules/keybinds.lua	2026-12-07 18:44:29.878840687 -0800
+@@ -406,7 +406,7 @@
+ -- · wakes it (key/mouse wake is off). The dispatcher toggles; it ignores
+ -- · a state argument.
+ bind(mainMod .. " + SHIFT + D", hl.dsp.dpms(), { locked = true, description = "Utilities · Turn the screen off or back on" })
+-bind(mainMod .. " + CTRL + R",  hl.dsp.exec_cmd("pkill -x quickshell; pkill -x qs; sleep 0.5; qs -d"), { description = "Utilities · Restart the shell" })
++bind(mainMod .. " + CTRL + R",  hl.dsp.exec_cmd("pkill -f '(^|/)(qs|quickshell) -c impasto( |$)'; sleep 0.5; qs -c impasto -d"), { description = "Utilities · Restart the shell" })
+ 
+ 
+ -- ── SHELL ───────────────────────────────────────────────────────────────────

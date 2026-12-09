@@ -1,0 +1,33 @@
+--- a/shell/modules/ii/sidebarLeft/AiChat.qml
++++ b/shell/modules/ii/sidebarLeft/AiChat.qml
+@@ -146,8 +146,8 @@
+                 Ai.addMessage(`
+ <think>
+ A longer think block to test revealing animation
+-OwO wem ipsum dowo sit amet, consekituwet awipiscing ewit, sed do eiuwsmod tempow inwididunt ut wabowe et dowo mawa. Ut enim ad minim weniam, quis nostwud exeucitation uwuwamcow bowowis nisi ut awiquip ex ea commowo consequat. Duuis aute iwuwe dowo in wepwependewit in wowuptate velit esse ciwwum dowo eu fugiat nuwa pawiatuw. Excepteuw sint occaecat cupidatat non pwowoident, sunt in cuwpa qui officia desewunt mowit anim id est wabowum. Meouw! >w<
+-Mowe uwu wem ipsum!
++Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
++More lorem ipsum!
+ </think>
+ ## ✏️ Markdown test
+ ### Formatting
+@@ -176,7 +176,7 @@
+ \`\`\`cpp
+ #include <bits/stdc++.h>
+ // This is intentionally very long to test scrolling
+-const std::string GREETING = \"UwU\";
++const std::string GREETING = \"Hello\";
+ int main(int argc, char* argv[]) {
+     std::cout << GREETING;
+ }
+--- a/shell/modules/waffle/lock/WaffleLock.qml
++++ b/shell/modules/waffle/lock/WaffleLock.qml
+@@ -97,7 +97,7 @@
+         //         root.context.unlocked(LockContext.ActionEnum.Unlock);
+         //         GlobalStates.screenLocked = false;
+         //     }
+-        //     text: "woah it doesnt work let me out pls uwu colon three"
++        //     text: "woah it doesnt work let me out pls"
+         // }
+ 
+         function switchToFocusedView() {

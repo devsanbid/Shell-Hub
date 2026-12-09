@@ -1,0 +1,33 @@
+--- a/.config/hypr/maintenance/install.py
++++ b/.config/hypr/maintenance/install.py
+@@ -118,7 +118,6 @@
+         "packages": importlib.import_module("components.packages"),
+         "defaults": importlib.import_module("components.defaults"),
+         "greeter": importlib.import_module("components.greeter"),
+-        "wallpapers": importlib.import_module("components.wallpapers"),
+         "plugins": importlib.import_module("components.plugins"),
+         "tweaks": importlib.import_module("components.tweaks"),
+         "services": importlib.import_module("components.services"),
+@@ -258,9 +257,6 @@
+                 "discord_client", "Setting up Discord client", default_choice="y"
+             ),
+             presentation.PlannedStep(
+-                "wallpapers", "Setting up wallpapers", default_choice="y"
+-            ),
+-            presentation.PlannedStep(
+                 "plugins", "Installing plugins", default_choice="y"
+             ),
+             presentation.PlannedStep(
+@@ -364,12 +360,6 @@
+         lambda helper=aur_helper: modules["essentials"].install_discord_client(helper),
+         run=plan["discord_client"],
+     )
+-    presentation.execute_planned_step(
+-        "*",
+-        "Setting up wallpapers",
+-        modules["wallpapers"].main,
+-        run=plan["wallpapers"],
+-    )
+ 
+     presentation.print_section_header("PLUGINS & TWEAKS")
+     presentation.execute_planned_step(

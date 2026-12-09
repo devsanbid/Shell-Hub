@@ -1,0 +1,501 @@
+--- a/modules/bar/workspaces/Workspaces.qml	2026-12-07 00:40:24.628296211 -0800
++++ b/modules/bar/workspaces/Workspaces.qml	2026-12-08 14:31:42.320129822 -0800
+@@ -15,13 +15,53 @@
+     id: workspacesWidget
+     required property var bar
+     required property string orientation
+-    readonly property var monitor: AxctlService.monitorFor(bar.screen)
++    // shell-hub: on Hyprland each bar lists its own monitor's workspaces,
++    // keyed by Hyprland's workspace id (the identity: 111, 121 ...) and
++    // labeled by name ("1", "2-3"). AxctlService's `id` comes from the name,
++    // and the same name is on every monitor. `monitor.activeWorkspace.id`
++    // below is that key too.
++    readonly property bool keyByIdentity: AxctlService.compositorName === "hyprland"
++    function workspaceKey(ws) {
++        const key = Number(ws && ws.identity ? ws.identity : NaN);
++        return keyByIdentity && Number.isFinite(key) ? key : (ws ? ws.id : 0);
++    }
++    function workspaceLabel(key) {
++        return keyByIdentity ? (workspaceNames[key] ?? key) : key;
++    }
++    property var workspaceNames: ({})
++    readonly property var occupationMap: {
++        if (!keyByIdentity)
++            return CompositorData.workspaceOccupationMap;
++        const map = {};
++        for (const win of CompositorData.windowList)
++            map[workspaceKey(win.workspace)] = true;
++        return map;
++    }
++    readonly property var windowsMap: {
++        if (!keyByIdentity)
++            return CompositorData.workspaceWindowsMap;
++        const map = {};
++        for (const win of CompositorData.windowList) {
++            const key = workspaceKey(win.workspace);
++            (map[key] = map[key] || []).push(win);
++        }
++        return map;
++    }
++    readonly property var monitor: {
++        const mon = AxctlService.monitorFor(bar.screen);
++        if (!mon || !mon.activeWorkspace || !keyByIdentity)
++            return mon;
++        return Object.assign({}, mon, {
++            activeWorkspace: Object.assign({}, mon.activeWorkspace, { id: workspaceKey(mon.activeWorkspace) })
++        });
++    }
+     readonly property Toplevel activeWindow: ToplevelManager.activeToplevel
+ 
+     // Niri's workspaces are created and destroyed on demand, so the
+     // dynamic (occupied-only) model is the only one that makes sense
+     // there. Forced on regardless of the persisted config value.
+-    readonly property bool dynamicMode: Config.workspaces.dynamic || AxctlService.compositorName === "niri"
++    // shell-hub: on Hyprland too (no fixed slots 1..shown by id).
++    readonly property bool dynamicMode: Config.workspaces.dynamic || AxctlService.compositorName === "niri" || keyByIdentity
+ 
+     readonly property int workspaceGroup: Math.floor(((monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : undefined) - 1 || 0) / Config.workspaces.shown)
+     property var workspaceOccupied: []
+@@ -68,7 +108,14 @@
+     function updateWorkspaceOccupied() {
+         if (dynamicMode) {
+             // Get occupied workspace IDs using the precomputed occupation map, sorted and limited by 'shown'
+-            const occupiedIds = AxctlService.workspaces.values.filter(ws => CompositorData.workspaceOccupationMap[ws.id]).map(ws => ws.id).sort((a, b) => a - b).slice(0, Config.workspaces.shown);
++            // shell-hub (Hyprland): every workspace that exists on this bar's monitor
++            const ownWorkspaces = AxctlService.workspaces.values.filter(ws => !keyByIdentity || (monitor && (ws.monitor === monitor.id || ws.monitor === monitor.name) && !String(ws.name).startsWith("special:") && workspaceKey(ws) > 0));
++            if (keyByIdentity) {
++                const names = {};
++                ownWorkspaces.forEach(ws => names[workspaceKey(ws)] = ws.name);
++                workspaceNames = names;
++            }
++            const occupiedIds = ownWorkspaces.filter(ws => keyByIdentity || occupationMap[ws.id]).map(ws => workspaceKey(ws)).sort((a, b) => a - b).slice(0, Config.workspaces.shown);
+ 
+             // Always include active workspace, even if empty
+             const activeId = (monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : undefined) || 1;
+@@ -83,13 +130,13 @@
+             dynamicWorkspaceIds = occupiedIds;
+             workspaceOccupied = Array.from({
+                 length: dynamicWorkspaceIds.length
+-            }, (_, i) => CompositorData.workspaceOccupationMap[dynamicWorkspaceIds[i]]);
++            }, (_, i) => occupationMap[dynamicWorkspaceIds[i]]);
+         } else {
+             workspaceOccupied = Array.from({
+                 length: Config.workspaces.shown
+             }, (_, i) => {
+                 const wsId = workspaceGroup * Config.workspaces.shown + i + 1;
+-                return CompositorData.workspaceOccupationMap[wsId];
++                return occupationMap[wsId];
+             });
+         }
+         updateOccupiedRanges();
+@@ -203,10 +250,12 @@
+ 
+     WheelHandler {
+         onWheel: event => {
++            // shell-hub: m+1/m-1 step through this monitor's existing
++            // workspaces; r+1 makes a new one at id + 1 (112 after 111).
+             if (event.angleDelta.y < 0)
+-                AxctlService.dispatch(`workspace r+1`);
++                AxctlService.dispatch(`workspace m+1`);
+             else if (event.angleDelta.y > 0)
+-                AxctlService.dispatch(`workspace r-1`);
++                AxctlService.dispatch(`workspace m-1`);
+         }
+         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+     }
+@@ -339,7 +388,7 @@
+ 
+         radius: {
+             const activeWorkspaceId = (monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : undefined) || 1;
+-            const currentWorkspaceHasWindows = CompositorData.workspaceOccupationMap[activeWorkspaceId];
++            const currentWorkspaceHasWindows = occupationMap[activeWorkspaceId];
+             if (workspacesWidget.radius === 0)
+                 return 0;
+             return currentWorkspaceHasWindows ? workspacesWidget.radius > 0 ? Math.max(workspacesWidget.radius - parent.widgetPadding - activeWorkspaceMargin, 0) : 0 : implicitHeight / 2;
+@@ -395,7 +444,7 @@
+ 
+         radius: {
+             const activeWorkspaceId = (monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : undefined) || 1;
+-            const currentWorkspaceHasWindows = CompositorData.workspaceOccupationMap[activeWorkspaceId];
++            const currentWorkspaceHasWindows = occupationMap[activeWorkspaceId];
+             if (workspacesWidget.radius === 0)
+                 return 0;
+             return currentWorkspaceHasWindows ? workspacesWidget.radius > 0 ? Math.max(workspacesWidget.radius - parent.widgetPadding - activeWorkspaceMargin, 0) : 0 : implicitWidth / 2;
+@@ -460,7 +509,7 @@
+                     implicitWidth: workspaceButtonWidth
+                     implicitHeight: workspaceButtonWidth
+                     property var focusedWindow: {
+-                        const windowsInThisWorkspace = CompositorData.workspaceWindowsMap[button.workspaceValue] || [];
++                        const windowsInThisWorkspace = windowsMap[button.workspaceValue] || [];
+                         if (windowsInThisWorkspace.length === 0)
+                             return null;
+                         // Get the window with the lowest focusHistoryID (most recently focused)
+@@ -499,7 +548,7 @@
+                         verticalAlignment: Text.AlignVCenter
+                         font.family: Config.theme.font
+                         font.pixelSize: workspaceLabelFontSize(text)
+-                        text: `${button.workspaceValue}`
++                        text: `${workspaceLabel(button.workspaceValue)}`
+                         elide: Text.ElideRight
+                         color: ((monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : undefined) == button.workspaceValue) ? Styling.srItem("primary") : (workspaceOccupied[index] ? Colors.overBackground : Colors.overSecondaryFixedVariant)
+ 
+@@ -609,7 +658,7 @@
+                     implicitWidth: workspaceButtonWidth
+                     implicitHeight: workspaceButtonWidth
+                     property var focusedWindow: {
+-                        const windowsInThisWorkspace = CompositorData.workspaceWindowsMap[buttonVert.workspaceValue] || [];
++                        const windowsInThisWorkspace = windowsMap[buttonVert.workspaceValue] || [];
+                         if (windowsInThisWorkspace.length === 0)
+                             return null;
+                         // Get the window with the lowest focusHistoryID (most recently focused)
+@@ -648,7 +697,7 @@
+                         verticalAlignment: Text.AlignVCenter
+                         font.family: Config.theme.font
+                         font.pixelSize: workspaceLabelFontSize(text)
+-                        text: `${buttonVert.workspaceValue}`
++                        text: `${workspaceLabel(buttonVert.workspaceValue)}`
+                         elide: Text.ElideRight
+                         color: ((monitor && monitor.activeWorkspace ? monitor.activeWorkspace.id : undefined) == buttonVert.workspaceValue) ? Styling.srItem("primary") : (workspaceOccupied[index] ? Colors.overBackground : Colors.overSecondaryFixedVariant)
+ 
+--- a/modules/widgets/overview/OverviewPopup.qml
++++ b/modules/widgets/overview/OverviewPopup.qml
+@@ -199,13 +199,9 @@
+ 
+                     onTabPressed: {
+                         if (searchInput.text.length === 0) {
+-                            const current = AxctlService.focusedWorkspace?.id || 1;
+-                            const next = current + 1;
+-                            if (next > Config.workspaces.shown) {
+-                                AxctlService.dispatch("workspace 1");
+-                            } else {
+-                                AxctlService.dispatch("workspace r+1");
+-                            }
++                            // shell-hub: m+1 steps through this monitor's existing workspaces and wraps
++                            // from the last to the first, as this did over 1..shown (r+1 made id + 1)
++                            AxctlService.dispatch("workspace m+1");
+                         } else if (overviewLoader.item) {
+                             overviewLoader.item.selectNextMatch();
+                         }
+@@ -213,13 +209,9 @@
+                     
+                     onShiftTabPressed: {
+                         if (searchInput.text.length === 0) {
+-                            const current = AxctlService.focusedWorkspace?.id || 1;
+-                            const prev = current - 1;
+-                            if (prev < 1) {
+-                                AxctlService.dispatch("workspace " + Config.workspaces.shown);
+-                            } else {
+-                                AxctlService.dispatch("workspace r-1");
+-                            }
++                            // shell-hub: m-1 steps through this monitor's existing workspaces and wraps
++                            // from the first to the last, as this did over 1..shown (r-1 made id - 1)
++                            AxctlService.dispatch("workspace m-1");
+                         } else if (overviewLoader.item) {
+                             overviewLoader.item.selectPrevMatch();
+                         }
+@@ -250,13 +242,9 @@
+ 
+                     onLeftPressed: {
+                         if (searchInput.text.length === 0) {
+-                            const current = AxctlService.focusedWorkspace?.id || 1;
+-                            const prev = current - 1;
+-                            if (prev < 1) {
+-                                AxctlService.dispatch("workspace " + Config.workspaces.shown);
+-                            } else {
+-                                AxctlService.dispatch("workspace r-1");
+-                            }
++                            // shell-hub: m-1 steps through this monitor's existing workspaces and wraps
++                            // from the first to the last, as this did over 1..shown (r-1 made id - 1)
++                            AxctlService.dispatch("workspace m-1");
+                         } else if (overviewLoader.item) {
+                             overviewLoader.item.selectPrevMatch();
+                         }
+@@ -264,13 +252,9 @@
+ 
+                     onRightPressed: {
+                         if (searchInput.text.length === 0) {
+-                            const current = AxctlService.focusedWorkspace?.id || 1;
+-                            const next = current + 1;
+-                            if (next > Config.workspaces.shown) {
+-                                AxctlService.dispatch("workspace 1");
+-                            } else {
+-                                AxctlService.dispatch("workspace r+1");
+-                            }
++                            // shell-hub: m+1 steps through this monitor's existing workspaces and wraps
++                            // from the last to the first, as this did over 1..shown (r+1 made id + 1)
++                            AxctlService.dispatch("workspace m+1");
+                         } else if (overviewLoader.item) {
+                             overviewLoader.item.selectNextMatch();
+                         }
+--- a/modules/widgets/overview/Overview.qml
++++ b/modules/widgets/overview/Overview.qml
+@@ -28,7 +28,38 @@
+     // Use the screen's monitor instead of focused monitor for multi-monitor support
+     property var currentScreen: null  // This will be set from parent
+     readonly property var monitor: currentScreen ? AxctlService.monitorFor(currentScreen) : AxctlService.focusedMonitor
+-    readonly property int workspaceGroup: Math.floor((monitor?.activeWorkspace?.id - 1 || 0) / workspacesShown)
++    // shell-hub: on Hyprland a workspace is keyed by its Hyprland id (the identity: 111, 121 ...;
++    // AxctlService's `id` comes from the name, and the same name is on every monitor). The cells
++    // are this monitor's existing workspaces sorted by that id, then one cell for a new workspace
++    // (with the workspace engine, column 1 of the row below the monitor's last one); cells past
++    // it are empty (-1). Other compositors keep the fixed ids 1..rows*columns.
++    readonly property bool keyByIdentity: AxctlService.compositorName === "hyprland"
++    function workspaceKey(ws) {
++        const key = Number(ws && ws.identity ? ws.identity : NaN);
++        return keyByIdentity && Number.isFinite(key) ? key : (ws ? ws.id : 0);
++    }
++    readonly property var shownKeys: AxctlService.workspaces.values.filter(ws => monitor && (ws.monitor === monitor.id || ws.monitor === monitor.name) && !String(ws.name).startsWith("special:") && workspaceKey(ws) > 0).map(ws => workspaceKey(ws)).sort((a, b) => a - b)
++    readonly property int newWorkspaceId: {
++        const last = shownKeys.length > 0 ? shownKeys[shownKeys.length - 1] : -1;
++        if (last < 1 || !windowList.some(win => workspaceKey(win.workspace) === last))
++            return -1; // none, or the last one is empty: that one already is the new one
++        if (last >= 100) {
++            const row = Math.floor(last % 100 / 10);
++            return row < 9 ? Math.floor(last / 100) * 100 + (row + 1) * 10 + 1 : -1;
++        }
++        return Math.max.apply(null, AxctlService.workspaces.values.map(ws => workspaceKey(ws))) + 1; // plain ids: one past the highest
++    }
++    readonly property int activeKey: workspaceKey(monitor?.activeWorkspace)
++    readonly property int workspaceGroup: keyByIdentity ? Math.floor(Math.max(0, shownKeys.indexOf(activeKey)) / workspacesShown) : Math.floor((monitor?.activeWorkspace?.id - 1 || 0) / workspacesShown)
++    readonly property var cellIds: {
++        const ids = shownKeys.concat(newWorkspaceId > 0 ? [newWorkspaceId] : []);
++        return Array.from({
++            length: workspacesShown
++        }, (_, i) => keyByIdentity ? (ids[workspaceGroup * workspacesShown + i] ?? -1) : workspaceGroup * workspacesShown + i + 1);
++    }
++    function placeOf(key) {
++        return cellIds.indexOf(key) + 1; // 1-based place on this page, 0: not shown
++    }
+ 
+     // Cache these references
+     readonly property var windowList: CompositorData.windowList
+@@ -233,7 +264,7 @@
+                         Rectangle {
+                             id: workspace
+                             property int colIndex: index
+-                            property int workspaceValue: overviewRoot.workspaceGroup * workspacesShown + rowIndex * overviewRoot.columns + colIndex + 1
++                            property int workspaceValue: overviewRoot.cellIds[rowIndex * overviewRoot.columns + colIndex] ?? -1 // shell-hub: the id in this cell
+                             property color defaultWorkspaceColor: Colors.background
+                             property color hoveredWorkspaceColor: Colors.surfaceContainer
+                             property color hoveredBorderColor: Colors.outline
+@@ -267,13 +298,13 @@
+                                 anchors.fill: parent
+                                 acceptedButtons: Qt.LeftButton
+                                 onClicked: {
+-                                    if (overviewRoot.draggingTargetWorkspace === -1) {
++                                    if (overviewRoot.draggingTargetWorkspace === -1 && workspaceValue > 0) {
+                                         // Only switch workspace, don't close overview
+                                         AxctlService.dispatch(`workspace ${workspaceValue}`);
+                                     }
+                                 }
+                                 onDoubleClicked: {
+-                                    if (overviewRoot.draggingTargetWorkspace === -1) {
++                                    if (overviewRoot.draggingTargetWorkspace === -1 && workspaceValue > 0) {
+                                         // Double click closes overview and switches workspace
+                                         Visibilities.setActiveModule("");
+                                         AxctlService.dispatch(`workspace ${workspaceValue}`);
+@@ -309,13 +340,11 @@
+ 
+             // Pre-filter windows for this monitor and workspace group
+             readonly property var filteredWindowData: {
+-                const minWs = overviewRoot.workspaceGroup * overviewRoot.workspacesShown;
+-                const maxWs = (overviewRoot.workspaceGroup + 1) * overviewRoot.workspacesShown;
+                 const monId = overviewRoot.monitorId;
+ 
+                 return overviewRoot.windowList.filter(win => {
+-                    const wsId = win?.workspace?.id;
+-                    return wsId > minWs && wsId <= maxWs && String(win.monitor ?? "") === monId;
++                    const place = overviewRoot.placeOf(overviewRoot.workspaceKey(win?.workspace)); // shell-hub: by key and place
++                    return place > 0 && String(win.monitor ?? "") === monId;
+                 }).map(windowData => ({windowData}));
+             }
+ 
+@@ -337,16 +366,17 @@
+                     isSearchMatch: overviewRoot.isWindowMatched(windowData?.address)
+                     isSearchSelected: overviewRoot.isWindowSelected(windowData?.address)
+ 
+-                    property int workspaceColIndex: (windowData?.workspace.id - 1) % overviewRoot.columns
+-                    property int workspaceRowIndex: Math.floor((windowData?.workspace.id - 1) % overviewRoot.workspacesShown / overviewRoot.columns)
++                    property int workspacePlace: overviewRoot.placeOf(overviewRoot.workspaceKey(windowData?.workspace)) // shell-hub
++                    property int workspaceColIndex: (workspacePlace - 1) % overviewRoot.columns
++                    property int workspaceRowIndex: Math.floor((workspacePlace - 1) % overviewRoot.workspacesShown / overviewRoot.columns)
+ 
+                     xOffset: Math.round((overviewRoot.workspaceImplicitWidth + workspacePadding + workspaceSpacing) * workspaceColIndex + workspacePadding / 2)
+                     yOffset: Math.round((overviewRoot.workspaceImplicitHeight + workspacePadding + workspaceSpacing) * workspaceRowIndex + workspacePadding / 2)
+ 
+-                    onDragStarted: overviewRoot.draggingFromWorkspace = windowData?.workspace.id || -1
++                    onDragStarted: overviewRoot.draggingFromWorkspace = overviewRoot.workspaceKey(windowData?.workspace) || -1
+                     onDragFinished: targetWorkspace => {
+                         overviewRoot.draggingFromWorkspace = -1;
+-                        if (targetWorkspace !== -1 && targetWorkspace !== windowData?.workspace.id) {
++                        if (targetWorkspace !== -1 && targetWorkspace !== overviewRoot.workspaceKey(windowData?.workspace)) {
+                             AxctlService.dispatch(`movetoworkspacesilent ${targetWorkspace}, address:${windowData?.address}`);
+                         }
+                     }
+@@ -366,7 +396,7 @@
+ 
+             Rectangle {
+                 id: focusedWorkspaceIndicator
+-                property int activeWorkspaceInGroup: (monitor?.activeWorkspace?.id || 1) - (overviewRoot.workspaceGroup * overviewRoot.workspacesShown)
++                property int activeWorkspaceInGroup: Math.max(1, overviewRoot.placeOf(overviewRoot.activeKey)) // shell-hub
+                 property int activeWorkspaceRowIndex: Math.floor((activeWorkspaceInGroup - 1) / overviewRoot.columns)
+                 property int activeWorkspaceColIndex: (activeWorkspaceInGroup - 1) % overviewRoot.columns
+ 
+--- a/modules/widgets/overview/OverviewWindow.qml
++++ b/modules/widgets/overview/OverviewWindow.qml
+@@ -258,8 +258,10 @@
+             // Only focus window on hover if it's in the current workspace
+             if (root.windowData) {
+                 // Get current active workspace from AxctlService
+-                let currentWorkspace = AxctlService.focusedMonitor?.activeWorkspace?.id;
+-                let windowWorkspace = root.windowData?.workspace?.id;
++                // shell-hub: compared by the overview's key (the Hyprland id), not the name's number
++                const overviewRoot = parent.parent.parent.parent;
++                let currentWorkspace = overviewRoot.workspaceKey(AxctlService.focusedMonitor?.activeWorkspace);
++                let windowWorkspace = overviewRoot.workspaceKey(root.windowData?.workspace);
+ 
+                 // Only focus if the window is in the current workspace
+                 if (currentWorkspace && windowWorkspace && currentWorkspace === windowWorkspace) {
+@@ -292,11 +294,11 @@
+                     
+                     if (workspaceColIndex >= 0 && workspaceColIndex < overviewRoot.columns && 
+                         workspaceRowIndex >= 0 && workspaceRowIndex < overviewRoot.rows) {
+-                        targetWorkspace = overviewRoot.workspaceGroup * overviewRoot.workspacesShown + 
+-                                        workspaceRowIndex * overviewRoot.columns + workspaceColIndex + 1;
++                        // shell-hub: the id in that cell (-1 for an empty one)
++                        targetWorkspace = overviewRoot.cellIds[workspaceRowIndex * overviewRoot.columns + workspaceColIndex] ?? -1;
+                     } else {
+                         // Out of bounds, default to current workspace
+-                        targetWorkspace = windowData?.workspace.id;
++                        targetWorkspace = overviewRoot.workspaceKey(windowData?.workspace);
+                     }
+                 }
+ 
+@@ -304,13 +306,14 @@
+                 overviewRoot.draggingTargetWorkspace = -1;
+ 
+                 // Check if moving to different workspace
+-                if (targetWorkspace !== -1 && targetWorkspace !== windowData?.workspace.id) {
++                if (targetWorkspace !== -1 && targetWorkspace !== overviewRoot.workspaceKey(windowData?.workspace)) {
+                     // Moving to different workspace
+                     if (windowData?.floating && (root.x !== root.initX || root.y !== root.initY)) {
+                         // Calculate position in the target workspace
+                         // Get target workspace offset
+-                        const targetColIndex = (targetWorkspace - 1) % overviewRoot.columns;
+-                        const targetRowIndex = Math.floor((targetWorkspace - 1) % overviewRoot.workspacesShown / overviewRoot.columns);
++                        const targetPlace = overviewRoot.placeOf(targetWorkspace); // shell-hub: its cell, not its id
++                        const targetColIndex = (targetPlace - 1) % overviewRoot.columns;
++                        const targetRowIndex = Math.floor((targetPlace - 1) % overviewRoot.workspacesShown / overviewRoot.columns);
+                         const targetXOffset = Math.round((overviewRoot.workspaceImplicitWidth + overviewRoot.workspacePadding + overviewRoot.workspaceSpacing) * targetColIndex + overviewRoot.workspacePadding / 2);
+                         const targetYOffset = Math.round((overviewRoot.workspaceImplicitHeight + overviewRoot.workspacePadding + overviewRoot.workspaceSpacing) * targetRowIndex + overviewRoot.workspacePadding / 2);
+                         
+--- a/modules/widgets/overview/ScrollingOverview.qml
++++ b/modules/widgets/overview/ScrollingOverview.qml
+@@ -28,6 +28,30 @@
+     readonly property var monitors: CompositorData.monitors
+     readonly property var monitorData: monitors.find(m => String(m.id ?? "") === monitorId) ?? null
+ 
++    // shell-hub: as in Overview.qml, on Hyprland a workspace is keyed by its Hyprland id (the
++    // identity) and the rows are this monitor's existing workspaces sorted by it, then one row
++    // for a new workspace (with the workspace engine, column 1 of the row below the monitor's
++    // last one). Other compositors keep the fixed ids 1..rows*columns.
++    readonly property bool keyByIdentity: AxctlService.compositorName === "hyprland"
++    function workspaceKey(ws) {
++        const key = Number(ws && ws.identity ? ws.identity : NaN);
++        return keyByIdentity && Number.isFinite(key) ? key : (ws ? ws.id : 0);
++    }
++    readonly property var shownKeys: AxctlService.workspaces.values.filter(ws => monitor && (ws.monitor === monitor.id || ws.monitor === monitor.name) && !String(ws.name).startsWith("special:") && workspaceKey(ws) > 0).map(ws => workspaceKey(ws)).sort((a, b) => a - b)
++    readonly property int newWorkspaceId: {
++        const last = shownKeys.length > 0 ? shownKeys[shownKeys.length - 1] : -1;
++        if (last < 1 || !windowList.some(win => workspaceKey(win.workspace) === last))
++            return -1; // none, or the last one is empty: that one already is the new one
++        if (last >= 100) {
++            const row = Math.floor(last % 100 / 10);
++            return row < 9 ? Math.floor(last / 100) * 100 + (row + 1) * 10 + 1 : -1;
++        }
++        return Math.max.apply(null, AxctlService.workspaces.values.map(ws => workspaceKey(ws))) + 1; // plain ids: one past the highest
++    }
++    readonly property var rowIds: keyByIdentity ? shownKeys.concat(newWorkspaceId > 0 ? [newWorkspaceId] : []) : Array.from({
++        length: totalWorkspaces
++    }, (_, i) => i + 1)
++
+     readonly property string barPosition: Config.bar.position
+     readonly property var barPanel: monitor ? Visibilities.getBarPanelForScreen(monitor.name) : null
+     readonly property bool isBarPinned: barPanel ? barPanel.pinned : (Config.bar.pinnedOnStartup ?? true)
+@@ -196,8 +220,8 @@
+ 
+         // Calculate workspace index
+         const wsIndex = Math.floor(contentY / workspaceRowHeight);
+-        if (wsIndex >= 0 && wsIndex < totalWorkspaces) {
+-            return wsIndex + 1;  // Workspace IDs are 1-based
++        if (wsIndex >= 0 && wsIndex < rowIds.length) {
++            return rowIds[wsIndex];  // shell-hub: the row's id
+         }
+         return -1;
+     }
+@@ -214,7 +238,8 @@
+     property bool isManualScrolling: false
+ 
+     // Calculate target scroll position to center active workspace
+-    readonly property int activeWorkspaceId: monitor?.activeWorkspace?.id || 1
++    readonly property int activeWorkspaceId: workspaceKey(monitor?.activeWorkspace) || 1
++    readonly property int activeIndex: Math.max(0, rowIds.indexOf(activeWorkspaceId)) // shell-hub: its row
+     readonly property real workspaceRowHeight: workspaceHeight + workspaceSpacing
+ 
+     // Scroll to center active workspace when it changes
+@@ -242,7 +267,7 @@
+         Component.onCompleted: scrollToActiveWorkspace()
+ 
+         function scrollToActiveWorkspace() {
+-            const targetY = (scrollingOverviewRoot.activeWorkspaceId - 1) * scrollingOverviewRoot.workspaceRowHeight;
++            const targetY = scrollingOverviewRoot.activeIndex * scrollingOverviewRoot.workspaceRowHeight;
+             const centeredY = targetY - (height - workspaceHeight) / 2;
+             contentY = Math.max(0, Math.min(centeredY, contentHeight - height));
+         }
+@@ -260,11 +285,11 @@
+                 spacing: workspaceSpacing
+ 
+                 Repeater {
+-                    model: totalWorkspaces
++                    model: scrollingOverviewRoot.rowIds.length
+                     delegate: ScrollingWorkspace {
+                         id: scrollingWorkspace
+                         required property int index
+-                        workspaceId: index + 1
++                        workspaceId: scrollingOverviewRoot.rowIds[index] ?? -1
+                         workspaceWidth: scrollingOverviewRoot.workspaceWidth
+                         workspaceHeight: scrollingOverviewRoot.workspaceHeight
+                         workspacePadding: scrollingOverviewRoot.workspacePadding
+@@ -274,7 +299,7 @@
+                         barPosition: scrollingOverviewRoot.barPosition
+                         barReserved: scrollingOverviewRoot.barReserved
+                         windowList: scrollingOverviewRoot.windowList
+-                        isActive: (scrollingOverviewRoot.monitor?.activeWorkspace?.id || 0) === workspaceId
++                        isActive: scrollingOverviewRoot.workspaceKey(scrollingOverviewRoot.monitor?.activeWorkspace) === workspaceId
+                         activeBorderColor: scrollingOverviewRoot.activeBorderColor
+                         focusedWindowAddress: scrollingOverviewRoot.focusedWindowAddress
+ 
+@@ -310,10 +335,8 @@
+             // Floating active workspace indicator (inside content, moves with scroll)
+             Rectangle {
+                 id: focusedWorkspaceIndicator
+-                readonly property int activeWorkspaceId: scrollingOverviewRoot.monitor?.activeWorkspace?.id || 1
+-
+                 x: 0
+-                y: (activeWorkspaceId - 1) * (workspaceHeight + workspaceSpacing)
++                y: scrollingOverviewRoot.activeIndex * (workspaceHeight + workspaceSpacing) // shell-hub: by row, not id
+                 width: workspaceWidth
+                 height: workspaceHeight
+                 color: "transparent"
+--- a/modules/widgets/overview/ScrollingWorkspace.qml
++++ b/modules/widgets/overview/ScrollingWorkspace.qml
+@@ -54,7 +54,8 @@
+     // Filter windows for this workspace and monitor
+     readonly property var workspaceWindows: {
+         return windowList.filter(win => {
+-            return (win && win.workspace ? win.workspace.id : null) === workspaceId && String(win.monitor ?? "") === monitorId;
++            // shell-hub: by the overview's key (the Hyprland id on Hyprland), not the name's number
++            return (win && win.workspace ? (overviewRoot ? overviewRoot.workspaceKey(win.workspace) : win.workspace.id) : null) === workspaceId && String(win.monitor ?? "") === monitorId;
+         });
+     }
+ 

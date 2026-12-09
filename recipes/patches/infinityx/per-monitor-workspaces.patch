@@ -1,0 +1,304 @@
+diff --color -ruN a/shell/modules/common/models/WorkspaceModel.qml b/shell/modules/common/models/WorkspaceModel.qml
+--- a/shell/modules/common/models/WorkspaceModel.qml
++++ b/shell/modules/common/models/WorkspaceModel.qml
+@@ -13,8 +13,10 @@
+     readonly property int activeWorkspace: monitor?.activeWorkspace?.id ?? 1
+     readonly property bool currentWorkspaceNotFake: activeWindow?.activated ?? false // Active empty workspace = fake. At least, that's how I like to call it.
+     readonly property int fakeWorkspace: currentWorkspaceNotFake ? -9999 : activeWorkspace
+-    readonly property int shownCount: C.Config.options.bar.workspaces.shown
+-    readonly property int group: Math.floor((activeWorkspace - 1) / shownCount)
++    // shell-hub: only this monitor's own workspaces that exist (have windows or are on screen), by id
++    readonly property var shownWorkspaces: Hyprland.workspaces.values.filter(ws => ws.id > 0 && ws.monitor === root.monitor).sort((a, b) => a.id - b.id)
++    readonly property int shownCount: Math.max(1, shownWorkspaces.length)
++    readonly property int activeIndex: Math.max(0, shownWorkspaces.findIndex(ws => ws.id === root.activeWorkspace))
+     readonly property var specialWorkspace: liveMonitorData?.specialWorkspace
+     readonly property string specialWorkspaceName: specialWorkspace?.name.replace("special:", "") ?? "special"
+     readonly property bool specialWorkspaceActive: specialWorkspaceName !== ""
+@@ -26,21 +28,17 @@
+         return biggestWindow;
+     })
+ 
+-    function getWorkspaceId(group, index) {
+-        return group * root.shownCount + index + 1;
+-    }
+     function getWorkspaceIdAt(index) {
+-        return root.getWorkspaceId(root.group, index);
++        return root.shownWorkspaces[index]?.id ?? -1;
++    }
++    function getWorkspaceNameAt(index) {
++        // shell-hub: without the engine's U+FEFF marks (the bar's number shrinks by its length)
++        return String(root.shownWorkspaces[index]?.name ?? "").replace(/\uFEFF/g, "");
+     }
+ 
+     // Function to update workspaceOccupied
+     function updateWorkspaceOccupied() {
+-        root.occupied = Array.from({
+-            length: root.shownCount
+-        }, (_, i) => {
+-            const thisWorkspaceId = getWorkspaceId(root.group, i);
+-            return Hyprland.workspaces.values.some(ws => ws.id === thisWorkspaceId);
+-        });
++        root.occupied = root.shownWorkspaces.map(ws => true);
+     }
+ 
+     // Occupied workspace updates
+@@ -57,7 +55,7 @@
+             root.updateWorkspaceOccupied();
+         }
+     }
+-    onGroupChanged: {
++    onShownWorkspacesChanged: {
+         updateWorkspaceOccupied();
+     }
+ }
+--- a/shell/modules/ii/bar/Workspaces.qml
++++ b/shell/modules/ii/bar/Workspaces.qml
+@@ -30,7 +30,7 @@
+     property real workspaceIconSizeShrinked: workspaceButtonWidth * 0.55
+     property real workspaceIconOpacityShrinked: 1
+     property real workspaceIconMarginShrinked: -4
+-    property int workspaceIndexInGroup: (monitor?.activeWorkspace?.id - 1) % wsModel.shownCount
++    property int workspaceIndexInGroup: wsModel.activeIndex
+     property real specialTextSize: workspaceButtonWidth * 0.5
+ 
+     Layout.alignment: vertical ? Qt.AlignHCenter : Qt.AlignVCenter
+@@ -54,7 +54,9 @@
+     }
+ 
+     function switchWorkspaceToHovered() {
+-        Hyprland.dispatch(`hl.dsp.focus({workspace = ${wsModel.getWorkspaceIdAt(hoverIndex)}})`);
++        const id = wsModel.getWorkspaceIdAt(hoverIndex);
++        if (id > 0)
++            Hyprland.dispatch(`hl.dsp.focus({workspace = ${id}})`);
+     }
+ 
+     function toggleSpecial() {
+@@ -69,11 +71,12 @@
+         else if (mouse.button == Qt.BackButton) 
+             toggleSpecial()
+     }
++    // shell-hub: m (this monitor's existing workspaces), not r (r+1 makes id + 1, 112 after 111)
+     onWheel: event => {
+         if (event.angleDelta.y < 0)
+-            Hyprland.dispatch(`hl.dsp.focus({workspace = "r+1"})`);
++            Hyprland.dispatch(`hl.dsp.focus({workspace = "m+1"})`);
+         else if (event.angleDelta.y > 0)
+-            Hyprland.dispatch(`hl.dsp.focus({workspace = "r-1"})`);
++            Hyprland.dispatch(`hl.dsp.focus({workspace = "m-1"})`);
+     }
+ 
+     // Indications
+@@ -113,9 +116,9 @@
+                     id: wsBg
+                     required property int index
+                     readonly property int wsId: wsModel.getWorkspaceIdAt(index)
+-                    property bool currentOccupied: wsModel.occupied[index] && wsId != wsModel.fakeWorkspace
+-                    property bool previousOccupied: index > 0 && wsModel.occupied[index - 1] && (wsId - 1) != wsModel.fakeWorkspace
+-                    property bool nextOccupied: index < wsModel.shownCount - 1 && wsModel.occupied[index + 1] && (wsId + 1) != wsModel.fakeWorkspace
++                    property bool currentOccupied: !!wsModel.occupied[index] && wsId != wsModel.fakeWorkspace
++                    property bool previousOccupied: index > 0 && !!wsModel.occupied[index - 1] && wsModel.getWorkspaceIdAt(index - 1) != wsModel.fakeWorkspace
++                    property bool nextOccupied: index < wsModel.shownCount - 1 && !!wsModel.occupied[index + 1] && wsModel.getWorkspaceIdAt(index + 1) != wsModel.fakeWorkspace
+                     implicitWidth: root.workspaceButtonWidth
+                     implicitHeight: root.workspaceButtonWidth
+ 
+@@ -369,6 +372,7 @@
+         id: wsNum
+         property bool hasBiggestWindow: !!wsModel.biggestWindow[index]
+         property int wsId: wsModel.getWorkspaceIdAt(index)
++        property string wsName: wsModel.getWorkspaceNameAt(index)
+         property color contentColor: (wsModel.occupied[wsNum.index] && wsId !== wsModel.fakeWorkspace) ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer1Inactive
+         property bool showingNumbers: {
+             if (root.superPressAndHeld)
+@@ -399,7 +403,7 @@
+                     family: Config.options?.bar.workspaces.useNerdFont ? Appearance.font.family.iconNerd : defaultFont
+                 }
+                 color: wsNum.contentColor
+-                text: Config.options?.bar.workspaces.numberMap[wsNum.wsId - 1] || wsNum.wsId
++                text: Config.options?.bar.workspaces.numberMap[Number(wsNum.wsName) - 1] || wsNum.wsName
+             }
+         }
+     }
+--- a/shell/modules/ii/bar/ActiveWindow.qml
++++ b/shell/modules/ii/bar/ActiveWindow.qml
+@@ -19,7 +19,8 @@
+     readonly property bool hasWindow: !!(root.focusingThisMonitor && root.activeWindow?.activated && root.biggestWindow)
+     readonly property string appName: root.hasWindow ? (root.activeWindow?.appId ?? "") : (root.biggestWindow?.class ?? "")
+     readonly property string windowTitle: root.hasWindow ? (root.activeWindow?.title ?? "")
+-        : (root.biggestWindow?.title ?? Translation.tr("Workspace %1").arg(monitor?.activeWorkspace?.id ?? 1))
++        // shell-hub: an empty workspace by its name (ids like 111 or 211 are the workspace engine's)
++        : (root.biggestWindow?.title ?? Translation.tr("Workspace %1").arg(String(monitor?.activeWorkspace?.name || (monitor?.activeWorkspace?.id ?? 1)).replace(/\uFEFF/g, "")))
+ 
+     // M3 Expressive pill: themed app icon + title, app name as a small overline
+     implicitWidth: pill.implicitWidth
+--- a/shell/modules/ii/overview/OverviewWidget.qml
++++ b/shell/modules/ii/overview/OverviewWidget.qml
+@@ -16,10 +16,35 @@
+     required property var screen
+     readonly property HyprlandMonitor monitor: Hyprland.monitorFor(screen)
+     readonly property var toplevels: ToplevelManager.toplevels
+-    // Clamp to avoid lock-screen temp workspace (2147483647 - N) leaking into UI
+-    readonly property int effectiveActiveWorkspaceId: Math.max(1, Math.min(100, monitor?.activeWorkspace?.id ?? 1))
++    // shell-hub: the cells are this monitor's existing workspaces sorted by id (the workspace
++    // engine's ids are S*100 + R*10 + C, not places), then one cell for a new workspace.
++    // getWsRow/getWsColumn/getWsInCell work on places (1-based) in cellIds, not on ids.
++    readonly property var shownWorkspaces: Hyprland.workspaces.values.filter(ws => ws.id > 0 && ws.monitor === root.monitor).sort((a, b) => a.id - b.id)
++    readonly property int newWorkspaceId: {
++        const lastWs = shownWorkspaces[shownWorkspaces.length - 1];
++        if (!lastWs || lastWs.toplevels.values.length === 0)
++            return -1; // none, or the last one is empty: that one already is the new one
++        const last = lastWs.id;
++        if (last >= 100) { // engine: column 1 of the row below this monitor's last one
++            const row = Math.floor(last % 100 / 10);
++            return row < 9 ? Math.floor(last / 100) * 100 + (row + 1) * 10 + 1 : -1;
++        }
++        return Math.max.apply(null, Hyprland.workspaces.values.map(ws => ws.id)) + 1; // plain ids: one past the highest
++    }
++    readonly property var cellIds: shownWorkspaces.map(ws => ws.id).concat(newWorkspaceId > 0 ? [newWorkspaceId] : [])
++    readonly property int activePlace: Math.max(0, shownWorkspaces.findIndex(ws => ws.id === root.monitor?.activeWorkspace?.id)) + 1
+     readonly property int workspacesShown: Config.options.overview.rows * Config.options.overview.columns
+-    readonly property int workspaceGroup: Math.floor((effectiveActiveWorkspaceId - 1) / workspacesShown)
++    readonly property int workspaceGroup: Math.floor((activePlace - 1) / workspacesShown)
++    function placeOf(id) {
++        return cellIds.indexOf(id) + 1; // 0: not shown
++    }
++    function cellName(place) {
++        if (place <= shownWorkspaces.length)
++            return String(shownWorkspaces[place - 1].name ?? "").replace(/\uFEFF/g, "");
++        if (place === shownWorkspaces.length + 1 && newWorkspaceId > 0)
++            return newWorkspaceId >= 100 ? String(Math.floor(newWorkspaceId % 100 / 10)) : String(newWorkspaceId);
++        return "";
++    }
+     property bool monitorIsFocused: (Hyprland.focusedMonitor?.name == monitor.name)
+     property var windows: HyprlandData.windowList
+     property var windowByAddress: HyprlandData.windowByAddress
+@@ -102,7 +127,8 @@
+                             id: workspace
+                             required property int index
+                             property int colIndex: index
+-                            property int workspaceValue: root.workspaceGroup * root.workspacesShown + getWsInCell(row.index, colIndex)
++                            property int workspacePlace: root.workspaceGroup * root.workspacesShown + getWsInCell(row.index, colIndex)
++                            property int workspaceValue: root.cellIds[workspacePlace - 1] ?? -1 // shell-hub: the id in this cell, -1 for none
+                             property color defaultWorkspaceColor: Appearance.colors.colSurfaceContainerLow
+                             property color hoveredWorkspaceColor: ColorUtils.mix(defaultWorkspaceColor, Appearance.colors.colLayer1Hover, 0.1)
+                             property color hoveredBorderColor: Appearance.colors.colLayer2Hover
+@@ -124,7 +150,7 @@
+ 
+                             StyledText {
+                                 anchors.centerIn: parent
+-                                text: workspace.workspaceValue
++                                text: root.cellName(workspace.workspacePlace)
+                                 font {
+                                     pixelSize: root.workspaceNumberSize * root.scale
+                                     weight: Font.DemiBold
+@@ -140,7 +166,7 @@
+                                 anchors.fill: parent
+                                 acceptedButtons: Qt.LeftButton
+                                 onPressed: {
+-                                    if (root.draggingTargetWorkspace === -1) {
++                                    if (root.draggingTargetWorkspace === -1 && workspace.workspaceValue > 0) {
+                                         GlobalStates.overviewOpen = false
+                                         Hyprland.dispatch(`hl.dsp.focus({ workspace = ${workspace.workspaceValue} })`)
+                                     }
+@@ -179,7 +205,8 @@
+                         return ToplevelManager.toplevels.values.filter((toplevel) => {
+                             const address = `0x${toplevel.HyprlandToplevel?.address}`
+                             var win = windowByAddress[address]
+-                            const inWorkspaceGroup = (root.workspaceGroup * root.workspacesShown < win?.workspace?.id && win?.workspace?.id <= (root.workspaceGroup + 1) * root.workspacesShown)
++                            const place = root.placeOf(win?.workspace?.id) // shell-hub: by place, not by id
++                            const inWorkspaceGroup = (root.workspaceGroup * root.workspacesShown < place && place <= (root.workspaceGroup + 1) * root.workspacesShown)
+                             return inWorkspaceGroup;
+                         })
+                     }
+@@ -199,8 +226,8 @@
+                     property bool atInitPosition: (initX == x && initY == y)
+ 
+                     // Offset on the canvas
+-                    property int workspaceColIndex: getWsColumn(windowData?.workspace.id)
+-                    property int workspaceRowIndex: getWsRow(windowData?.workspace.id)
++                    property int workspaceColIndex: getWsColumn(root.placeOf(windowData?.workspace.id))
++                    property int workspaceRowIndex: getWsRow(root.placeOf(windowData?.workspace.id))
+                     xOffset: (root.workspaceImplicitWidth + workspaceSpacing) * workspaceColIndex
+                     yOffset: (root.workspaceImplicitHeight + workspaceSpacing) * workspaceRowIndex
+                     property real xWithinWorkspaceWidget: Math.max((windowData?.at[0] - (monitor?.x ?? 0) - monitorData?.reserved[0]) * root.scale, 0)
+@@ -303,8 +330,8 @@
+ 
+             Rectangle { // Focused workspace indicator
+                 id: focusedWorkspaceIndicator
+-                property int rowIndex: getWsRow(root.effectiveActiveWorkspaceId)
+-                property int colIndex: getWsColumn(root.effectiveActiveWorkspaceId)
++                property int rowIndex: getWsRow(root.activePlace)
++                property int colIndex: getWsColumn(root.activePlace)
+                 x: (root.workspaceImplicitWidth + workspaceSpacing) * colIndex
+                 y: (root.workspaceImplicitHeight + workspaceSpacing) * rowIndex
+                 z: root.windowZ
+--- a/shell/modules/waffle/taskView/TaskViewContent.qml
++++ b/shell/modules/waffle/taskView/TaskViewContent.qml
+@@ -55,6 +55,19 @@
+         }
+     }
+ 
++    // shell-hub: the strip lists the focused monitor's existing workspaces sorted by id (the
++    // windows above are its active one's; the workspace engine's ids are S*100 + R*10 + C, not
++    // places), then "New desktop": with the engine, column 1 of the row below its last one.
++    readonly property var shownWorkspaces: Hyprland.workspaces.values.filter(ws => ws.id > 0 && ws.monitor === Hyprland.focusedMonitor).sort((a, b) => a.id - b.id)
++    readonly property int newWorkspaceId: {
++        const last = shownWorkspaces.length > 0 ? shownWorkspaces[shownWorkspaces.length - 1].id : -1;
++        if (last >= 100) {
++            const row = Math.floor(last % 100 / 10);
++            return row < 9 ? Math.floor(last / 100) * 100 + (row + 1) * 10 + 1 : -1;
++        }
++        return last > 0 ? Math.max.apply(null, Hyprland.workspaces.values.map(ws => ws.id)) + 1 : -1; // plain ids: one past the highest
++    }
++
+     // Windows
+     property real maxWindowHeight: 290
+     property real maxWindowWidth: 738
+@@ -254,7 +267,7 @@
+                 spacing: 4
+ 
+                 function reposition() {
+-                    positionViewAtIndex(HyprlandData.activeWorkspace.id - 1, ListView.Contain);
++                    positionViewAtIndex(Math.max(0, root.shownWorkspaces.findIndex(ws => ws.id === HyprlandData.activeWorkspace?.id)), ListView.Contain);
+                 }
+ 
+                 Connections {
+@@ -265,16 +278,14 @@
+                 }
+                 model: IndexModel {
+                     id: workspaceIndexModel
+-                    count: {
+-                        const maxWorkspaceId = Math.max.apply(null, HyprlandData.workspaces.map(ws => ws.id));
+-                        return Math.max(maxWorkspaceId, 1) + 1;
+-                    }
++                    count: root.shownWorkspaces.length + (root.newWorkspaceId > 0 ? 1 : 0)
+                 }
+                 delegate: TaskViewWorkspace {
+                     id: workspaceItem
+                     required property int index
+-                    workspace: index + 1
+-                    newWorkspace: index == workspaceIndexModel.count - 1
++                    workspace: root.shownWorkspaces[index]?.id ?? root.newWorkspaceId
++                    workspaceName: String(root.shownWorkspaces[index]?.name ?? "").replace(/\uFEFF/g, "")
++                    newWorkspace: index >= root.shownWorkspaces.length
+ 
+                     droppable: root.hoveredWorkspace === workspaceItem
+                     DropArea {
+--- a/shell/modules/waffle/taskView/TaskViewWorkspace.qml
++++ b/shell/modules/waffle/taskView/TaskViewWorkspace.qml
+@@ -15,6 +15,7 @@
+     id: root
+ 
+     required property int workspace
++    property string workspaceName: String(root.workspace) // shell-hub: the label, the name without the workspace engine's marks
+     property bool newWorkspace: false
+     property bool droppable: false
+ 
+@@ -60,7 +61,7 @@
+             Layout.fillHeight: false
+             horizontalAlignment: Text.AlignLeft
+             elide: Text.ElideRight
+-            text: root.newWorkspace ? Translation.tr("New desktop") : Translation.tr("Desktop %1").arg(root.workspace)
++            text: root.newWorkspace ? Translation.tr("New desktop") : Translation.tr("Desktop %1").arg(root.workspaceName)
+         }
+ 
+         Rectangle {

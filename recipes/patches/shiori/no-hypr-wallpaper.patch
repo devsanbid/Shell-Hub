@@ -1,0 +1,18 @@
+diff -ruN a/hypr/scripts/start.sh b/hypr/scripts/start.sh
+--- a/hypr/scripts/start.sh	2026-12-07 21:01:17.014695044 -0800
++++ b/hypr/scripts/start.sh	2026-12-07 21:01:17.024149904 -0800
+@@ -54,6 +54,14 @@
+ fi
+ wallpaper_path=$(cat "$wall_state" 2>/dev/null)
+ [ -f "$wallpaper_path" ] || wallpaper_path=$(cat ~/.cache/wal/wal 2>/dev/null)
++# shell-hub: not Hyprland's bundled pictures (another shell's pywal can leave
++# /usr/share/hypr/wall2.png, an anime character, in ~/.cache/wal/wal): then the
++# first picture in ~/Pictures/Wallpapers
++case "$wallpaper_path" in
++    /usr/share/hypr/*|"")
++        wallpaper_path=$(find "$HOME/Pictures/Wallpapers" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' \
++            -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null | sort | head -n 1) ;;
++esac
+ case "${wallpaper_path,,}" in
+     *.gif|*.mp4|*.webm|*.mkv|*.mov|*.m4v|*/project.json)
+         # Quickshell plays animated backgrounds. Until it does, and under them, every monitor shows the

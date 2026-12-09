@@ -1,0 +1,13 @@
+--- a/Configs/.local/lib/hyde/theme.switch.sh	2026-12-07 14:36:52.706107979 -0800
++++ b/Configs/.local/lib/hyde/theme.switch.sh	2026-12-07 14:37:02.203373054 -0800
+@@ -250,7 +250,9 @@
+ else
+     print_log -sec "theme" -warn "gtk4" "theme directory '$themesDir/$gtk4Theme/gtk-4.0' does not exist"
+ fi
+-if pkg_installed flatpak; then
++# shell-hub: no flatpak --user override or flathub remote from a theme switch; they
++# outlive the hyde profile and would apply to every shell
++if false && pkg_installed flatpak; then
+     flatpak \
+         --user override \
+         --filesystem="$themesDir" \

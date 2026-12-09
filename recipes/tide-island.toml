@@ -1,0 +1,38 @@
+id = "tide-island"
+name = "Tide island"
+group = "addon"
+parent = ""
+upstream = "Bimbok/Tide-island-extended"
+commit = "c779db9d32fe1e5da5208a4975fecb04fbda3c50"
+license = "GPL-3.0"
+toolkit = "Quickshell (QML) + C++/Qt6 plugin (IslandBackend) + helper daemons (tide-equalizer, lyricsmpris); fork of enhaoswen/Tide-island"
+description = "Dynamic island (media, notifications, OSD, launcher, equalizer, lockscreen). Built to ~/.local; overlaps with a shell's own notifications/OSD/lock."
+status = "draft"
+tagline = "Dynamic island: media, notifications and OSD"
+notes = """Add-on, attach = all, but it is a self-contained mini-shell: it shows notifications, volume/brightness OSD, a launcher and a lock screen, so run it with shells that do NOT provide those (or turn the island's own off in tide-island-config-app), otherwise two daemons fight for org.freedesktop.Notifications. Nothing to stage: it is a C++ plugin, built and installed to ~/.local (see [deps].local: cmake -DCMAKE_INSTALL_PREFIX=$HOME/.local -DTIDE_ISLAND_WITH_NIRI=OFF); its launcher finds QML relative to its own prefix. Not the upstream ./install.sh (installs to /usr with sudo and writes /var/lib). No systemd unit installed; started from [run].start. Lock bind is not set (SUPER+L etc. belong to the shell): `~/.local/bin/tide-island-lock` locks via the island."""
+
+[addon]
+attach = "all"
+
+[run]
+start = ["$HOME/.local/bin/tide-island"]
+stop = ["quickshell.*tide-island", "tide-equalizer", "lyricsmpris", "\\.local/bin/tide-island"]
+
+[daemons]
+notifications = true
+polkit = false
+idle = false
+wallpaper = false
+clipboard = false
+osd = true
+lock = true
+bar = true
+
+[deps]
+dnf = ["cli11-devel", "gammastep", "jemalloc-devel", "libdrm-devel", "mesa-libgbm-devel", "pipewire-devel", "qt6-qtbase-devel", "qt6-qtbase-private-devel", "qt6-qtdeclarative-devel", "qt6-qtshadertools-devel", "qt6-qtsvg-devel", "qt6-qtwayland-devel", "spirv-tools-devel", "wayland-protocols-devel", "NetworkManager", "awww", "bluez", "bluez-tools", "brightnessctl", "cava", "cliphist", "cmake", "dbus-daemon", "gcc-c++", "git", "hyprlock", "hyprsunset", "ninja-build", "pam-devel", "pipewire", "pkgconf-pkg-config", "polkit", "psmisc", "pulseaudio-utils", "python3", "qt6-qt5compat", "qt6-qtdeclarative", "qt6-qtsvg", "qt6-qtwayland", "quickshell", "systemd-devel", "upower", "util-linux", "vulkan-headers", "wayland-devel", "wireplumber", "wl-clipboard", "xdg-utils", "zenity"]
+copr = [{ repo = "errornointernet/quickshell", packages = ["quickshell"] }]
+local = [
+  { name = "tide-island-extended", method = "git clone; cmake -B build -GNinja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$HOME/.local -DTIDE_ISLAND_WITH_NIRI=OFF; cmake --build build; cmake --install build (instead of ./install.sh which installs to /usr with sudo and writes /var/lib/tide-island). The launcher resolves resources relative to its own prefix so ~/.local works.", url = "https://github.com/Bimbok/Tide-island-extended", notes = "Build deps = Fedora names in `dnf` list above (taken from install.sh dnf_install_dependencies). Then QML plugin dir ~/.local/lib64/qt6/qml is added to QML_IMPORT_PATH by the launcher. Systemd unit must be copied from ~/.local/lib/systemd/user to ~/.config/systemd/user with ExecStart edited (unit hardcodes /usr/bin/tide-island)." },
+  { name = "gpu-screen-recorder", method = "optional; build from source (meson) or Flatpak com.dec05eight.GPUScreenRecorder", url = "https://git.dec05eight.com/gpu-screen-recorder", notes = "for screen/replay recording feature only; not in Fedora repos" }
+]
+missing = ["tlp"]

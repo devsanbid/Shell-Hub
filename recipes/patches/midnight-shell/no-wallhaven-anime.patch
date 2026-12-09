@@ -1,0 +1,44 @@
+diff -ruN a/services/WallhavenSearcher.qml b/services/WallhavenSearcher.qml
+--- a/services/WallhavenSearcher.qml
++++ b/services/WallhavenSearcher.qml
+@@ -27,7 +27,7 @@
+ 
+     // Filters
+     property var filters: {
+-        "categories": "111",
++        "categories": "100",
+         "purity": "100",
+         "sorting": "relevance",
+         "order": "desc",
+@@ -47,6 +47,9 @@
+         let url = apiBase + path + "?";
+         const paramList = [];
+ 
++        // shell-hub: general wallpapers only (no anime/people categories), safe-for-work only
++        params = Object.assign({}, params, { "categories": "100", "purity": "100" });
++
+         for (const key in params) {
+             if (params[key]) {
+                 paramList.push(`${key}=${encodeURIComponent(params[key])}`);
+@@ -210,8 +213,8 @@
+         if (!apiKey && (nsfw || sketchy)) {
+             console.warn("Wallhaven: Sketchy/NSFW requires API key");
+         }
+-        let p = (sfw ? "1" : "0") + (sketchy ? "1" : "0") + (nsfw && apiKey ? "1" : "0");
+-        setFilter("purity", p);
++        // shell-hub: purity stays safe-for-work
++        setFilter("purity", "100");
+     }
+ 
+     function setResolution(width: int, height: int): void {
+@@ -228,8 +231,8 @@
+ 
+     function resetFilters(): void {
+         filters = {
+-            "categories": "111",
+-            "purity": apiKey ? "110" : "100",
++            "categories": "100",
++            "purity": "100",
+             "sorting": "relevance",
+             "order": "desc",
+             "topRange": "1M",

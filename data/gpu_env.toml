@@ -1,0 +1,35 @@
+# GPU-specific environment variables that shells' Hyprland configs set.
+#
+# The installer asks which graphics card the machine has (preselected from
+# /sys/class/drm) and saves it in ~/.config/shell-hub/settings.toml:
+#
+#   [system]
+#   gpu = "amd"
+#
+# Staging (and `shell-hub gpu <vendor>`, which also covers adopted profiles)
+# then comments out the lines that belong to the OTHER vendors, with a
+# "-- shell-hub gpu:" marker in front, and takes the marker off again when
+# the choice changes. Only whole `hl.env("NAME", "value")` lines at the start
+# of a line are touched: a line indented inside a profile's own GPU check
+# (HyDE, ryoku, omarchy detect the card themselves) is left alone.
+#
+# A vendor's `vars` maps a variable to the values that mean that vendor:
+# a string, several separated by "|", or "*" for any value.
+# Add a [vendors.<id>] table to offer another choice.
+
+[vendors.amd]
+label = "AMD"
+pci = "0x1002"
+vars = { LIBVA_DRIVER_NAME = "radeonsi", VDPAU_DRIVER = "radeonsi", AMD_VULKAN_ICD = "*", RADV_PERFTEST = "*" }
+
+# Intel: no shell sets Intel variables today, but picking it turns off the
+# AMD and NVIDIA ones (most laptops have an Intel GPU driving the screen).
+[vendors.intel]
+label = "Intel"
+pci = "0x8086"
+vars = { LIBVA_DRIVER_NAME = "iHD|i965", VDPAU_DRIVER = "va_gl" }
+
+[vendors.nvidia]
+label = "NVIDIA"
+pci = "0x10de"
+vars = { LIBVA_DRIVER_NAME = "nvidia", __GLX_VENDOR_LIBRARY_NAME = "nvidia", GBM_BACKEND = "nvidia-drm", NVD_BACKEND = "*", __GL_VRR_ALLOWED = "*", __GL_GSYNC_ALLOWED = "*", VDPAU_DRIVER = "nvidia" }

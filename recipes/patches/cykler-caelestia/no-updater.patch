@@ -1,0 +1,49 @@
+diff -ruN a/services/ShellUpdater.qml b/services/ShellUpdater.qml
+--- a/services/ShellUpdater.qml	2026-12-07 18:38:15.371735553 -0800
++++ b/services/ShellUpdater.qml	2026-12-07 18:38:15.378949652 -0800
+@@ -66,6 +66,11 @@
+     // any are present, "stash" puts them back once the update is in, and "overwrite" leaves them
+     // in the stash so the update wins. None of them throws anything away.
+     function install(mode: string): void {
++        // shell-hub: this copy is staged by shell-hub; pulling and installing a checkout would bypass its patches
++        state = "error";
++        errorText = "Updates come through shell-hub: shell-hub stage cykler-caelestia";
++        if (true)
++            return;
+         if (busy)
+             return;
+ 
+@@ -77,6 +82,11 @@
+     }
+ 
+     function check(): void {
++        // shell-hub: no git fetch of an upstream checkout
++        state = "error";
++        errorText = "Updates come through shell-hub: shell-hub stage cykler-caelestia";
++        if (true)
++            return;
+         if (busy)
+             return;
+ 
+@@ -94,6 +104,9 @@
+ 
+     // Refresh the list of branches offered by the Update page's picker
+     function fetchBranches(): void {
++        // shell-hub: no git ls-remote of an upstream checkout
++        if (true)
++            return;
+         if (branchesProc.running)
+             return;
+ 
+diff -ruN a/services/UpdateChecker.qml b/services/UpdateChecker.qml
+--- a/services/UpdateChecker.qml	2026-12-07 18:38:15.371758643 -0800
++++ b/services/UpdateChecker.qml	2026-12-07 18:38:15.378976152 -0800
+@@ -85,7 +85,7 @@
+ 
+     Timer {
+         interval: 30 * 60 * 1000 // 30 minutes
+-        running: true
++        running: false   // shell-hub: no GitHub commit polling (was true); updates come through shell-hub stage cykler-caelestia
+         repeat: true
+         triggeredOnStart: true
+         onTriggered: root.check()

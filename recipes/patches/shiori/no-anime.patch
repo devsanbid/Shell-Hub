@@ -1,0 +1,113 @@
+diff -ruN a/fastfetch/bin/animefetch-art b/fastfetch/bin/animefetch-art
+--- a/fastfetch/bin/animefetch-art	2026-12-07 00:40:13.063997848 -0800
++++ b/fastfetch/bin/animefetch-art	1969-12-31 16:00:00.000000000 -0800
+@@ -1,24 +0,0 @@
+-#!/usr/bin/env zsh
+-# animefetch-art – turns an image into braille art for fastfetch (~/.config/fastfetch/logo.txt)
+-# Usage: animefetch-art IMAGE [WIDTH] [--no-invert]
+-#   WIDTH       characters wide (default 40, height automatic)
+-#   --no-invert for line art on a white background (lines glow instead of areas)
+-
+-logo=~/.config/fastfetch/logo.txt
+-img=$1 width=${2:-40}
+-[[ -f $img ]] || { print -u2 "Usage: animefetch-art IMAGE [WIDTH] [--no-invert]"; exit 1; }
+-[[ $2 == --no-invert ]] && width=40
+-
+-inv=(--invert)
+-[[ " $* " == *" --no-invert "* ]] && inv=()
+-
+-art=$(chafa -f symbols --symbols braille -c none --dither none --preprocess on \
+-      $inv --size ${width}x "$img") || exit 1
+-
+-# Back up the old art, then write the new one ($1 = logo color from config.jsonc)
+-[[ -f $logo ]] && cp $logo $logo.bak
+-print -r -- "$art" | sed 's/^/$1/' > $logo
+-
+-print "Done ($(print -r -- "$art" | wc -l) lines). Preview:"
+-print -r -- "$art"
+-print "Old art backed up as $logo.bak"
+diff -ruN a/quickshell/pickers/wallpaper/WallhavenFilterBar.qml b/quickshell/pickers/wallpaper/WallhavenFilterBar.qml
+--- a/quickshell/pickers/wallpaper/WallhavenFilterBar.qml	2026-12-07 00:40:13.069114084 -0800
++++ b/quickshell/pickers/wallpaper/WallhavenFilterBar.qml	2026-12-07 04:02:32.389987926 -0800
+@@ -33,13 +33,10 @@
+             "key": "catGeneral",
+             "label": "General"
+         }, {
+-            "key": "catAnime",
+-            "label": "Anime"
+-        }, {
+             "key": "catPeople",
+             "label": "People"
+         }]
+-        active: ["catGeneral", "catAnime", "catPeople"].filter((k) => {
++        active: ["catGeneral", "catPeople"].filter((k) => {
+             return WallhavenState[k];
+         })
+         onPicked: (key) => {
+diff -ruN a/quickshell/services/NotificationState.qml b/quickshell/services/NotificationState.qml
+--- a/quickshell/services/NotificationState.qml	2026-12-07 00:40:13.078286617 -0800
++++ b/quickshell/services/NotificationState.qml	2026-12-07 04:02:36.766902127 -0800
+@@ -278,8 +278,6 @@
+             "Music": "󰎆",
+             "Wallpaper": "󰸉",
+             "Launcher": "󰀻",
+-            "Anime": "󰎁",
+-            "Manga": "󰂺",
+             "Screenshot": "󰹑",
+             "Battery": "󰂃"
+         };
+diff -ruN a/quickshell/services/SettingsState.qml b/quickshell/services/SettingsState.qml
+--- a/quickshell/services/SettingsState.qml	2026-12-07 00:40:13.078952936 -0800
++++ b/quickshell/services/SettingsState.qml	2026-12-07 04:02:36.766850487 -0800
+@@ -591,7 +591,7 @@
+             "rows": [{
+                 "key": "addon:media",
+                 "label": "Media picker",
+-                "desc": "Films, series, anime, manga and novels.",
++                "desc": "Films, series and books.",
+                 "type": "info"
+             }, {
+                 "key": "addon:editorAction",
+diff -ruN a/quickshell/services/WallhavenState.qml b/quickshell/services/WallhavenState.qml
+--- a/quickshell/services/WallhavenState.qml	2026-12-07 00:40:13.078952936 -0800
++++ b/quickshell/services/WallhavenState.qml	2026-12-07 04:02:32.389949206 -0800
+@@ -27,12 +27,11 @@
+     property string query: ""
+     // ==== Filter ====
+     property bool catGeneral: true
+-    property bool catAnime: true
+     property bool catPeople: false
+     // toplist | hot | date_added | random
+     property string sorting: "toplist"
+     property string minResolution: "1920x1080"
+-    readonly property bool filtersChanged: !catGeneral || !catAnime || catPeople || sorting !== "toplist" || minResolution !== "1920x1080"
++    readonly property bool filtersChanged: !catGeneral || catPeople || sorting !== "toplist" || minResolution !== "1920x1080"
+     // Running/waiting downloads (wid -> true); the picker recognizes finished ones by the file name in the folder
+     property var downloading: ({
+     })
+@@ -109,7 +108,7 @@
+             return ;
+ 
+         // At least one category must stay on, otherwise wallhaven returns nothing
+-        if (name.startsWith("cat") && !value && [catGeneral, catAnime, catPeople].filter((c) => {
++        if (name.startsWith("cat") && !value && [catGeneral, catPeople].filter((c) => {
+             return c;
+         }).length === 1)
+             return ;
+@@ -120,7 +119,6 @@
+ 
+     function resetFilters() {
+         catGeneral = true;
+-        catAnime = true;
+         catPeople = false;
+         sorting = "toplist";
+         minResolution = "1920x1080";
+@@ -134,7 +132,7 @@
+ 
+         const id = ++requestId;
+         const nextPage = reset ? 1 : page + 1;
+-        const cats = (catGeneral ? "1" : "0") + (catAnime ? "1" : "0") + (catPeople ? "1" : "0");
++        const cats = (catGeneral ? "1" : "0") + "0" + (catPeople ? "1" : "0");
+         const params = ["purity=100", "categories=" + cats, "atleast=" + minResolution, "ratios=landscape", "sorting=" + sorting, "page=" + nextPage];
+         // Toplist with a search term: over a year, otherwise hardly anything is left of the month
+         if (sorting === "toplist")

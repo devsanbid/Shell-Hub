@@ -1,0 +1,82 @@
+# Files and folders shells rewrite at runtime OUTSIDE their own (store-linked)
+# folders: theme generators (matugen, wallust, their own scripts) writing into
+# other apps' configs, plus shell state folders they create.
+#
+# The switcher keeps one copy of these per profile: when it leaves a profile
+# it saves them (~/.config/shell-hub/runtime/<id>/), and when it enters one it
+# puts that profile's copy back, removing what the profile never had. So
+# switching back to a profile brings its files back exactly; a profile visited
+# for the first time starts from whatever is there.
+#
+# Paths are relative to ~/.config; "~/" ones to your home. A path with * ? or [ ]
+# is a pattern: each match follows the profile that made it. Folders are copied
+# whole; anything over max_mb is left alone (logged). Paths inside a profile's
+# own store links are never touched (they belong to that profile anyway).
+# Found by the live tests of 2026-12-07 (tools/live-test.sh), plus the usual
+# matugen/wallust targets.
+
+max_mb = 64
+
+paths = [
+  # GTK and Qt theming
+  "gtk-3.0/gtk.css", "gtk-3.0/gtk-dark.css", "gtk-3.0/settings.ini", "gtk-3.0/thunar.css", "gtk-3.0/colors.css", "gtk-3.0/dank-colors.css",
+  "gtk-4.0/gtk.css", "gtk-4.0/gtk-dark.css", "gtk-4.0/settings.ini", "gtk-4.0/thunar.css", "gtk-4.0/colors.css", "gtk-4.0/dank-colors.css",
+  "kdeglobals", "qt5ct/qt5ct.conf", "qt5ct/colors", "qt6ct/qt6ct.conf", "qt6ct/colors", "qtengine",
+  "Kvantum/kvantum.kvconfig", "Kvantum/wallbash", "environment.d", "xsettingsd",
+  # X and GTK 2 settings and the default cursor (HyDE's theme.switch.sh)
+  "~/.current.wall",   # Ax-Shell's wallpaper link
+  "~/.Xresources", "~/.Xdefaults", "~/.gtkrc-2.0", "~/.icons/default", "~/.local/share/icons/default",
+  # terminals and TUI apps
+  "kitty/dark-theme.auto.conf", "kitty/light-theme.auto.conf", "kitty/no-preference-theme.auto.conf",
+  "kitty/current-theme.conf", "kitty/theme.conf", "kitty/dank-theme.conf", "kitty/dank-tabs.conf", "kitty/current-font.conf", "ghostty/wallust.conf", "foot/panacea-theme", "alacritty/colors.toml", "alacritty/dank-theme.toml",
+  "btop/themes", "htop/htoprc", "nvtop/nvtop.colors", "cava/config", "cava/themes", "yazi/flavors",
+  "fish/conf.d/pentad-theme.fish", "fish/themes", "fuzzel/fuzzel.ini", "zed/themes", "spicetify/Themes",
+  # notification, logout and dock styles shared with KoolDots
+  "swaync/config.json", "swaync/style.css", "swaync/theme.css", "waybar/ws-active.css",
+  "wlogout/style.css", "wlogout/layout", "wlogout/bg.png", "wlogout/icons", "wlogout/.blur_radius",
+  "wlogout/.theme_flags", "wlogout/.current_theme", "wlogout/.current_wall_raw",
+  "nwg-dock-hyprland/wallust",
+  # shells' own state outside their folders
+  "quickshell/qml_color.json", "quickshell/barlayout.conf", "quickshell/notes.conf", "quickshell-rice.json",
+  "quickshell-local", "rice", "illogical-impulse", "infinityx", "ml4w-statusbar", "vicinae", "kdeconnect",
+  "wallpapers", "shiori-shell", "ano-shell", "ambxst", "anserin", "zenith-shell", "dms", "niri/dms", "ryoku",
+  # hyprdesk: its file dialog (portal preferences), text rendering, a Thunar action, backups
+  "xdg-desktop-portal/hyprdesk-portals.conf", "hyprdesk-mimeapps.list", "fontconfig/conf.d/50-hyprdesk-rendu.conf",
+  "Thunar/uca.xml", "Thunar/uca.xml.avant-hyprdesk.bak", "qt5ct/qt5ct.conf.avant-hyprdesk.bak",
+  "qt6ct/qt6ct.conf.avant-hyprdesk.bak",
+  # ~/.local
+  "~/.local/share/themes/scheme-light", "~/.local/share/themes/scheme-dark", "~/.local/share/icons/impasto",
+  "~/.local/share/icons/hicolor/scalable/apps", "~/.local/share/icons/hicolor/icon-theme.cache",
+  "~/.local/share/warp-terminal/themes", "~/.local/share/PandoraLauncher/themes", "~/.local/share/vicinae",
+  "~/.local/share/fonts/hyprdesk", "~/.local/share/ambxst", "~/.local/share/auratask",
+  # pocket's pywal GTK and folder themes (named after the palette's hash; globs)
+  "~/.local/share/themes/pywal-gtk-*", "~/.local/share/icons/pywal-folders-*",
+  "~/.local/share/icons/hyprdesk-smartui", "~/.local/share/icons/ryoku-folders", "~/.local/share/icons/.ryoku-folders", "~/.local/share/color-schemes/DankMatugen.colors",
+  "~/.local/share/color-schemes/DankMatugenLight.colors", "~/.local/share/color-schemes/DankMatugenDark.colors",
+]
+
+# GNOME settings shells change (gsettings): saved and put back the same way.
+# /org/gnome/desktop/applications/terminal/: HyDE sets its terminal there.
+# /io/astal/: the AGS/Astal shells' notification daemon state (colorshell)
+dconf = ["/org/gnome/desktop/interface/", "/org/gnome/desktop/applications/terminal/", "/org/gnome/desktop/wm/preferences/", "/io/astal/"]
+
+# Session environment variables shells push into systemd's and D-Bus's
+# activation environment (systemctl --user set-environment): hyprdesk makes
+# XDG_CURRENT_DESKTOP "hyprdesk:Hyprland" and restarts the portal, so the portal
+# and every app started later would keep reading hyprdesk's portal and mimeapps
+# files. When a profile is left, each variable goes back to the value Hyprland
+# was started with, and restart_units are try-restarted if any changed.
+[session_env]
+vars = ["XDG_CURRENT_DESKTOP"]
+restart_units = ["xdg-desktop-portal.service"]
+
+# Hyprland's own environment. Profiles' configs set variables with hl.env and
+# Hyprland keeps them after a switch; apps started from binds inherit them.
+# Before the next profile's config loads, every variable Hyprland was started
+# with goes back to that value (skip: leave these as they are). Variables a
+# profile ADDED can't be unset from Hyprland's Lua; they stay until the next
+# login (2026-12-07: 75 of them after testing every shell, NVIDIA driver ones
+# on an AMD machine among them).
+[hyprland_env]
+restore = true
+skip = []

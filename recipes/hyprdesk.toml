@@ -1,0 +1,67 @@
+id = "hyprdesk"
+name = "hyprdesk"
+group = "shell"
+parent = ""
+upstream = "jacquesh82/hyprdesk"
+commit = "4f7f0202c956c980987de059d02a9673f40e63dc"
+license = "GPL-3.0"
+toolkit = "Rust (iced + iced_layershell, wgpu/Vulkan) native daemon; Lua config"
+description = "hyprdesk: on-demand desktop (icons, widgets, panel, launcher, lock, notifications, polkit, wallpaper) for Hyprland, a single native daemon. No Quickshell."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Native desktop with icons, widgets and a panel"
+notes = """
+- Nothing to stage but the font: hyprdesk is a compiled Rust daemon, built from source (no root) in a copy at ~/.local/src/hyprdesk with `cargo build --release --locked` (CARGO_HOME and the target dir inside that copy) and installed to ~/.local/bin: hyprdesk, hyprdesk-lock, -polkit, -index, -screensaver, -perfmon, -scout, -term, -store, -theme-engine. The daemon finds its companions next to its own binary. Hyprland's PATH lacks ~/.local/bin, so [run].start names it by path.
+- Not installed on purpose: hyprdesk-greeter (greetd), hyprdesk-helper (root helper run by pkexec; upstream will not run root code from ~/.local/bin) and hyprdesk-portal (needs D-Bus activation files; when it sits next to the daemon, the daemon also writes its screencast picker into xdph.conf and restarts xdph).
+- Upstream self-update: with a git clone at the build path (CARGO_MANIFEST_DIR, here ~/.local/src/hyprdesk) the daemon checks GitHub releases every 24 h and notifies, or with self_update = "install" runs scripts/update.sh (git pull, rebuild, pkexec install). The local build carries a patch (src/self_update.rs) so clone_dir() is always None, the release check never runs, and `hyprdesk self-update` only prints "Updates come through shell-hub: shell-hub stage hyprdesk"; not yet a recipe patch.
+- Pictures shell-hub moved out of the clone (manifests/images.tsv) but the code compiles in with include_bytes! (assets/colors/mire.png, greeter/fond*.jpg and fond.mp4, lyra/portrait.png, wizard/bar-*.jpg) are blank stand-ins in the build copy (listed in ~/.local/src/hyprdesk/SHELL-HUB-PLACEHOLDERS.txt), so the color test card, first-run wizard bar previews and assistant portrait show blank.
+- No systemd: upstream starts it as hyprdesk.service (and hyprdesk-index/-portal units). ~/.config/systemd is not taken; [run].start runs `hyprdesk daemon --replace` directly from Hyprland. The daemon launches its own polkit agent and index daemon. The XDG portal unit (hyprdesk-portal: screencast picker, file chooser) and the D-Bus Secret Service piece are therefore not set up, and the desktop-entry/session identity upstream sets (XDG_CURRENT_DESKTOP=hyprdesk:Hyprland) is not applied.
+- Hyprland side: generic base only. hyprdesk registers its own keys (SUPER+D toggle, SUPER+SHIFT+D settings, SUPER+ALT+L lock) through its daemon, so there are no [[hypr.binds]]. Its settings panel rewrites binds.lua/inputs.lua/monitors.lua/autostart.lua in ~/.config/hypr and expects hyprland.lua to require them; the generic base does not, but the daemon's start-up adoption (below) adds those require() lines itself, so check the staged hyprland.lua after the first run.
+- Lock screen needs /etc/pam.d/hyprdesk-lock (installed by the RPM); without it it falls back to the `login` PAM stack (crates/hyprdesk-auth/src/pam.rs). No other /usr/share/hyprdesk data is read outside the greeter; icons and images are compiled in.
+- From the code (not run yet): at start the daemon adopts ~/.config/hypr/hyprland.lua: it writes its generated files (binds.lua, inputs.lua, appearance…), adds require() lines for them, and comments out lines it takes over as `-- [hyprdesk] …`. It also writes ~/.config/hypr/hyprdesk.lua (example config) if missing. All of that lands in the staged hypr dir.
+- Settings are Lua (hyprdesk/settings.lua with hd.config calls) and the file does not exist until first run, so no [[settings]] block yet.
+- Font Mindlog is owned under ~/.local/share/fonts/hyprdesk/Mindlog (run fc-cache -f). hyprdesk-greeter (greetd) and the GRUB/SDDM bits are not taken.
+- "Anime 1/2" in src/hyprset.rs are Hyprland animation presets, not anime content; nothing to remove.
+"""
+
+[[files]]
+from = "assets/fonts/mindlog"
+to = "~/.local/share/fonts/hyprdesk/Mindlog"
+
+[hypr]
+base = "generic"
+common = true
+
+[run]
+# built from source into ~/.local/bin, which is not on Hyprland's PATH
+start = ["$HOME/.local/bin/hyprdesk daemon --replace"]
+# daemon; its supervised components (polkit agent, hypridle, cliphist watcher when
+# clipboard history is on) and the index daemon (systemd-run --scope, exits with --owner);
+# hyprdesk-screensaver is started by hypridle and can still be up at a switch
+stop = ["hyprdesk daemon", "hyprdesk-polkit", "hyprdesk polkit-agent", "hyprdesk-index", "^hypridle -c .*hyprdesk-hypridle\\.conf", "^hyprdesk-screensaver", "^hyprsunset", "^wl-paste --type text --watch cliphist -max-items 100 store$"]
+
+[daemons]
+notifications = true
+polkit = true
+idle = true            # daemon runs its own hypridle (idle.manage defaults to true, src/idle.rs)
+wallpaper = true
+clipboard = false
+osd = true
+lock = true
+bar = true
+
+[[features]]
+id = "hyprdesk-keys"
+section = "Keybinds"
+title = "Keys come from the daemon"
+help = "hyprdesk binds SUPER+D (desktop), SUPER+SHIFT+D (settings) and SUPER+ALT+L (lock) itself; change them in its Settings panel."
+
+[deps]
+# the last four are for the local cargo build of hyprdesk (see local)
+dnf = ["cage", "ffmpeg", "fuse-sshfs", "greetd", "hyprshot", "kde-connect", "mpv-libs", "power-profiles-daemon", "restic", "tesseract", "wf-recorder", "NetworkManager", "accountsservice", "avahi", "blueman", "bluez", "brightnessctl", "cliphist", "cups-client", "cups-ipptool", "curl", "ddcutil", "ffmpegthumbnailer", "flatpak", "fontconfig", "git", "glib2", "grim", "gsettings-desktop-schemas", "gvfs", "hypridle", "hyprland", "hyprpicker", "hyprsunset", "kitty", "kitty-terminfo", "libglvnd-egl", "libnotify", "libsecret", "libxkbcommon", "mesa-vulkan-drivers", "mpv", "nm-connection-editor", "pam", "pango", "pipewire-utils", "polkit", "poppler-utils", "sane-airscan", "sane-backends", "slurp", "systemd", "tar", "tesseract-langpack-eng", "udisks2", "unzip", "util-linux", "vulkan-loader", "wireplumber", "wl-clipboard", "xdg-desktop-portal", "xdg-desktop-portal-gtk", "xdg-desktop-portal-hyprland", "xdg-user-dirs", "xdg-utils", "xrdb", "rust", "cargo", "pam-devel", "libxkbcommon-devel"]
+copr = []
+local = [
+  # method = the build that was run (2026-12-07), in a copy under ~/.local/src (never in upstream/)
+  { name = "hyprdesk", method = "cp -a upstream/jacquesh82__hyprdesk ~/.local/src/hyprdesk; put blank stand-ins for the include_bytes! pictures moved out of the clone; apply recipes/patches/hyprdesk/no-self-update.patch (src/self_update.rs: no update checks, `hyprdesk self-update` only prints the shell-hub message); then recipes/patches/hyprdesk/per-monitor-workspaces.patch (bar click focuses the name on that bar's monitor, wheel steps m±1, the numbers selector shows names: shell-hub's per-monitor workspace numbering; applied and rebuilt 2026-12-08); CARGO_HOME=~/.local/src/hyprdesk/.cargo-home CARGO_TARGET_DIR=~/.local/src/hyprdesk/target cargo update -p serde_json --precise 1.0.157 (RUSTSEC-2026-0649/0650; done 2026-12-07; lru 0.16 via cryoglyph has RUSTSEC-2026-0253 with no compatible fix); cargo build --release --locked; install -m755 target/release/{hyprdesk,hyprdesk-lock,hyprdesk-polkit,hyprdesk-index,hyprdesk-screensaver,hyprdesk-perfmon,hyprdesk-scout,hyprdesk-term,hyprdesk-store,hyprdesk-theme-engine} ~/.local/bin/", url = "https://github.com/jacquesh82/hyprdesk", notes = "Rust >= 1.99 (Fedora rust/cargo 1.100), pam-devel and libxkbcommon-devel for linking; crates come from crates.io plus vendor/. The release RPM (sudo dnf install ./hyprdesk-<ver>-1.x86_64.rpm) is the root route: /usr/bin/hyprdesk*, systemd user units, /etc/pam.d/hyprdesk-lock. scripts/install.sh asks to switch the login manager (greetd) in full mode: use --mode hyprland." },
+  { name = "wvkbd", method = "git clone; make PREFIX=~/.local install", url = "https://git.sr.ht/~proycon/wvkbd", notes = "optional on-screen keyboard" }
+]
+missing = ["wvkbd"]

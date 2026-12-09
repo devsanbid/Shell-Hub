@@ -1,0 +1,71 @@
+diff -ruN a/panacea/scripts/update.sh b/panacea/scripts/update.sh
+--- a/panacea/scripts/update.sh	2026-12-07 00:41:00.219430507 -0800
++++ b/panacea/scripts/update.sh	2026-12-07 12:35:00.618191630 -0800
+@@ -707,9 +707,13 @@
+ 
+ }
+ 
++# shell-hub: this copy is staged by shell-hub, which re-applies its patches on every stage. Fetching
++# Panacea from GitHub and reinstalling over it would undo them, so check and apply only say where updates
++# come from (cmd_check and cmd_apply are not called).
++SHELLHUB_MSG="Updates come through shell-hub: shell-hub stage panacea"
+ case "${1:-check}" in
+-    check)   cmd_check ;;
+-    apply)   cmd_apply ;;
++    check)   echo "status=shellhub"; echo "version=$(current_version)" ;;
++    apply)   echo "$SHELLHUB_MSG"; notify-send -a Panacea Panacea "$SHELLHUB_MSG" 2>/dev/null || true ;;
+     version) current_version ;;
+     *) echo "usage: update.sh [check|apply|version]" >&2; exit 1 ;;
+ esac
+diff -ruN a/panacea/SetSystem.qml b/panacea/SetSystem.qml
+--- a/panacea/SetSystem.qml	2026-12-07 00:41:00.217244071 -0800
++++ b/panacea/SetSystem.qml	2026-12-07 12:35:00.620509555 -0800
+@@ -221,6 +221,7 @@
+                           ? page.sys.tr("Обновление…") + " " + page.stepName(page.sys.updStep)
+                           : page.sys.updChecking ? page.sys.tr("Проверка…")
+                           : page.sys.updateAvailable ? page.sys.tr("Доступна новая версия")
++                          : page.sys.updStatus === "shellhub" ? "Updates come through shell-hub: shell-hub stage panacea"
+                           : page.sys.updStatus === "current" ? page.sys.tr("Установлена последняя версия")
+                           : page.sys.updStatus === "offline" ? page.sys.tr("Нет связи с GitHub")
+                           : page.sys.updStatus === "unknown" ? page.sys.tr("Версия неизвестна: ставили не установщиком")
+@@ -252,7 +253,7 @@
+                 Layout.preferredWidth: Math.max(104, checkRow.implicitWidth + 24)
+                 Layout.preferredHeight: 32
+                 radius: 10
+-                visible: !page.sys.updBusy
++                visible: false   // shell-hub: no update check (was !page.sys.updBusy)
+                 color: checkMa.containsMouse
+                        ? Qt.rgba(page.sys.colFg.r, page.sys.colFg.g, page.sys.colFg.b, 0.14)
+                        : Qt.rgba(page.sys.colFg.r, page.sys.colFg.g, page.sys.colFg.b, 0.06)
+@@ -312,7 +313,7 @@
+                 Layout.preferredWidth: Math.max(120, updRow.implicitWidth + 24)
+                 Layout.preferredHeight: 32
+                 radius: 10
+-                visible: page.sys.updateAvailable || page.sys.updBusy
++                visible: false   // shell-hub: no Update button (was page.sys.updateAvailable || page.sys.updBusy)
+                 opacity: page.sys.updBusy ? 0.6 : 1
+                 color: updMa.containsMouse && !page.sys.updBusy
+                        ? Qt.rgba(page.sys.colOn.r, page.sys.colOn.g, page.sys.colOn.b, 0.34)
+diff -ruN a/panacea/shell.qml b/panacea/shell.qml
+--- a/panacea/shell.qml	2026-12-07 00:41:00.219430507 -0800
++++ b/panacea/shell.qml	2026-12-07 12:35:00.620268253 -0800
+@@ -1044,7 +1044,8 @@
+     // а update.sh сверяет её с концом ветки на GitHub. Хеш коммита меняется от
+     // любой правки — и от новых файлов, и от изменений в старых, и от удалений,
+     // поэтому одного сравнения хватает, чтобы поймать всё сразу.
+-    property string updStatus: ""      // "" | current | behind | unknown | offline
++    // shell-hub: "shellhub" = updates come through shell-hub (no GitHub checks)
++    property string updStatus: "shellhub"      // "" | current | behind | unknown | offline | shellhub
+     property string updSubject: ""     // заголовок последнего коммита
+     property string updLatest: ""      // хеш на GitHub
+     property string updCurrent: ""     // хеш, с которого ставили
+@@ -1378,8 +1379,7 @@
+ 
+     // Первая проверка не на старте: при входе в систему сеть ещё поднимается,
+     // и запрос почти наверняка не прошёл бы.
+-    Timer { interval: 45000; running: true; onTriggered: root.checkUpdate() }
+-    Timer { interval: 6 * 3600 * 1000; running: true; repeat: true; onTriggered: root.checkUpdate() }
++    // shell-hub: no update checks (updates come through shell-hub: shell-hub stage panacea)
+ 
+     readonly property string scriptDir:
+         Quickshell.env("HOME") + "/.config/panacea/scripts"

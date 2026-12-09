@@ -1,0 +1,15 @@
+diff -ruN a/src/quickshell/core/StartupTransition.qml b/src/quickshell/core/StartupTransition.qml
+--- a/src/quickshell/core/StartupTransition.qml	2026-12-07 14:14:15.213671875 -0800
++++ b/src/quickshell/core/StartupTransition.qml	2026-12-07 14:14:15.219186053 -0800
+@@ -51,7 +51,10 @@
+         to: 1
+         duration: 400
+         easing.type: Easing.InOutQuad
+-        onFinished: console.log("ANSERIN_STARTUP_BLACK")
++        // shell-hub: console.info, not console.log: Fedora's quickshell hides debug-level
++        // (console.log) output by default, so swap-shell.py never saw this marker, timed
++        // out after 20 s and never started the shell.
++        onFinished: console.info("ANSERIN_STARTUP_BLACK")
+     }
+ 
+     NumberAnimation {

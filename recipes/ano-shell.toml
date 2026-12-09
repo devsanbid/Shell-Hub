@@ -1,0 +1,235 @@
+# ano-shell: macOS/iOS "liquid glass" Quickshell shell with C++ QML plugins (AnoShell.*) and a Python CLI.
+id = "ano-shell"
+name = "ano-shell"
+group = "shell"
+parent = ""
+upstream = "Abdoul273/ano-shell"
+commit = "7bc0c0cf80d546899fea591e5b606ae739bfaf68"
+license = "GPL-3.0"
+toolkit = "quickshell (Qt6/QML) + custom C++ QML plugins AnoShell.* (cmake)"
+description = "macOS/iOS style Quickshell shell with glass shaders, dock, island, spotlight and its own CLI tools."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "macOS-style glass: dock, island and spotlight"
+notes = """
+- Needs, before it works: the C++ plugins (cmake, install to ~/.local with INSTALL_QMLDIR=$HOME/.local/lib64/qt6/qml)
+  and the `ano-shell` CLI (pip --user from cli/): see [deps].local. run.start sets QML_IMPORT_PATH for the plugins.
+  Built 2026-12-07 from 7bc0c0c in ~/.local/src/ano-shell (upstream copy with this recipe's anime + Fedora patches
+  applied by stage._remove_anime; its `install` script deleted so `ano-shell setup` can't find and run it).
+  ENABLE_MODULES="plugin;shapes": the "shell" module would install a second copy of the QML to
+  <prefix>/etc/xdg/quickshell/ano-shell, "extras" only a version helper. Shapes fetches m3shapes from GitHub at configure.
+  The CLI's deps come from Fedora (python3-pillow, python3-materialyoucolor), hence pip --no-deps.
+- `ano-shell shell -d` runs `qs -c ano-shell -n -d` (config ~/.config/quickshell/ano-shell, the profile's link).
+  Only run.start sets QML_IMPORT_PATH. The other launch paths don't: shell.conf's exec-once (runs when Hyprland
+  starts with this profile active, i.e. at login), Super+Alt+L and Super+Shift+R (`ano-shell shell -r`). Those
+  get "module AnoShell.Config is not installed". To fix it, patch shell.conf with `env = QML_IMPORT_PATH,...`, or put
+  `//@ pragma DefaultEnv QML_IMPORT_PATH=<absolute path>` at the top of shell.qml (offscreen test: works; the
+  pragma doesn't expand $HOME).
+- Hyprland: upstream's standalone/hyprland.conf (converted with conf2lua) sources shell.conf and gestures.conf;
+  fedora-hypr.patch makes those `source` lines relative (they pointed at ~/.config/ano-shell/hypr/) and swaps
+  polkit-gnome for /usr/libexec/hyprpolkitagent. colors.conf is generated at runtime by `ano-shell scheme`
+  (conf2lua reads it at runtime); until it exists the Hyprland colors fall back.
+- Tool style.css files @import with @HOME@ upstream; patched to relative paths (../../.local/state/..., ../ano-shell/tools-base.css).
+  If the tools show no theme, check that GTK resolves them through the symlink.
+- Not taken: systemd user units (ano-shell.service etc.), kitty/fish/fastfetch/starship configs, sddm/plymouth, qtengine setup
+  (Darkly/qtengine themes not installed -> Qt apps are not glass). ~/.config/ano-shell/ is runtime state (lang.json, glass.json,
+  island.json, hypr/colors.conf) and is left to the CLI; only tools-base.css inside it is owned.
+- Anime: no-kaomoji.patch removes the Kaomoji category from both emoji pickers that share the `ano-emoji-pro serve`
+  backend (the shell's Super+. picker, modules/spotlight/Emoji.qml, and the standalone GTK tool bin/ano-emoji-pro):
+  kaomoji are filtered out of emojis.txt when loaded (also covers the pip-installed CLI's copy), the two kaomoji lines
+  are dropped from the staged emojis.txt, and the keycap emoji (#️⃣ 1️⃣ ...) that were miscounted as kaomoji now
+  land in Symboles. Plain emoji, symbols and Nerd Font glyphs are unchanged. Otherwise no anime content (the other
+  grep hits are French "animé").
+"""
+# survey: start_cmd = "ano-shell shell -d   (CLI launches qs -c ano-shell; hypr exec-once and systemd user unit ano-shell.service). Equivalent: qs -c ano-shell"
+# qml-import-path.patch: QML_IMPORT_PATH for the login start and restart binds (the plugins are in ~/.local)
+# per-monitor-workspaces.patch: bar, island and workspace HUD count this monitor's workspaces and show names, wheel m+-1, window info and mission control by name, mission control digit keys by place (shell-hub's per-monitor workspace numbering)
+patches = ["ano/fedora-hypr.patch", "ano/qml-import-path.patch", "ano/per-monitor-workspaces.patch"]
+
+[[files]]
+from = "shell"
+to = "quickshell/ano-shell"
+
+[[files]]
+from = "config/tools/tools-base.css"
+to = "ano-shell/tools-base.css"
+
+[[files]]
+from = "config/tools/ano-clipboard-pro"
+to = "ano-clipboard-pro"
+
+[[files]]
+from = "config/tools/ano-clock"
+to = "ano-clock"
+
+[[files]]
+from = "config/tools/ano-display-pro"
+to = "ano-display-pro"
+
+[[files]]
+from = "config/tools/ano-emoji-pro"
+to = "ano-emoji-pro"
+
+[[files]]
+from = "config/tools/ano-shortcuts"
+to = "ano-shortcuts"
+
+[[files]]
+from = "config/tools/ano-spotlight"
+to = "ano-spotlight"
+
+[[files]]
+from = "config/sounds"
+to = "~/.local/share/ano-shell/sounds"
+
+[[files]]
+from = "cli/ano_shell/data/emojis.txt"
+to = "~/.local/share/ano-shell/emojis.txt"
+
+[[files]]
+from = "bin/aethernotes-notes"
+to = "~/.local/bin/aethernotes-notes"
+
+[[files]]
+from = "bin/ano-agents"
+to = "~/.local/bin/ano-agents"
+
+[[files]]
+from = "bin/ano-animwall"
+to = "~/.local/bin/ano-animwall"
+
+[[files]]
+from = "bin/ano-clipboard-pro"
+to = "~/.local/bin/ano-clipboard-pro"
+
+[[files]]
+from = "bin/ano-clock"
+to = "~/.local/bin/ano-clock"
+
+[[files]]
+from = "bin/ano-dictate"
+to = "~/.local/bin/ano-dictate"
+
+[[files]]
+from = "bin/ano-display-pro"
+to = "~/.local/bin/ano-display-pro"
+
+[[files]]
+from = "bin/ano-emoji-pro"
+to = "~/.local/bin/ano-emoji-pro"
+
+[[files]]
+from = "bin/ano-katana-voice"
+to = "~/.local/bin/ano-katana-voice"
+
+[[files]]
+from = "bin/ano-logout"
+to = "~/.local/bin/ano-logout"
+
+[[files]]
+from = "bin/ano-quit-app"
+to = "~/.local/bin/ano-quit-app"
+
+[[files]]
+from = "bin/ano-shortcuts"
+to = "~/.local/bin/ano-shortcuts"
+
+[[files]]
+from = "bin/ano-siri"
+to = "~/.local/bin/ano-siri"
+
+[[files]]
+from = "bin/ano-spotlight"
+to = "~/.local/bin/ano-spotlight"
+
+[[files]]
+from = "bin/ano-transfers"
+to = "~/.local/bin/ano-transfers"
+
+[[files]]
+from = "bin/ano-watch"
+to = "~/.local/bin/ano-watch"
+
+[[files]]
+from = "bin/ano-write"
+to = "~/.local/bin/ano-write"
+
+[[files]]
+from = "bin/auratask-tasks"
+to = "~/.local/bin/auratask-tasks"
+
+[[files]]
+from = "bin/bt-audio-autoswitch"
+to = "~/.local/bin/bt-audio-autoswitch"
+
+[[files]]
+from = "bin/monter-volume-windows"
+to = "~/.local/bin/monter-volume-windows"
+
+[[files]]
+from = "bin/swappy"
+to = "~/.local/bin/swappy"
+
+[hypr]
+format = "conf"
+from = "config/hypr"
+entry = "standalone/hyprland.conf"
+common = true
+
+[run]
+start = [
+  "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP QT_QPA_PLATFORMTHEME PATH",
+  "mpris-proxy",
+  "sh -c 'export PATH=\"$HOME/.local/bin:$PATH\" QML_IMPORT_PATH=\"$HOME/.local/lib64/qt6/qml\" QML2_IMPORT_PATH=\"$HOME/.local/lib64/qt6/qml\"; exec ano-shell shell -d'",
+  "hyprctl setcursor macOS 24",
+  "wl-paste --type text --watch cliphist store",
+  "wl-paste --type image --watch cliphist store",
+  "sh -c 'sleep 2; exec $HOME/.local/bin/ano-display-pro --apply-saved'",
+]
+stop = [
+  "qs -c ano-shell",
+  "ano-shell shell",
+  "wl-paste --type (text|image) --watch cliphist store",
+  "bin/mpris-proxy|^mpris-proxy",
+]
+oneshot = [
+  "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP QT_QPA_PLATFORMTHEME PATH",
+  "hyprctl setcursor macOS 24",
+  "sh -c 'sleep 2; exec $HOME/.local/bin/ano-display-pro --apply-saved'",
+]
+# The session's secret service is oo7 (shell-hub setup), so upstream's
+# gnome-keyring-daemon start is left out.
+
+[daemons]
+notifications = true   # services/Notifs.qml
+polkit = false         # only hyprpolkitagent (systemd user unit / fallback); no PolkitAgent in the shell
+idle = true            # modules/IdleMonitors.qml
+wallpaper = true       # the shell draws it
+clipboard = true       # wl-paste --watch cliphist store (shell.conf)
+osd = true
+lock = true
+bar = true
+
+[anime]
+delete = []
+patches = ["ano/no-kaomoji.patch"]
+note = "kaomoji category of the emoji pickers (shell Emoji.qml + ano-emoji-pro GTK tool, one backend), its i18n string and shortcut-help mention"
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/ano-shell/glass.json"
+
+[deps]
+dnf = ["adw-gtk3-theme", "cascadia-code-nf-fonts", "eza", "fftw", "fftw-devel", "fish", "gnome-keyring", "google-noto-sans-fonts", "google-rubik-fonts", "libqalculate-devel", "papirus-icon-theme", "pipewire-devel", "power-profiles-daemon", "python3-build", "python3-flask", "python3-installer", "python3-rich", "python3-scipy", "python3-webrtcvad", "python3-wheel", "qt6-qtbase-devel", "qt6-qtbase-private-devel", "qt6-qtdeclarative-devel", "qt6-qtshadertools-devel", "sddm", "wtype", "ydotool", "NetworkManager", "accountsservice", "bluez", "brightnessctl", "btop", "cliphist", "cmake", "dconf", "ddcutil", "fastfetch", "fd-find", "ffmpeg-free", "firefox", "gcc-c++", "git", "google-noto-color-emoji-fonts", "grim", "gtk4", "hyprland", "hyprpicker", "hyprpolkitagent", "hyprsunset", "jq", "kitty", "libnotify", "libqalculate", "libxml2", "lm_sensors", "mpv", "nautilus", "ninja-build", "ntfs-3g", "pipewire", "pipewire-alsa", "pipewire-pulseaudio", "pkgconf-pkg-config", "psmisc", "python3", "python3-gobject", "python3-mutagen", "python3-numpy", "python3-pillow", "python3-pip", "python3-setuptools", "qt6-qtbase", "qt6-qtdeclarative", "qt6-qtimageformats", "qt6-qtmultimedia", "qt6-qtquick3d", "qt6-qtshadertools", "qt6-qtsvg", "qt6-qtwayland", "quickshell", "slurp", "sound-theme-freedesktop", "sushi", "swappy", "udisks2", "upower", "wireplumber", "wl-clipboard", "xdg-desktop-portal", "xdg-desktop-portal-gtk", "xdg-desktop-portal-hyprland", "xdg-user-dirs", "yt-dlp", "zoxide"]
+copr = [{ repo = "atim/starship", packages = ["starship"] }, { repo = "avengemedia/dms", packages = ["material-symbols-fonts"] }]
+local = [
+  # method = the build that was run (2026-12-07); ENABLE_MODULES drops the "shell" module's second QML copy
+  { name = "AnoShell C++ plugins + shell + ano-shell CLI", method = "in a patched copy (~/.local/src/ano-shell, see notes): cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$HOME/.local -DINSTALL_QMLDIR=$HOME/.local/lib64/qt6/qml -DENABLE_MODULES='plugin;shapes' -DVERSION=1.2.0; cmake --build build; cmake --install build; then pip install --user --no-build-isolation --no-deps ./cli", url = "https://github.com/Abdoul273/ano-shell", notes = "Need QML_IMPORT_PATH=$HOME/.local/lib64/qt6/qml for qs. Installs only ~/.local/lib64/qt6/qml/AnoShell/ and ~/.local/bin/ano-shell (+ site-packages). Installer ./install copies shell to ~/.config/quickshell/ano-shell; the upstream default writes plugins to /usr/lib/qt6/qml (sudo)." },
+  { name = "materialyoucolor", method = "pip install --user materialyoucolor", url = "https://pypi.org/project/materialyoucolor/", notes = "Also needs pillow (dnf)." },
+  { name = "darkly (Qt style, optional)", method = "git clone; cmake -B build -DCMAKE_INSTALL_PREFIX=$HOME/.local; cmake --build build; cmake --install build", url = "https://github.com/Bali10050/Darkly", notes = "Needs KDE Frameworks 6 devel packages." },
+  { name = "qtengine (Qt6 platform theme)", method = "git clone; cmake -B build -DCMAKE_INSTALL_PREFIX=$HOME/.local; cmake --build build; cmake --install build", url = "https://github.com/kossLAN/qtengine", notes = "COPR errornointernet/packages (enabled) lists qtengine builds for fedora-45 via API but its repodata currently only contains wallust; re-check with dnf makecache --refresh. Needs QT_PLUGIN_PATH to include ~/.local/lib64/qt6/plugins." },
+  { name = "gpu-screen-recorder", method = "git clone; meson setup build --prefix=$HOME/.local; ninja -C build install (or Flathub com.dec05eba.gpu_screen_recorder)", url = "https://git.dec05eba.com/gpu-screen-recorder", notes = "Not in enabled Fedora repos/COPRs. Needs libdrm-devel, libX11/libXcomposite/libXrandr/libXdamage devel, wayland, pipewire, libva, vulkan headers, ffmpeg devel (ffmpeg-free-devel)." },
+  { name = "JetBrainsMono Nerd Font", method = "download tar.xz to ~/.local/share/fonts/JetBrainsMonoNF, then fc-cache -f", url = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz", notes = "Not packaged in Fedora; jetbrains-mono-fonts (non-Nerd) is installed but lacks glyphs." },
+  { name = "macOS cursor theme", method = "download macOS.tar.xz to ~/.local/share/icons/macOS (installer does this itself)", url = "https://github.com/ful1e5/apple_cursor/releases/download/v2.0.1/macOS.tar.xz", notes = "" },
+  { name = "google-genai (optional AI features)", method = "pip install --user google-genai", url = "https://pypi.org/project/google-genai/", notes = "" }
+]
+missing = ["polkit-gnome", "pwvucontrol"]

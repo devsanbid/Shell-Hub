@@ -1,0 +1,196 @@
+--- a/modules/bar/components/HWorkspaces.qml
++++ b/modules/bar/components/HWorkspaces.qml
+@@ -205,7 +205,7 @@
+                             id: shapeNum
+ 
+                             anchors.centerIn: parent
+-                            text: String(cell.ws)
++                            text: cell.wsName
+                             color: cell.fgColour
+                             font: Tokens.font.label.medium
+                             opacity: root.numbersShown ? 1 : 0
+@@ -237,7 +237,7 @@
+                             if (Config.bar.workspaces.label)
+                                 return Config.bar.workspaces.label;
+ 
+-                            const name = cell.wsName == cell.ws ? cell.ws : Hypr.trimWsName(cell.wsName)[0];
++                            const name = cell.wsName;
+                             const capitalisation = Config.bar.workspaces.capitalisation;
+                             if (capitalisation === BarWorkspaceCapitalisation.Upper)
+                                 return String(name).toUpperCase();
+--- a/modules/bar/components/workspaces/Workspace.qml
++++ b/modules/bar/components/workspaces/Workspace.qml
+@@ -32,6 +32,8 @@
+     // NOTE(fork): with the pointer resting on the strip the mark steps aside for this workspace's
+     // number, so a bar of shapes can be read as numbers without changing the display type
+     property bool revealNumber: false
++    // shell-hub: a workspace is written as its Hyprland name, not its id
++    readonly property string wsName: Hypr.workspaceByAddress(ws)?.name ?? ws
+ 
+     readonly property list<HyprlandToplevel> toplevels: Hypr.toplevelsForWs(ws, GlobalConfig.bar.workspaces.ignoredTags)
+     readonly property bool isOccupied: toplevels.length > 0
+@@ -142,7 +144,7 @@
+ 
+             StyledText {
+                 anchors.centerIn: parent
+-                text: String(root.ws)
++                text: root.wsName
+                 color: root.fgColour
+                 font: Tokens.font.label.medium
+                 opacity: root.revealNumber ? 1 : 0
+@@ -184,7 +186,7 @@
+                     return label;
+ 
+                 const ws = Hypr.workspaceByAddress(root.ws);
+-                const wsName = !ws || Number.isInteger(Number(root.ws)) ? root.ws : Hypr.trimWsName(ws.name)[0];
++                const wsName = !ws ? root.ws : Number.isInteger(Number(root.ws)) ? ws.name : Hypr.trimWsName(ws.name)[0];
+ 
+                 const capitalisation = Config.bar.workspaces.capitalisation;
+                 if (capitalisation === BarWorkspaceCapitalisation.Upper)
+--- a/modules/bar/Bar.qml
++++ b/modules/bar/Bar.qml
+@@ -138,8 +138,9 @@
+             const specialWs = Config.bar.workspaces.specialWorkspaces ? Hypr.specialWorkspaceFor(mon)?.address : "";
+             if (specialWs)
+                 Hypr.toggleSpecial(specialWs);
+-            else if (mon.activeWorkspace && (angleDelta.y < 0 || mon.activeWorkspace.address !== "1"))
+-                Hypr.focusWorkspace(`r${angleDelta.y > 0 ? "-" : "+"}1`);
++            else if (mon.activeWorkspace && (angleDelta.y < 0 || Hypr.workspaces.values.some(w => w.id > 0 && w.monitor === mon && w.id < mon.activeWorkspace.id)))
++                // shell-hub: m (this monitor's existing workspaces), not r (r+1 makes id + 1); up stops at its first one
++                Hypr.focusWorkspace(`m${angleDelta.y > 0 ? "-" : "+"}1`);
+         } else if (y < screen.height / 2 && Config.bar.scrollActions.volume) {
+             // Volume scroll on top half
+             if (angleDelta.y > 0)
+--- a/modules/bar/HBar.qml
++++ b/modules/bar/HBar.qml
+@@ -155,8 +155,9 @@
+         const ch = childAt(x, height / 2) as EntryWrapper;
+         if (ch?.entryId === "workspaces" && Config.bar.scrollActions.workspaces) {
+             const mon = Hypr.monitorFor(screen);
+-            if (angleDelta.y < 0 || mon.activeWorkspace?.id > 1)
+-                Hypr.focusWorkspace(`r${angleDelta.y > 0 ? "-" : "+"}1`);
++            if (angleDelta.y < 0 || Hypr.workspaces.values.some(w => w.id > 0 && w.monitor === mon && w.id < (mon.activeWorkspace?.id ?? 0)))
++                // shell-hub: m (this monitor's existing workspaces), not r (r+1 makes id + 1); up stops at its first one
++                Hypr.focusWorkspace(`m${angleDelta.y > 0 ? "-" : "+"}1`);
+         } else if (x < screen.width / 2 && Config.bar.scrollActions.volume) {
+             // Volume scroll on the left half
+             if (angleDelta.y > 0)
+--- a/modules/windowinfo/Buttons.qml
++++ b/modules/windowinfo/Buttons.qml
+@@ -88,12 +88,14 @@
+         }
+ 
+         Repeater {
+-            model: 10
++            // shell-hub: the workspaces of the window's monitor, by id, each labeled by its name
++            // (ids like 111 or 211 are the workspace engine's, not workspace numbers)
++            model: Hypr.workspaces.values.filter(w => w.id > 0 && w.monitor === (root.client?.workspace?.monitor ?? Hypr.focusedMonitor)).sort((a, b) => a.id - b.id)
+ 
+             WButton {
+-                required property int index
+-                readonly property int wsId: Math.floor((Math.max(1, Hypr.activeWsNumber) - 1) / 10) * 10 + index + 1
+-                readonly property bool isCurrent: root.client?.workspace?.address === String(wsId)
++                required property var modelData
++                readonly property int wsId: modelData.id
++                readonly property bool isCurrent: root.client?.workspace?.id === wsId
+ 
+                 onClicked: {
+                     Hypr.dispatch(`hl.dsp.window.move({ window = "address:0x${root.client?.address}", workspace = "${wsId}", follow = true })`);
+@@ -101,7 +103,7 @@
+ 
+                 color: isCurrent ? Colours.tPalette.m3surfaceContainerHighest : Colours.palette.m3tertiaryContainer
+                 textColor: isCurrent ? Colours.palette.m3onSurface : Colours.palette.m3onTertiaryContainer
+-                text: wsId
++                text: String(modelData.name || wsId).replace(/\uFEFF/g, "")
+                 disabled: isCurrent
+             }
+         }
+--- a/modules/overview/Content.qml
++++ b/modules/overview/Content.qml
+@@ -43,37 +43,37 @@
+     }
+ 
+     // How many windows the overview is showing in all, for the header line
++    // (shell-hub: on this monitor, the only one the tiles show)
+     readonly property int windowCount: {
+         let n = 0;
+         for (const t of Hypr.toplevels.values)
+-            if ((t.workspace?.id ?? -1) > 0 && !Hypr.isToplevelIgnored(t, GlobalConfig.bar.workspaces.ignoredTags))
++            if ((t.workspace?.id ?? -1) > 0 && t.workspace.monitor === root.monitor && !Hypr.isToplevelIgnored(t, GlobalConfig.bar.workspaces.ignoredTags))
+                 n++;
+         return n;
+     }
+ 
+-    // Every workspace the overview can show, in order, split into pages of ten. By default
+-    // that is every workspace in groups of ten (matching the keybinds), out to the last group
+-    // that has a window or is focused plus one empty group so a fresh one can be reached.
+-    // With "only in use" it is just the workspaces with windows, the focused one and the
+-    // first free number, so none of the empty ones in between.
++    // Every workspace the overview can show, in order, split into pages of ten.
++    // shell-hub: ids like 111 or 211 are the workspace engine's (monitor slot * 100 + row * 10
++    // + column), not places 1..N. The tiles are this monitor's workspaces in id order, plus one
++    // empty one to go to or drop a window on: the engine's next row after the last one with
++    // windows (S*100 + (row + 1)*10 + 1), or with plain ids the lowest free id. Hyprland only
++    // keeps workspaces that have windows or are on screen, so "only in use" gives the same list.
+     readonly property var workspaceIds: {
+-        const per = root.perPage;
+-        if (GlobalConfig.overview.onlyInUse) {
+-            const ids = new Set(root.occupiedIds);
+-            if (root.activeWsId > 0)
+-                ids.add(root.activeWsId);
+-            let free = 1;
+-            while (ids.has(free))
++        const ids = Hypr.workspaces.values.filter(w => w.id > 0 && w.monitor === root.monitor).map(w => w.id);
++        let free = 0;
++        if (Math.max(0, ...ids) >= 100) {
++            const last = Math.max(0, ...root.occupiedIds.filter(id => ids.includes(id)));
++            if (last >= 100 && last % 100 < 90)
++                free = Math.floor(last / 10) * 10 + 11;
++        } else if (ids.length > 0) {
++            const used = Hypr.workspaces.values.map(w => w.id);
++            free = 1;
++            while (used.includes(free))
+                 free++;
+-            ids.add(free);
+-            return [...ids].sort((a, b) => a - b);
+         }
+-
+-        const highest = Math.max(1, root.activeWsId, ...root.occupiedIds);
+-        const groups = Math.floor((highest - 1) / per) + 2;
+-        return Array.from({
+-            length: groups * per
+-        }, (_, i) => i + 1);
++        if (free > 0 && !ids.includes(free))
++            ids.push(free);
++        return ids.sort((a, b) => a - b);
+     }
+     readonly property int pageCount: Math.max(1, Math.ceil(root.workspaceIds.length / root.perPage))
+     property int page: 0
+--- a/modules/overview/WorkspaceCard.qml
++++ b/modules/overview/WorkspaceCard.qml
+@@ -96,9 +96,11 @@
+     }
+     readonly property bool occupied: root.windows.length > 0
+ 
++    // shell-hub: the name ("1", "2-3") without the engine's U+FEFF marks, not the id. The empty
++    // tile for a workspace not made yet gets the name the engine will give it: its row.
+     readonly property string wsLabel: {
+-        const name = root.workspace?.name;
+-        return name && name !== String(root.wsId) ? name : String(root.wsId);
++        const name = String(root.workspace?.name ?? "").replace(/\uFEFF/g, "");
++        return name || String(root.wsId >= 100 ? Math.floor(root.wsId % 100 / 10) : root.wsId);
+     }
+ 
+     // Windows report logical layout coordinates, so they are placed relative to the usable part
+--- a/services/Hypr.qml
++++ b/services/Hypr.qml
+@@ -118,7 +118,8 @@
+         if (!address || !dir)
+             return;
+ 
+-        const previous = root.focusedWorkspace?.name ?? "1";
++        // shell-hub: back by id, since a name like "1" is read as id 1 (the engine's ids are 111, 211...)
++        const previous = (root.focusedWorkspace?.id ?? 0) > 0 ? root.focusedWorkspace.id : root.focusedWorkspace?.name ?? "1";
+         root.focusWorkspace(ws);
+         if (besideAddress)
+             root.focusWindow(besideAddress);

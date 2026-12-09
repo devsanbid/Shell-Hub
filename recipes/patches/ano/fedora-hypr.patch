@@ -1,0 +1,87 @@
+diff -ruN a/config/hypr/shell.conf b/config/hypr/shell.conf
+--- a/config/hypr/shell.conf	2026-12-07 00:40:11.511456463 -0800
++++ b/config/hypr/shell.conf	2026-12-07 04:04:09.493544907 -0800
+@@ -161,4 +161,4 @@
+ bindle = , XF86AudioLowerVolume, exec, sh -c 'wpctl set-mute @DEFAULT_AUDIO_SINK@ 0; wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-'
+ 
+ # Gestes pavé tactile macOS + animations macSpace
+-source = ~/.config/ano-shell/hypr/gestures.conf
++source = ./gestures.conf
+diff -ruN a/config/hypr/standalone/hyprland.conf b/config/hypr/standalone/hyprland.conf
+--- a/config/hypr/standalone/hyprland.conf	2026-12-07 00:40:11.511456463 -0800
++++ b/config/hypr/standalone/hyprland.conf	2026-12-07 04:04:09.493034714 -0800
+@@ -11,7 +11,7 @@
+ 
+ # Agents système essentiels
+ exec-once = gnome-keyring-daemon --start --components=secrets
+-exec-once = /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
++exec-once = /usr/libexec/hyprpolkitagent
+ exec-once = mpris-proxy
+ 
+ input {
+@@ -118,4 +118,4 @@
+ bindm = SUPER, X, resizewindow
+ 
+ # Intégration complète d'Ano Shell (Liquid Glass, raccourcis, gestes, démarrage)
+-source = ~/.config/ano-shell/hypr/shell.conf
++source = ../shell.conf
+diff -ruN a/config/tools/ano-clipboard-pro/style.css b/config/tools/ano-clipboard-pro/style.css
+--- a/config/tools/ano-clipboard-pro/style.css	2026-12-07 00:40:11.527483365 -0800
++++ b/config/tools/ano-clipboard-pro/style.css	2026-12-07 04:04:09.494292842 -0800
+@@ -1,5 +1,5 @@
+-@import url("file://@HOME@/.local/state/ano-shell/theme/ano-tools.css");
+-@import url("file://@HOME@/.config/ano-shell/tools-base.css");
++@import url("../../.local/state/ano-shell/theme/ano-tools.css");
++@import url("../ano-shell/tools-base.css");
+ 
+ /* Presse-papiers — spécificités (la base commune est dans ~/.config/ano-shell/tools-base.css) */
+ .sidebar { min-width: 164px; }
+diff -ruN a/config/tools/ano-clock/style.css b/config/tools/ano-clock/style.css
+--- a/config/tools/ano-clock/style.css	2026-12-07 00:40:11.527483365 -0800
++++ b/config/tools/ano-clock/style.css	2026-12-07 04:04:09.494356523 -0800
+@@ -1,4 +1,4 @@
+-@import url("file://@HOME@/.local/state/ano-shell/theme/ano-tools.css");
++@import url("../../.local/state/ano-shell/theme/ano-tools.css");
+ 
+ /* Horloge Caelestia — minuteur, chrono, pomodoro, alarmes en liquid glass.
+  * Le flou vient de Hyprland ; les couleurs suivent le thème (fond d'écran).
+diff -ruN a/config/tools/ano-display-pro/style.css b/config/tools/ano-display-pro/style.css
+--- a/config/tools/ano-display-pro/style.css	2026-12-07 00:40:11.527483365 -0800
++++ b/config/tools/ano-display-pro/style.css	2026-12-07 04:04:09.494393933 -0800
+@@ -1,5 +1,5 @@
+-@import url("file://@HOME@/.local/state/ano-shell/theme/ano-tools.css");
+-@import url("file://@HOME@/.config/ano-shell/tools-base.css");
++@import url("../../.local/state/ano-shell/theme/ano-tools.css");
++@import url("../ano-shell/tools-base.css");
+ 
+ /* Projection d'écran — spécificités */
+ .body { padding: 16px 18px 14px; }
+diff -ruN a/config/tools/ano-emoji-pro/style.css b/config/tools/ano-emoji-pro/style.css
+--- a/config/tools/ano-emoji-pro/style.css	2026-12-07 00:40:11.527483365 -0800
++++ b/config/tools/ano-emoji-pro/style.css	2026-12-07 04:04:09.494408803 -0800
+@@ -1,5 +1,5 @@
+-@import url("file://@HOME@/.local/state/ano-shell/theme/ano-tools.css");
+-@import url("file://@HOME@/.config/ano-shell/tools-base.css");
++@import url("../../.local/state/ano-shell/theme/ano-tools.css");
++@import url("../ano-shell/tools-base.css");
+ 
+ /* Emojis — spécificités */
+ .sidebar { min-width: 168px; }
+diff -ruN a/config/tools/ano-shortcuts/style.css b/config/tools/ano-shortcuts/style.css
+--- a/config/tools/ano-shortcuts/style.css	2026-12-07 00:40:11.527483365 -0800
++++ b/config/tools/ano-shortcuts/style.css	2026-12-07 04:04:09.494426223 -0800
+@@ -1,4 +1,4 @@
+-@import url("file://@HOME@/.local/state/ano-shell/theme/ano-tools.css");
++@import url("../../.local/state/ano-shell/theme/ano-tools.css");
+ 
+ /* Aide-mémoire des raccourcis — liquid glass (le flou vient de Hyprland) */
+ window {
+diff -ruN a/config/tools/ano-spotlight/style.css b/config/tools/ano-spotlight/style.css
+--- a/config/tools/ano-spotlight/style.css	2026-12-07 00:40:11.527483365 -0800
++++ b/config/tools/ano-spotlight/style.css	2026-12-07 04:04:09.494453693 -0800
+@@ -1,4 +1,4 @@
+-@import url("file://@HOME@/.local/state/ano-shell/theme/ano-tools.css");
++@import url("../../.local/state/ano-shell/theme/ano-tools.css");
+ 
+ /* Caelestia Spotlight — recherche et calculatrice en liquid glass.
+  * Le flou vient de Hyprland ; ici seuls les fonds sont translucides. */

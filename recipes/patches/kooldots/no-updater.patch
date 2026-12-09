@@ -1,0 +1,17 @@
+diff -ruN a/config/hypr/scripts/KooLsDotsUpdate.sh b/config/hypr/scripts/KooLsDotsUpdate.sh
+--- a/config/hypr/scripts/KooLsDotsUpdate.sh	2026-12-07 00:40:40.674123369 -0800
++++ b/config/hypr/scripts/KooLsDotsUpdate.sh	2026-12-07 12:37:35.316529832 -0800
+@@ -10,6 +10,13 @@
+ 
+ set -euo pipefail
+ 
++# shell-hub: this profile is staged by shell-hub, so there is nothing to compare with GitHub and no
++# "Update Available" prompt (KoolDots' own upgrade, copy.sh, would replace the profile and download
++# Wallpaper-Bank). Updates come through shell-hub.
++notify-send -u low "KooL Hyprland" "Updates come through shell-hub: shell-hub stage kooldots" 2>/dev/null || true
++echo "Updates come through shell-hub: shell-hub stage kooldots"
++exit 0
++
+ # Local Paths & URLs
+ config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+ env_lua="$config_dir/lua/env.lua"

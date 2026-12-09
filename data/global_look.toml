@@ -1,0 +1,173 @@
+# The Global page's "Look" card: opacity, blur, shape and motion for every
+# shell. Plain data: the settings center builds one row per item, in order,
+# under its group's heading.
+#
+# An item with `option` is a Hyprland setting, kept in global.lua's
+# `hyprland` table like any other global Hyprland setting (left out = each
+# shell's own value). An item with `layer` is a field of global.lua's
+# `layers` table (blur behind the shells' bars, panels and menus).
+#
+#   kind     switch | percent (a 0..1 value shown as %) | number | choice
+#   min/max  the range a slider offers (percent: 0..1)
+#   step     slider step (percent: 0.05 = 5 %)
+#   choices  [label, value] pairs for a choice
+#   needs    another item's option or layer that must be on for this one
+#            to do anything (the row says so and is grayed out)
+
+[[group]]
+title = "Windows"
+
+[[group.item]]
+option = "decoration:active_opacity"
+label = "Window opacity"
+sub = "The window you're using. Below 100 % you see through it."
+kind = "percent"
+min = 0.3
+max = 1.0
+step = 0.05
+
+[[group.item]]
+option = "decoration:inactive_opacity"
+label = "Other windows' opacity"
+sub = "Every window you're not using."
+kind = "percent"
+min = 0.3
+max = 1.0
+step = 0.05
+
+[[group.item]]
+option = "decoration:dim_inactive"
+label = "Dim other windows"
+sub = "Darken the windows you're not using."
+kind = "switch"
+
+[[group.item]]
+option = "decoration:dim_strength"
+label = "How much to dim"
+kind = "percent"
+min = 0.05
+max = 1.0
+step = 0.05
+needs = "decoration:dim_inactive"
+
+[[group]]
+title = "Blur"
+
+[[group.item]]
+option = "decoration:blur:enabled"
+label = "Blur"
+sub = "Blur what's behind see-through windows. The shell's blur below needs it too."
+kind = "switch"
+
+[[group.item]]
+option = "decoration:blur:size"
+label = "Blur strength"
+kind = "number"
+min = 1
+max = 20
+step = 1
+needs = "decoration:blur:enabled"
+
+[[group.item]]
+option = "decoration:blur:passes"
+label = "Blur smoothness"
+sub = "More passes look smoother and cost more."
+kind = "number"
+min = 1
+max = 4
+step = 1
+needs = "decoration:blur:enabled"
+
+[[group.item]]
+option = "decoration:blur:variant"
+label = "Blur style"
+sub = "The animated ones keep the graphics card busy."
+kind = "choice"
+choices = [
+  ["Standard", 0],
+  ["Frost", 1],
+  ["Acrylic", 8],
+  ["Prism", 6],
+  ["Haze", 10],
+  ["Fluid jar", 5],
+  ["Water (follows the pointer)", 4],
+  ["Ripple (on clicks)", 2],
+  ["Drops (animated)", 3],
+  ["Heat shimmer (animated)", 7],
+  ["Aurora (animated)", 9],
+]
+needs = "decoration:blur:enabled"
+
+[[group.item]]
+option = "decoration:blur:popups"
+label = "Blur menus"
+sub = "Right-click menus and other popups of apps."
+kind = "switch"
+needs = "decoration:blur:enabled"
+
+[[group]]
+title = "Shell"
+
+[[group.item]]
+layer = "blur"
+label = "Blur behind the shell"
+sub = "Bars, panels, launchers and notifications that are see-through get the blur. How see-through they are is each shell's own setting."
+kind = "switch"
+needs = "decoration:blur:enabled"
+
+[[group.item]]
+layer = "blur_popups"
+label = "Blur the shell's menus"
+sub = "Menus and tooltips that open from the bar."
+kind = "switch"
+needs = "decoration:blur:enabled"
+
+[[group]]
+title = "Shape and spacing"
+
+[[group.item]]
+option = "decoration:rounding"
+label = "Corner rounding"
+sub = "How round window corners are, in pixels."
+kind = "number"
+min = 0
+max = 30
+step = 1
+
+[[group.item]]
+option = "general:gaps_in"
+label = "Gap between windows"
+kind = "number"
+min = 0
+max = 30
+step = 1
+
+[[group.item]]
+option = "general:gaps_out"
+label = "Gap at the screen edges"
+kind = "number"
+min = 0
+max = 60
+step = 1
+
+[[group.item]]
+option = "general:border_size"
+label = "Border width"
+kind = "number"
+min = 0
+max = 10
+step = 1
+
+[[group.item]]
+option = "decoration:shadow:enabled"
+label = "Window shadows"
+kind = "switch"
+
+[[group]]
+title = "Motion"
+
+[[group.item]]
+option = "animations:enabled"
+label = "Animations"
+sub = "Off makes everything appear at once."
+kind = "switch"

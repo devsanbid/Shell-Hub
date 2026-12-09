@@ -1,0 +1,16 @@
+--- a/home/.config/hypr/scripts/discord-pywal.sh	2026-12-07 15:41:50.372241040 -0800
++++ b/home/.config/hypr/scripts/discord-pywal.sh	2026-12-07 15:41:50.381297051 -0800
+@@ -13,8 +13,11 @@
+ # need to relaunch anything. The others only if they exist -- if they were
+ # created blindly, every wallpaper change would resurrect folders for clients
+ # that are not there.
+-DIRS=("$HOME/.config/vesktop")
+-for d in "$HOME/.config/Vencord" "$HOME/.config/equibop" "$HOME/.config/VencordDesktop"; do
++# shell-hub: vesktop too only when it is there (it is on the author's machine);
++# otherwise every wallpaper change made ~/.config/vesktop for a client that
++# is not installed.
++DIRS=()
++for d in "$HOME/.config/vesktop" "$HOME/.config/Vencord" "$HOME/.config/equibop" "$HOME/.config/VencordDesktop"; do
+   [ -d "$d" ] && DIRS+=("$d")
+ done
+ 

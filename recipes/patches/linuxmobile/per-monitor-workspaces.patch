@@ -1,0 +1,11 @@
+--- a/.config/waybar/config.jsonc
++++ b/.config/waybar/config.jsonc
+@@ -20,7 +20,7 @@
+ 
+ 	"hyprland/workspaces": {
+         "active-only": false,
+-        "all-outputs": true,
++        "all-outputs": false,
+         "disable-scroll": false,
+         "on-scroll-up": "hyprctl dispatch workspace -1",
+         "on-scroll-down": "hyprctl dispatch workspace +1",

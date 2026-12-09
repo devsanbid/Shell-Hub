@@ -1,0 +1,81 @@
+# impasto: Quickshell shell with an island bar, desk widgets, deck and lock screen; the repo is a ~/-relative tree (home/).
+id = "impasto"
+name = "impasto"
+group = "shell"
+parent = ""
+upstream = "andreumassanet/impasto"
+commit = "311b808afaef4f5eb729fbbd4df8ed7e1db77bdb"
+license = "GPL-3.0"
+toolkit = "quickshell (Qt6/QML)"
+description = "Quickshell shell: island bar, desk widgets, deck, dock, on-screen keyboard, lock screen."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Island bar, desk widgets and an on-screen keyboard"
+notes = """
+- Upstream drops shell.qml straight into ~/.config/quickshell; here it is owned as quickshell/impasto and run with `qs -c impasto -d`
+  (it uses shellDir/XDG state paths only, no hard-coded ~/.config/quickshell references).
+- fedora.patch: polkit fallback /usr/lib/polkit-kde-authentication-agent-1 -> /usr/libexec/kf6/polkit-kde-authentication-agent-1.
+- Arch-only parts stay broken by design: packages panel (pacman/yay) and updates module (checkupdates); the shell degrades without them.
+- hyprpm plugins (hypr-dynamic-cursors, hyprglass) are optional: lua is guarded by `hl.plugin.x ~= nil`. autostart.lua tries `./setup plugins`
+  only when a plugins-pending state file exists.
+- Not taken: kitty/nvim/yazi/btop/cava/fastfetch/gtk configs, .zshrc, system/ (sddm, plymouth, pam face, polkit actions, udev; sudo).
+- `impasto capture screen|text` finds capture.py via QS_CONFIG_NAME: export QS_CONFIG_NAME=impasto (e.g. in the shell env) for that one command.
+- No anime content found in the repo.
+"""
+# restart-own-shell: Super+Ctrl+R killed every qs/quickshell (add-ons too) and started the default config, not impasto
+# per-monitor-workspaces.patch: bar and island overview show their monitor's workspaces by name, a click doesn't pull a workspace across; launcher and dock menu show the name (shell-hub's per-monitor workspace numbering)
+patches = ["impasto/fedora.patch", "impasto/restart-own-shell.patch", "impasto/per-monitor-workspaces.patch"]
+# survey: start_cmd = "qs -d   (hl.exec_cmd in hypr/modules/autostart.lua; plus awww-daemon)"
+
+[[files]]
+from = "home/.config/quickshell"
+to = "quickshell/impasto"
+
+[[files]]
+from = "home/.local/share/impasto"
+to = "~/.local/share/impasto"
+
+[[files]]
+from = "home/.local/bin/impasto"
+to = "~/.local/bin/impasto"
+
+[hypr]
+format = "lua"
+from = "home/.config/hypr"
+entry = "hyprland.lua"
+common = true
+
+[run]
+start = [
+  "qs -c impasto -d",
+  "awww-daemon",
+]
+stop = [
+  "qs -c impasto",
+  "awww-daemon",
+]
+
+[daemons]
+notifications = true   # quickshell owns org.freedesktop.Notifications
+polkit = true          # quickshell is the agent (starts the KDE one itself if it cannot register)
+idle = true            # IdleService.qml
+wallpaper = true       # awww-daemon (mpvpaper for video)
+clipboard = true       # ClipboardService (wl-clipboard)
+osd = true
+lock = true
+bar = true
+
+[deps]
+dnf = ["asciiquarium", "cbonsai", "google-noto-sans-fonts", "imv", "inotify-tools", "khal", "neovim", "papirus-icon-theme", "polkit-kde", "power-profiles-daemon", "qemu", "qt6-qtdeclarative-devel", "quickemu", "rsms-inter-fonts", "ruff", "sddm", "system-config-printer", "tesseract", "tree-sitter-cli", "unicode-emoji", "v4l-utils", "wf-recorder", "ydotool", "ImageMagick", "NetworkManager", "accountsservice", "adwaita-mono-fonts", "adwaita-sans-fonts", "avahi", "awww", "bluez", "breeze-icon-theme", "brightnessctl", "btop", "cava", "cldr-emoji-annotation", "cmake", "cpio", "cups", "cups-filters", "cups-pk-helper", "dbus-tools", "ddcutil", "fastfetch", "fd-find", "ffmpeg-free", "ffmpegthumbnailer", "fontconfig", "fzf", "gcc", "ghostscript", "git", "google-noto-color-emoji-fonts", "google-noto-sans-cjk-fonts", "grim", "gtk3", "gutenprint", "gvfs", "hyprcursor", "hyprland", "hyprpicker", "hyprsunset", "ipp-usb", "iso-codes", "kf6-kconfig", "kitty", "less", "libnotify", "lua", "make", "meson", "mpv", "nautilus", "nautilus-python", "nss-mdns", "pipewire", "pipewire-pulseaudio", "playerctl", "plymouth", "pulseaudio-utils", "python3", "qt6-qtmultimedia", "qt6ct", "quickshell", "ripgrep", "tesseract-langpack-eng", "upower", "wireplumber", "wl-clipboard", "xdg-desktop-portal-gtk", "xdg-desktop-portal-hyprland", "xdg-user-dirs", "xdg-utils", "yazi", "zoxide", "zsh"]
+copr = [{ repo = "atim/starship", packages = ["starship"] }, { repo = "sdegler/hyprland", packages = ["hyprland-devel", "hyprland-plugins", "hyprshutdown", "mpvpaper", "satty"] }]
+local = [
+  { name = "JetBrainsMono Nerd Font", method = "download tar.xz to ~/.local/share/fonts/JetBrainsMonoNF, then fc-cache -f", url = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz", notes = "Not packaged in Fedora; jetbrains-mono-fonts (non-Nerd) is installed but lacks glyphs." },
+  { name = "bibata cursor theme", method = "download release tarball to ~/.local/share/icons", url = "https://github.com/ful1e5/Bibata_Cursor", notes = "Not packaged in Fedora." },
+  { name = "WhiteSur icon theme", method = "git clone; ./install.sh -d ~/.local/share/icons", url = "https://github.com/vinceliuice/WhiteSur-icon-theme", notes = "" },
+  { name = "recurring-ical-events", method = "pip install --user recurring-ical-events", url = "https://pypi.org/project/recurring-ical-events/", notes = "Fedora has python3-icalendar only." },
+  { name = "wl-screenrec", method = "cargo install wl-screenrec", url = "https://github.com/russelltg/wl-screenrec", notes = "COPR errornointernet/packages (enabled) advertises it but its repodata currently lacks it; wf-recorder is the fallback the shell already supports." },
+  { name = "hypr-dynamic-cursors plugin", method = "hyprpm add https://github.com/virtcode/hypr-dynamic-cursors; hyprpm enable dynamic-cursors  (needs hyprland-devel, cmake, meson, cpio)", url = "https://github.com/virtcode/hypr-dynamic-cursors", notes = "setup plugins also builds hyprglass." },
+  { name = "hyprglass plugin", method = "hyprpm add https://github.com/hyprnux/hyprglass; hyprpm enable hyprglass", url = "https://github.com/hyprnux/hyprglass", notes = "" },
+  { name = "fnm", method = "cargo install fnm or curl installer", url = "https://github.com/Schniz/fnm", notes = "zsh alias only." },
+  { name = "pyright / bash-language-server / lua-language-server", method = "npm i -g --prefix ~/.local pyright bash-language-server (needs nodejs-npm); lua-language-server from GitHub release", url = "https://github.com/LuaLS/lua-language-server", notes = "Optional LSP servers for nvim." }
+]
+missing = ["songrec", "pacman-contrib/checkupdates", "zen-browser, vesktop, spotify, vscodium, spicetify", "unimatrix, tty-clock, lavat"]

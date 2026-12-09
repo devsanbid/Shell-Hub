@@ -1,0 +1,98 @@
+diff --color -ruN a/.config/hypr/configs/autostart.lua b/.config/hypr/configs/autostart.lua
+--- a/.config/hypr/configs/autostart.lua	2026-12-07 04:06:25.320221725 -0800
++++ b/.config/hypr/configs/autostart.lua	2026-12-07 04:06:25.336842196 -0800
+@@ -5,13 +5,13 @@
+ hl.on("hyprland.start", function()
+ 	exec_once("xwayland-satellite")
+ 	exec_once("awww-daemon --format argb")
+-	exec_once("noctalia")
++	exec_once("qs -c noctalia-shell")
+ 	exec_once("hypridle")
+ 	exec_once("udiskie")
+-	exec_once("/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
++	exec_once("/usr/libexec/hyprpolkitagent")
+ 	exec_once("vicinae server")
+ 	exec_once("easyeffects --gapplication-service")
+-	exec_once("/usr/lib/xdg-desktop-portal-hyprland & /usr/lib/xdg-desktop-portal")
++	exec_once("/usr/libexec/xdg-desktop-portal-hyprland & /usr/libexec/xdg-desktop-portal")
+ 	exec_once("feishin")
+ 	exec_once("neru launch")
+ 	exec_once("ghostty --gtk-single-instance=true --quit-after-last-window-closed=false --initial-window=false")
+diff --color -ruN a/.config/hypr/configs/binds.lua b/.config/hypr/configs/binds.lua
+--- a/.config/hypr/configs/binds.lua	2026-12-07 04:06:25.323589168 -0800
++++ b/.config/hypr/configs/binds.lua	2026-12-07 04:06:30.140320706 -0800
+@@ -272,7 +272,7 @@
+ bind(
+ 	"CTRL",
+ 	"DELETE",
+-	"flameshot screen --number 0 --path '/home/matt/dev/class/curso-especializacion-nube/Fundamentos de computacion en la nube/Tema 3 - Redes y entrega de contenido en la nube/media/skillbuilder/'"
++	"flameshot screen --number 0 --path $HOME/Pictures/Screenshots"
+ )
+ bind("CTRL + SHIFT", "DELETE", "flameshot screen --number 0 --edit")
+ 
+diff --color -ruN a/.config/hypr/configs/variables.lua b/.config/hypr/configs/variables.lua
+--- a/.config/hypr/configs/variables.lua	2026-12-07 04:06:25.321902257 -0800
++++ b/.config/hypr/configs/variables.lua	2026-12-07 04:06:25.336866636 -0800
+@@ -37,14 +37,14 @@
+ local variables = {
+ 	bar = {
+ 		launch = bar,
+-		toggle = "noctalia msg bar-toggle",
++		toggle = "qs -c noctalia-shell ipc call bar toggle",
+ 		reload = "killall " .. bar,
+ 	},
+ 	notifications = {
+ 		launch = notifications,
+-		toggle = "noctalia msg panel-toggle control-center 'notifications'",
+-		disturb = "noctalia msg notification-dnd-toggle",
+-		read = "noctalia msg notification-clear-history",
++		toggle = "qs -c noctalia-shell ipc call controlCenter toggle",
++		disturb = "qs -c noctalia-shell ipc call notifications toggleDND",
++		read = "qs -c noctalia-shell ipc call notifications clear",
+ 		reload = notifications .. " -R && " .. notifications .. " -rs",
+ 	},
+ 	launcher = create_launcher_commands(launcher_commands),
+diff --color -ruN a/.config/hypr/scripts/autostart/services b/.config/hypr/scripts/autostart/services
+--- a/.config/hypr/scripts/autostart/services	2026-12-07 04:06:25.326934910 -0800
++++ b/.config/hypr/scripts/autostart/services	2026-12-07 04:06:25.336954117 -0800
+@@ -19,7 +19,7 @@
+ hypridle &
+ 
+ # Polkit authentication
+-/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
++/usr/libexec/hyprpolkitagent &
+ 
+ # Audio
+ easyeffects --gapplication-service &
+diff --color -ruN a/.config/hypr/scripts/portal b/.config/hypr/scripts/portal
+--- a/.config/hypr/scripts/portal	2026-12-07 04:06:25.328477461 -0800
++++ b/.config/hypr/scripts/portal	2026-12-07 04:06:25.336968157 -0800
+@@ -1,5 +1,5 @@
+ #!/bin/bash
+ 
+-/usr/lib/xdg-desktop-portal-hyprland &
++/usr/libexec/xdg-desktop-portal-hyprland &
+ sleep 2
+-/usr/lib/xdg-desktop-portal &
++/usr/libexec/xdg-desktop-portal &
+diff --color -ruN a/.config/noctalia/settings.json b/.config/noctalia/settings.json
+--- a/.config/noctalia/settings.json	2026-12-07 04:06:25.325210438 -0800
++++ b/.config/noctalia/settings.json	2026-12-07 04:06:25.336939167 -0800
+@@ -361,7 +361,7 @@
+         "animationDisabled": false,
+         "animationSpeed": 1,
+         "autoStartAuth": false,
+-        "avatarImage": "/home/matt/.face",
++        "avatarImage": "",
+         "boxRadiusRatio": 1,
+         "clockFormat": "hh\\nmm",
+         "clockStyle": "custom",
+@@ -647,7 +647,7 @@
+     },
+     "wallpaper": {
+         "automationEnabled": false,
+-        "directory": "/home/matt/Pictures/Wallpapers",
++        "directory": "~/Pictures/Wallpapers",
+         "enableMultiMonitorDirectories": false,
+         "enabled": false,
+         "favorites": [

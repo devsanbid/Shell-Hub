@@ -1,0 +1,11 @@
+--- a/.config/noctalia/settings.json
++++ b/.config/noctalia/settings.json
+@@ -683,7 +683,7 @@
+         "useWallhaven": false,
+         "viewMode": "single",
+         "wallhavenApiKey": "",
+-        "wallhavenCategories": "111",
++        "wallhavenCategories": "100",
+         "wallhavenOrder": "desc",
+         "wallhavenPurity": "100",
+         "wallhavenQuery": "",

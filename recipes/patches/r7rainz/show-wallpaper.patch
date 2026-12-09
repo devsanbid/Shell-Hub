@@ -1,0 +1,11 @@
+--- a/.config/noctalia/settings.json	2026-12-08 06:45:01.490428003 -0800
++++ b/.config/noctalia/settings.json	2026-12-08 06:45:01.491035577 -0800
+@@ -545,7 +545,7 @@
+     },
+     "noctaliaPerformance": {
+         "disableDesktopWidgets": true,
+-        "disableWallpaper": true
++        "disableWallpaper": false
+     },
+     "notifications": {
+         "backgroundOpacity": 1,

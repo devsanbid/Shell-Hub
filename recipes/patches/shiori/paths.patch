@@ -1,0 +1,271 @@
+diff -ruN a/hypr/modules/autostart.lua b/hypr/modules/autostart.lua
+--- a/hypr/modules/autostart.lua	2026-12-07 00:40:13.064111249 -0800
++++ b/hypr/modules/autostart.lua	2026-12-07 04:02:32.373883318 -0800
+@@ -27,7 +27,7 @@
+ 
+ 
+   -- clipboard history (the script lives with Quickshell)
+-  local clip = home .. "/.config/quickshell/scripts/clip_store.sh"
++  local clip = home .. "/.config/quickshell/shiori/scripts/clip_store.sh"
+   hl.exec_cmd("wl-paste --type text --watch " .. clip .. " text")
+   hl.exec_cmd("wl-paste --type image --watch " .. clip .. " image")
+ 
+diff -ruN a/hypr/modules/style.lua b/hypr/modules/style.lua
+--- a/hypr/modules/style.lua	2026-12-07 00:40:13.064111249 -0800
++++ b/hypr/modules/style.lua	2026-12-07 04:02:32.372373408 -0800
+@@ -34,7 +34,7 @@
+   return type(t) == "table" and type(t.windows) == "table" and t.windows or {}
+ end
+ 
+-local base = section(config .. "/quickshell/defaults/settings.json")
++local base = section(config .. "/quickshell/shiori/defaults/settings.json")
+ local own = section(config .. "/shiori-shell/settings.json")
+ 
+ -- The value of a key, of the same type as its fallback
+diff -ruN a/hypr/scripts/apply-wallpaper.sh b/hypr/scripts/apply-wallpaper.sh
+--- a/hypr/scripts/apply-wallpaper.sh	2026-12-07 00:40:13.064303230 -0800
++++ b/hypr/scripts/apply-wallpaper.sh	2026-12-07 04:02:32.372912532 -0800
+@@ -73,7 +73,7 @@
+ 
+ # Login screen (optional, quickshell/greeter): it shows a copy of the wallpaper and its colors.
+ # Does nothing when the login screen is not set up.
+-"$HOME/.config/quickshell/greeter/sync.sh" >/dev/null 2>&1 &
++"$HOME/.config/quickshell/shiori/greeter/sync.sh" >/dev/null 2>&1 &
+ 
+ nohup "$HOME/.config/hypr/scripts/wallpaper-apps.sh" "$theme_path" >/dev/null 2>&1 &
+ disown
+diff -ruN a/hypr/scripts/idle.sh b/hypr/scripts/idle.sh
+--- a/hypr/scripts/idle.sh	2026-12-07 00:40:13.064303230 -0800
++++ b/hypr/scripts/idle.sh	2026-12-07 04:02:32.368611923 -0800
+@@ -10,7 +10,7 @@
+     for _ in $(seq 20); do pgrep -x hypridle >/dev/null || break; sleep 0.1; done
+ fi
+ 
+-if conf=$(python3 "$HOME/.config/quickshell/scripts/idle_config.py" 2>/dev/null) && [ -s "$conf" ]; then
++if conf=$(python3 "$HOME/.config/quickshell/shiori/scripts/idle_config.py" 2>/dev/null) && [ -s "$conf" ]; then
+     exec hypridle -c "$conf"
+ fi
+ exec hypridle
+diff -ruN a/hypr/scripts/lock.sh b/hypr/scripts/lock.sh
+--- a/hypr/scripts/lock.sh	2026-12-07 00:40:13.064303230 -0800
++++ b/hypr/scripts/lock.sh	2026-12-07 04:02:32.371358761 -0800
+@@ -1,5 +1,5 @@
+ #!/bin/bash
+-# Lock screen: own Quickshell lock (~/.config/quickshell/lock.qml, its own qs instance).
++# Lock screen: own Quickshell lock (~/.config/quickshell/shiori/lock.qml, its own qs instance).
+ # Emergency: if the Quickshell lock does not start or crashes, fallback() starts it again
+ # (Hyprland: misc.allow_session_lock_restore allows the takeover). hyprlock is not used.
+ #
+@@ -27,7 +27,7 @@
+ loaded="$run/quickshell-lock.loaded"
+ handoff="$run/powermenu-handoff"
+ log="$run/quickshell-lock.log"
+-shot="$HOME/.config/quickshell/scripts/desktop_shot.sh"
++shot="$HOME/.config/quickshell/shiori/scripts/desktop_shot.sh"
+ rm -f "$ready" "$loaded" "$handoff"
+ 
+ # Timestamp for the log (milliseconds since epoch, same unit as Date.now() in lock.qml)
+@@ -57,7 +57,7 @@
+     local try
+     for try in 1 2 3; do
+         rm -f "$ready"
+-        qs -n -p "$HOME/.config/quickshell/lock.qml" >>"$log" 2>&1 &
++        qs -n -p "$HOME/.config/quickshell/shiori/lock.qml" >>"$log" 2>&1 &
+         pid=$!
+         if wait_for "$ready" 250; then
+             wait "$pid" && { stamp "unlocked after restart $try"; return 0; }
+@@ -83,7 +83,7 @@
+ }
+ 
+ # Plain wallpaper per monitor (video frame or awww image as PPM), runs in parallel to the photos
+-walls="$HOME/.config/quickshell/scripts/lock_walls.sh"
++walls="$HOME/.config/quickshell/shiori/scripts/lock_walls.sh"
+ prepare_walls() {
+     "$walls" "$video_mons" &
+     walls_pid=$!
+@@ -124,7 +124,7 @@
+ 
+ if [ "$from_pm" = 1 ]; then
+     # The lock screen loads while the tiles in the menu sink away; locking happens only after the photo
+-    QS_LOCK_DEFER=1 qs -n -p "$HOME/.config/quickshell/lock.qml" >>"$log" 2>&1 &
++    QS_LOCK_DEFER=1 qs -n -p "$HOME/.config/quickshell/shiori/lock.qml" >>"$log" 2>&1 &
+     pid=$!
+     prepare_walls
+     # The menu reports "tiles gone, lock screen elements in place" (max 2.5 s), then capture.
+@@ -144,7 +144,7 @@
+     take_shots
+     wait_convs
+     stamp "Fotos fertig"
+-    qs -n -p "$HOME/.config/quickshell/lock.qml" >>"$log" 2>&1 &
++    qs -n -p "$HOME/.config/quickshell/shiori/lock.qml" >>"$log" 2>&1 &
+     pid=$!
+ fi
+ 
+diff -ruN a/hypr/scripts/quickshell.sh b/hypr/scripts/quickshell.sh
+--- a/hypr/scripts/quickshell.sh	2026-12-07 00:40:13.064303230 -0800
++++ b/hypr/scripts/quickshell.sh	2026-12-07 04:02:32.377301491 -0800
+@@ -11,4 +11,4 @@
+ # usually a quick check that changes nothing)
+ "$(dirname "$(readlink -f "$0")")/monitor-order.sh"
+ 
+-exec qs "$@"
++exec qs -c shiori "$@"
+diff -ruN a/hypr/scripts/screenshot.sh b/hypr/scripts/screenshot.sh
+--- a/hypr/scripts/screenshot.sh	2026-12-07 00:40:13.064303230 -0800
++++ b/hypr/scripts/screenshot.sh	2026-12-07 04:02:32.370299564 -0800
+@@ -1,6 +1,6 @@
+ #!/bin/bash
+ 
+-dir=$(python3 "$HOME/.config/quickshell/scripts/shiori_settings.py" folder screenshots)
++dir=$(python3 "$HOME/.config/quickshell/shiori/scripts/shiori_settings.py" folder screenshots)
+ [ -n "$dir" ] || dir="$HOME/Pictures/Screenshots"
+ mkdir -p "$dir"
+ file="$dir/screenshot_$(date +%Y-%m-%d_%H-%M-%S).png"
+diff -ruN a/hypr/scripts/ssh-askpass b/hypr/scripts/ssh-askpass
+--- a/hypr/scripts/ssh-askpass	2026-12-07 00:40:13.064303230 -0800
++++ b/hypr/scripts/ssh-askpass	2026-12-07 04:03:13.136598664 -0800
+@@ -12,7 +12,7 @@
+ result() { [ -n "$SSH_ASKPASS_RESULT" ] && echo "$1" > "$SSH_ASKPASS_RESULT"; }
+ 
+ # The shell's dialog: 0 = answered, 1 = cancelled, 2 = not reachable (-> pinentry below)
+-ASKPASS_PY="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/scripts/askpass.py"
++ASKPASS_PY="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shiori/scripts/askpass.py"
+ if [ -f "$ASKPASS_PY" ]; then
+     answer=$(python3 -I "$ASKPASS_PY" "$1")
+     rc=$?
+diff -ruN a/hypr/scripts/start.sh b/hypr/scripts/start.sh
+--- a/hypr/scripts/start.sh	2026-12-07 00:40:13.064303230 -0800
++++ b/hypr/scripts/start.sh	2026-12-07 04:02:32.369211687 -0800
+@@ -58,13 +58,13 @@
+     *.gif|*.mp4|*.webm|*.mkv|*.mov|*.m4v|*/project.json)
+         # Quickshell plays animated backgrounds. Until it does, and under them, every monitor shows the
+         # still image of THIS wallpaper, not whatever awww showed there last (monitors may arrive late).
+-        "$HOME/.config/quickshell/scripts/wallpaper_restore_stills.sh" >/dev/null 2>&1 &
++        "$HOME/.config/quickshell/shiori/scripts/wallpaper_restore_stills.sh" >/dev/null 2>&1 &
+         ;;
+     *) [ -f "$wallpaper_path" ] && awww img "$wallpaper_path" --filter Bilinear & ;; # none yet on a fresh install
+ esac
+ # Login screen (optional, quickshell/greeter): refresh its copy of wallpaper, colors, keyboard layout and
+ # monitor layout. Does nothing when the login screen is not set up.
+-"$HOME/.config/quickshell/greeter/sync.sh" >/dev/null 2>&1 &
++"$HOME/.config/quickshell/shiori/greeter/sync.sh" >/dev/null 2>&1 &
+ 
+ # ---------- Environment for systemd/D-Bus ----------
+ # hl.env only applies to Hyprland's own children; apps started via D-Bus/systemd (portals,
+diff -ruN a/quickshell/lock.qml b/quickshell/lock.qml
+--- a/quickshell/lock.qml	2026-12-07 00:40:13.066828087 -0800
++++ b/quickshell/lock.qml	2026-12-07 04:02:32.374914625 -0800
+@@ -7,7 +7,7 @@
+ 
+ // Lock screen as its OWN qs instance (not in shell.qml): a hot reload or crash of the
+ // main shell must never touch the lock. Started by ~/.config/hypr/scripts/lock.sh
+-// (`qs -n -p ~/.config/quickshell/lock.qml`); if this instance crashes, lock.sh starts it again.
++// (`qs -n -p ~/.config/quickshell/shiori/lock.qml`); if this instance crashes, lock.sh starts it again.
+ ShellRoot {
+     id: shell
+ 
+diff -ruN a/quickshell/scripts/clip_store.sh b/quickshell/scripts/clip_store.sh
+--- a/quickshell/scripts/clip_store.sh	2026-12-07 00:40:13.077176230 -0800
++++ b/quickshell/scripts/clip_store.sh	2026-12-07 04:02:32.376352935 -0800
+@@ -1,8 +1,8 @@
+ #!/bin/bash
+ # Stores a new clipboard entry in cliphist and shows a short notification.
+ # Called by (Hyprland, modules/autostart.lua):
+-#   wl-paste --type text  --watch ~/.config/quickshell/scripts/clip_store.sh text
+-#   wl-paste --type image --watch ~/.config/quickshell/scripts/clip_store.sh image
++#   wl-paste --type text  --watch ~/.config/quickshell/shiori/scripts/clip_store.sh text
++#   wl-paste --type image --watch ~/.config/quickshell/shiori/scripts/clip_store.sh image
+ # Passwords (CLIPBOARD_STATE=sensitive, e.g. KeePassXC) are not shown.
+ # Screenshots create $XDG_RUNTIME_DIR/qs-clip-quiet first -> no double notification.
+ # Copies from the clipboard picker create $XDG_RUNTIME_DIR/qs-clip-from-picker -> neither stored nor shown.
+diff -ruN a/quickshell/scripts/creator_avatar.py b/quickshell/scripts/creator_avatar.py
+--- a/quickshell/scripts/creator_avatar.py	2026-12-07 00:40:13.077176230 -0800
++++ b/quickshell/scripts/creator_avatar.py	2026-12-07 04:02:32.376830978 -0800
+@@ -18,7 +18,7 @@
+ 
+ CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "quickshell", "creator-avatars")
+ UA = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"
+-COOKIES = os.path.expanduser("~/.config/quickshell/scripts/zen_cookies.sh")
++COOKIES = os.path.expanduser("~/.config/quickshell/shiori/scripts/zen_cookies.sh")
+ 
+ 
+ def fetch(url, timeout=8):
+diff -ruN a/quickshell/scripts/fetch-flags.sh b/quickshell/scripts/fetch-flags.sh
+--- a/quickshell/scripts/fetch-flags.sh	2026-12-07 00:40:13.077176230 -0800
++++ b/quickshell/scripts/fetch-flags.sh	2026-12-07 04:02:32.375896242 -0800
+@@ -1,10 +1,10 @@
+ #!/bin/bash
+ # Downloads the round flags (circle-flags, MIT) for all WireGuard connections
+-# into ~/.config/quickshell/resources/flags
++# into ~/.config/quickshell/shiori/resources/flags
+ # Without arguments: codes from the NetworkManager connections "<prefix>-xx" (vpn-nl, proton-nl-2 ...)
+ # With codes:        ./fetch-flags.sh de us nl
+ set -u
+-dest="$HOME/.config/quickshell/resources/flags"
++dest="$HOME/.config/quickshell/shiori/resources/flags"
+ mkdir -p "$dest"
+ 
+ if [ $# -gt 0 ]; then
+diff -ruN a/quickshell/services/LanguageDownloadState.qml b/quickshell/services/LanguageDownloadState.qml
+--- a/quickshell/services/LanguageDownloadState.qml	2026-12-07 00:40:13.078286617 -0800
++++ b/quickshell/services/LanguageDownloadState.qml	2026-12-07 04:02:32.375404588 -0800
+@@ -10,7 +10,7 @@
+     id: root
+ 
+     // YouTube login: yt-dlp reads the cookies fresh from Zen on every call (no cookie file)
+-    readonly property string cookieArgs: "spec=$(\"$HOME/.config/quickshell/scripts/zen_cookies.sh\") && cookies=(--cookies-from-browser \"$spec\") || cookies=(); "
++    readonly property string cookieArgs: "spec=$(\"$HOME/.config/quickshell/shiori/scripts/zen_cookies.sh\") && cookies=(--cookies-from-browser \"$spec\") || cookies=(); "
+     property string statusText: ""
+     property real downloadProgress: 0
+     property bool isDownloading: false
+diff -ruN a/wal/cursor/cursor-fade.py b/wal/cursor/cursor-fade.py
+--- a/wal/cursor/cursor-fade.py	2026-12-07 00:40:13.081350179 -0800
++++ b/wal/cursor/cursor-fade.py	2026-12-07 04:02:32.374403032 -0800
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Live cursor color fade on a wallpaper switch (driven by ~/.config/quickshell/services/CursorColorFade.qml).
++"""Live cursor color fade on a wallpaper switch (driven by ~/.config/quickshell/shiori/services/CursorColorFade.qml).
+ 
+ Quickshell blends its colors (WalColors) in steps from the start of the wallpaper wave and sends the
+ cursor accent (vivid accent rule, as in gen-cursor.sh) here as lines on stdin:
+diff -ruN a/wal/gen-rmpc-cover.sh b/wal/gen-rmpc-cover.sh
+--- a/wal/gen-rmpc-cover.sh	2026-12-07 00:40:13.081409929 -0800
++++ b/wal/gen-rmpc-cover.sh	2026-12-07 04:02:32.373407525 -0800
+@@ -11,7 +11,7 @@
+ COVER="$HOME/.cache/wal/rmpc-default-cover.png"
+ THEME="$HOME/.config/rmpc/themes/wal.ron"
+ # Music folder from the shiori-shell settings ("music", must match music_directory in mpd.conf)
+-MUSIC_DIR=$(python3 "$HOME/.config/quickshell/scripts/shiori_settings.py" folder music 2>/dev/null)
++MUSIC_DIR=$(python3 "$HOME/.config/quickshell/shiori/scripts/shiori_settings.py" folder music 2>/dev/null)
+ MUSIC_COVER="${MUSIC_DIR:-$HOME/Music}/cover.png"
+ 
+ read -r BG DISC GROOVE ACCENT < <(python3 - << 'PYEOF'
+diff -ruN a/wal/templates/colors-discord.css b/wal/templates/colors-discord.css
+--- a/wal/templates/colors-discord.css	2026-12-07 00:40:13.081766131 -0800
++++ b/wal/templates/colors-discord.css	2026-12-07 04:02:32.369758921 -0800
+@@ -7,7 +7,7 @@
+ 
+ /* Template for pywal: double curly braces become real CSS braces,
+    single ones with color names are replaced by the color.
+-   It is used live by ~/.config/quickshell/scripts/vesktop_colors.py: that puts in an animated variable
++   It is used live by ~/.config/quickshell/shiori/scripts/vesktop_colors.py: that puts in an animated variable
+    for every placeholder and writes the result into Vencord's QuickCSS (fade).
+    wal's output ~/.cache/wal/colors-discord.css is deliberately NO longer a link in Vesktop's
+    themes folder: every change there reloads all themes -> Discord flashes unthemed briefly.
+diff -ruN a/yazi/yazi.toml b/yazi/yazi.toml
+--- a/yazi/yazi.toml	2026-12-07 00:40:13.084136738 -0800
++++ b/yazi/yazi.toml	2026-12-07 04:02:32.371876055 -0800
+@@ -29,11 +29,11 @@
+ ]
+ # Enter on images: the shell's editor (also browses through the folder). The viewer stays selectable with "O".
+ image-editor = [
+-    { run = '"$HOME/.config/quickshell/scripts/open_image.sh" %s', orphan = true, desc = "Image editor", for = "unix" },
++    { run = '"$HOME/.config/quickshell/shiori/scripts/open_image.sh" %s', orphan = true, desc = "Image editor", for = "unix" },
+ ]
+ # Enter on videos: the shell's video editor. mpv stays selectable with "O".
+ video-editor = [
+-    { run = '"$HOME/.config/quickshell/scripts/open_video.sh" %s', orphan = true, desc = "Video editor", for = "unix" },
++    { run = '"$HOME/.config/quickshell/shiori/scripts/open_video.sh" %s', orphan = true, desc = "Video editor", for = "unix" },
+ ]
+ 
+ [open]

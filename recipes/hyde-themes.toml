@@ -1,0 +1,99 @@
+# A HyDE theme as a component that recipes/hyde.toml layers into its store with
+# `requires = ["hyde-themes"]`, so ~/.config/hyde/themes/<Theme> exists only while
+# the hyde profile is active (it rides on hyde's ~/.config/hyde link).
+id = "hyde-themes"
+name = "HyDE theme: Catppuccin Mocha"
+group = "component"
+upstream = "HyDE-Project/hyde-themes"
+commit = "415d22a6bb6348a6d09c11307be54c592fb15138"   # tip of branch Catppuccin-Mocha, 2025-08-22
+license = "NONE"
+toolkit = "HyDE theme files (hypr.theme, waybar/rofi/kitty/kvantum .theme) + wallpapers"
+description = "HyDE's default theme (first in HyDE's Scripts/themepatcher.lst), staged as ~/.config/hyde/themes/Catppuccin Mocha for the hyde profile"
+status = "staged"
+notes = """
+A component, never switched to on its own. HyDE keeps every theme on its own branch of
+HyDE-Project/hyde-themes (main/master hold only a README). HyDE's installer imports them with
+Scripts/restore_thm.sh -> ~/.local/lib/hyde/theme.patch.sh <name> <url>/tree/<branch>, and
+`hyde-shell theme.import.py` is the same with a picker over HyDE-Project/hyde-gallery's
+hyde-themes.json. Neither is used here: theme.patch.sh clones into ~/.cache/hyde/themepatcher, extracts
+the Gtk_/Icon_ tarballs to ~/.local/share/{themes,icons} (outside the profile), and theme.switch.sh
+runs after it (directly without --skipcaching, through `hyde-shell reload` after theme.import.py).
+theme.switch.sh rewrites gtk-3.0/settings.ini, gtk-4.0, ~/.gtkrc-2.0, qt5ct/qt6ct, kdeglobals,
+xsettingsd, ~/.Xresources, ~/.icons/default and dconf icon-theme, and adds flatpak --user overrides and
+the flathub remote. theme.import.py downloads the 333 MB gallery, whose previews include anime themes
+(DanDaDan, Chisa, Oregairu, Nier...).
+
+What theme.patch.sh puts in ~/.config/hyde/themes/<name>/, and what this recipe copies to the same place:
+the *.theme files that have a wallbash .dcol (hypr, waybar, rofi, kitty, kvantum/kvantum, kvantum/kvconfig),
+theme.dcol if the theme has one, every image except logo/ flattened into wallpapers/, and logo/.
+For Catppuccin Mocha that is the theme folder as it is in the repo, so one [[files]] entry does it.
+Not taken: Source/Gtk_CatppuccinMocha.tar.gz and Source/Icon_TelaDracula.tar.gz (the hyde profile
+takes no GTK/icon theming, see recipes/hyde.toml notes).
+
+Which theme is used: HyDE reads HYDE_THEME from ~/.local/state/hyde/staterc. If that is empty or names
+a theme folder that is missing, globalcontrol.sh takes the first theme by .sort and then by name. With one
+theme staged nothing has to be set. HyDE writes HYDE_THEME itself only through theme.switch.sh.
+The wallpaper is the theme's wall.set link. Without it, globalcontrol.sh links the first image by path
+("1 rain_world.png"). The [[links]] entry below starts it on cat_leaves.png. HyDE later re-points the
+link (inside the store) when the wallpaper is changed.
+
+License: the repo has no LICENSE file and GitHub reports none, so this is for local use only.
+The wallpapers are third-party art with no stated license: Kurzgesagt (black hole), Firewatch fan art
+signed RMRADEV, Apex Legends (Octane), Rain World, The Witcher 3, Hollow Knight-like silhouette.
+
+Anime check (2026-12-07): all 15 wallpapers and the logo were looked at one by one:
+- deleted: wallpapers/escape_velocity.jpg. It shows a small tethered figure in a helmet or space suit,
+  drawn in a cel-shaded anime-still style over painted clouds. The source is unknown and the file is a
+  338 KB upscale, so the figure can't be identified. It is deleted to be safe.
+- clean: 1/2/3 rain_world.png (Rain World slugcats: Western indie game, cartoon creatures),
+  aesthetic_deer.png, apex_octane.jpg (Apex Legends character, Western game art), black_hole_by_kurzgesagt.png,
+  boat_abondoned.jpg, cat_leaves.png (leaf pattern), evening_sky.png (photo), firewatch.jpg (landscape),
+  forest_dark_winter.jpg (horned silhouette in a forest), rebellious_tower.png (abstract ruins and tentacles),
+  switch_swirl.jpg (keyboard switch, katakana text, no character), logo/catppuccinLogo.png (Catppuccin cat).
+- not anime but the user may not want it: hanged_man_tree.jpg (The Witcher 3 screenshot with hanged bodies
+  in a tree). It is kept. Add it to [anime].delete to drop it.
+
+A SECOND THEME (Nordic Blue, all 7 wallpapers clean) needs one stage.py change first: source_dir()
+reuses one checkout per upstream (upstream/<owner__repo> or cache/<owner__repo>) and checks out
+`commit` only when it first clones. Two recipes on HyDE-Project/hyde-themes would both get the
+first one's branch. Fix: in source_dir(), when the recipe has a commit and `git rev-parse HEAD`
+differs, run `git -C <repo> checkout --quiet <commit>` (the --filter=blob:none clone already has
+every branch tip). Then add recipes/hyde-theme-nordic-blue.toml:
+
+    id = "hyde-theme-nordic-blue"
+    name = "HyDE theme: Nordic Blue"
+    group = "component"
+    upstream = "HyDE-Project/hyde-themes"
+    commit = "7dd56df71c355ffdc847b43b6bea6c20e00f2726"   # tip of branch Nordic-Blue, 2025-08-22
+    license = "NONE"
+    # its images are in walls/, HyDE's Wall_Hash only looks in wallpapers/ (theme.patch.sh moves them)
+    [[files]]
+    from = "Configs/.config/hyde/themes/Nordic Blue/walls"
+    to = "hyde/themes/Nordic Blue/wallpapers"
+    # plus one [[files]] each for hypr.theme, kitty.theme, rofi.theme, waybar.theme and kvantum/
+    [[links]]
+    path = "hyde/themes/Nordic Blue/wall.set"
+    target = "$HOME/.config/hyde/themes/Nordic Blue/wallpapers/mountains.jpg"
+
+  Nordic Blue wallpapers, all clean (flat landscapes): forest.jpg, mountains.jpg, range.png, sunset.jpg,
+  underwater.png, wild.png. Nordic-Heroin.png is a line drawing of the heroin molecule: not anime, but
+  the user may want it gone.
+  Graphite Mono (branch Graphite-Mono, ab5030a3b808b0754e30a2867a2fa217956e66d2) was also checked:
+  delete wallpapers/gojo.png (Gojo Satoru, Jujutsu Kaisen manga panels), wallpapers/chainsawman_sketch.png
+  (Chainsaw Man), wallpapers/nier_2b.jpg and wallpapers/nier_mech.jpg (silhouettes of 2B from
+  NieR:Automata, an anime-style character that also has an anime). Clean: japan_lake.jpg (torii photo),
+  limbo.jpg (Limbo game), min_mountain.jpg, mountain_snow.jpg, rocket.jpg, spring_bloom.jpg, wall_paint.jpg.
+  Edge Runner (Cyberpunk: Edgerunners) and Material Sakura were not downloaded, since both names point to anime.
+"""
+
+[anime]
+delete = ["Configs/.config/hyde/themes/Catppuccin Mocha/wallpapers/escape_velocity.jpg"]
+note = "escape_velocity.jpg: tiny helmeted figure in an anime-still style, source unknown; deleted to be safe. The other 14 wallpapers and the logo were checked one by one and are clean."
+
+[[files]]
+from = "Configs/.config/hyde/themes/Catppuccin Mocha"
+to = "hyde/themes/Catppuccin Mocha"
+
+[[links]]
+path = "hyde/themes/Catppuccin Mocha/wall.set"
+target = "$HOME/.config/hyde/themes/Catppuccin Mocha/wallpapers/cat_leaves.png"

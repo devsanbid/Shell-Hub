@@ -1,0 +1,38 @@
+diff -ruN a/home/.config/hypr/awww-hotplug.sh b/home/.config/hypr/awww-hotplug.sh
+--- a/home/.config/hypr/awww-hotplug.sh	2026-12-07 20:57:48.000039591 -0800
++++ b/home/.config/hypr/awww-hotplug.sh	2026-12-07 20:57:48.009693516 -0800
+@@ -45,6 +45,9 @@
+     if [ -r "$HOME/.cache/wal/wal" ]; then
+         img="$(/usr/bin/head -n 1 "$HOME/.cache/wal/wal" 2>/dev/null)"
+         [ -n "$img" ] && [ -f "$img" ] || img=""
++        # shell-hub: not Hyprland's bundled pictures (another shell's pywal
++        # can leave /usr/share/hypr/wall2.png, an anime character, here)
++        case "$img" in /usr/share/hypr/*) img="" ;; esac
+     fi
+ fi
+ [ -n "$img" ] || exit 0
+diff -ruN a/home/.config/hypr/awww-start.sh b/home/.config/hypr/awww-start.sh
+--- a/home/.config/hypr/awww-start.sh	2026-12-07 20:57:47.998311859 -0800
++++ b/home/.config/hypr/awww-start.sh	2026-12-07 20:57:48.009718257 -0800
+@@ -69,12 +69,21 @@
+     if [ -r "$HOME/.cache/wal/wal" ]; then
+         img="$(/usr/bin/head -n 1 "$HOME/.cache/wal/wal" 2>/dev/null)"
+         [ -n "$img" ] && [ -f "$img" ] || img=""
++        # shell-hub: not Hyprland's bundled pictures (another shell's pywal
++        # can leave /usr/share/hypr/wall2.png, an anime character, here)
++        case "$img" in /usr/share/hypr/*) img="" ;; esac
+     fi
+     if [ -z "$img" ]; then
+         img="$(/usr/bin/find "$HOME/Pictures/wallpapers" -maxdepth 1 -type f \
+                  \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \) 2>/dev/null \
+                | /usr/bin/sort | /usr/bin/head -n 1)"
+     fi
++    # shell-hub: then ~/Pictures/Wallpapers (capital W, where most setups keep them)
++    if [ -z "$img" ]; then
++        img="$(/usr/bin/find "$HOME/Pictures/Wallpapers" -maxdepth 1 -type f \
++                 \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \) 2>/dev/null \
++               | /usr/bin/sort | /usr/bin/head -n 1)"
++    fi
+     [ -n "$img" ] && [ -f "$img" ] || exit 0
+ 
+     # set-wallpaper.sh is the right path: it sets the wallpaper AND writes the

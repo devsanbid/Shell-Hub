@@ -1,0 +1,114 @@
+# almenscorner/dots: a personal overlay on end-4 illogical-impulse (full copy of an
+# older "ii" quickshell snapshot + bar config.json + personal Hyprland overrides).
+id = "almenscorner"
+name = "almenscorner dots"
+group = "shell"
+parent = "end-4"
+requires = ["end-4"]
+upstream = "almenscorner/dots"
+commit = "48d5b38cb47ae7221d2859ae955dde6d126f34b3"
+license = "GPL-3.0"
+toolkit = "Quickshell (Qt6/QML) config \"ii\" - personal overlay/fork of end-4 illogical-impulse (older, pre-Lua snapshot with panelFamilies ii + waffle)"
+description = "illogical-impulse overlay: floating bar, thermal pill, desktop widgets (anime/booru removed)"
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "end-4's desktop with a floating bar and desk widgets"
+# per-monitor-workspaces.patch: bar lists this monitor's workspaces labeled by name, click/scroll by id, empty-workspace title by name, overview and waffle task view list this monitor's workspaces by id with name labels and Lua dispatch, overview arrow keys m+-1 (shell-hub's per-monitor workspace numbering)
+patches = ["almenscorner/litterbox.patch", "almenscorner/per-monitor-workspaces.patch"]   # uguu.se (gone) -> litterbox.catbox.moe upload host
+notes = """
+OVERLAY on end-4 (`requires = ["end-4"]`, not implemented in shellhub yet): it owns
+quickshell/ii (its full copy of the shell, replacing end-4's while active) and
+illogical-impulse/ (the repo's config.json: floating bar style, rainbow palette,
+quickshell lock, no hyprlock). Everything else (hypr/ Lua config, matugen/, the
+python venv) must come from the end-4 profile: the main session must make switch/stage
+layer end-4 first (same start/stop as end-4, config name ii).
+Caveats: (1) its QML is an OLDER end-4 snapshot (services/HyprlandConfig.qml reads
+hypr/hyprland/shellOverrides/main.conf) while end-4's current hypr config is Lua, so the
+shell's Hyprland-tweak pages write files nothing reads, and IPC/global-shortcut names may
+differ from end-4's current keybinds; expect rough edges. (2) NOT taken: hypr/custom/*.conf
+(the author's own monitors DP-2 3840x2160@240, discord/steam/spotify rules and binds, flat
+accel, 95%/90% opacity; hyprlang conf, not generic) and scripts/hypr-toggle-floating-mode.sh
+(Super+Space bind). Copy bits of them into your common layer if wanted. (3) config.json
+carries bar.weather.city = "YOUR_CITY", needs editing. (4) owning the illogical-impulse
+config dir means the shell's config is per profile (end-4's is separate).
+Extra deps listed in the README: gpu-screen-recorder, cava, nvidia-smi, mpvpaper.
+ANIME REMOVAL: same patch set as end-4 (patches/almenscorner/no-anime.patch also strips
+policies.weeb and sidebar.booru from config.json) + the same [anime].delete list.
+no-anime-strings.patch drops the anime/booru strings the removal left unused from
+translations/*.json ("Waifus only...", Anime, Anime boorus, Weeb/Closet, NSFW toggles,
+booru provider blurbs, Zerochan notes, Konachan/osu! wallpaper buttons); generic
+booru-panel strings (Page %1, Open file link, ...) stay, unused but not anime.
+Not run live.
+"""
+
+[[files]]
+from = "quickshell/ii"
+to = "quickshell/ii"
+
+[[files]]
+from = "illogical-impulse"
+to = "illogical-impulse"
+
+[anime]
+delete = [
+  "quickshell/ii/modules/ii/sidebarLeft/Anime.qml",
+  "quickshell/ii/modules/ii/sidebarLeft/anime",
+  "quickshell/ii/services/Booru.qml",
+  "quickshell/ii/services/BooruResponseData.qml",
+  "quickshell/ii/defaults/ai/prompts/ii-Imouto.md",
+  "quickshell/ii/defaults/ai/prompts/nyarch-Acchan.md",
+  "quickshell/ii/scripts/colors/random",
+]
+patches = ["almenscorner/no-anime.patch", "almenscorner/no-uwu.patch", "almenscorner/no-anime-strings.patch"]
+note = "booru sidebar tab/providers, anime AI personas (Imouto, Acchan), Konachan/osu! wallpaper scripts, Weeb policy, uwu-speak test text in the AI chat /test command, unused anime/booru translation strings"
+
+[hypr]
+format = "none"
+common = true
+
+[run]
+# same helpers as end-4 (config name ii)
+start = [
+  "$HOME/.config/hypr/hyprland/scripts/start_geoclue_agent.sh",
+  "qs -c ii",
+  "hypridle",
+  "wl-paste --type text --watch bash -c 'cliphist store && qs -c ii ipc call cliphistService update'",
+  "wl-paste --type image --watch bash -c 'cliphist store && qs -c ii ipc call cliphistService update'",
+]
+stop = [
+  "qs -c ii",
+  "^wl-paste --type (text|image) --watch bash -c cliphist store",
+  "^hypridle$",
+  # same welcome window and hyprsunset as end-4
+  "^qs -p .*quickshell/ii/welcome.qml",
+  "^hyprsunset",
+]
+# start_geoclue_agent.sh starts the geoclue agent (the session's XDG autostart
+# runs one too) and exits.
+oneshot = ["$HOME/.config/hypr/hyprland/scripts/start_geoclue_agent.sh"]
+# The session's secret service is oo7 (shell-hub setup), so upstream's
+# gnome-keyring-daemon start is left out.
+
+[daemons]
+notifications = true
+polkit = true
+idle = true
+wallpaper = true
+clipboard = true
+osd = true
+lock = true
+bar = true
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/illogical-impulse/config.json"
+defaults = "recipes/data/almenscorner.defaults.json"
+sections = { bar = "Bar", background = "Wallpapers", launcher = "Launcher", lock = "Lock & idle", notifications = "Notifications", osd = "Notifications", appearance = "Appearance", dock = "Bar", overview = "Workspaces", windows = "Windows & tiling", media = "Media", screenSnip = "Screenshots & OCR", regionSelector = "Screenshots & OCR", screenRecord = "Screenshots & OCR" }
+
+[deps]
+dnf = ["adw-gtk3-theme", "bluedevil", "breakpad", "breeze-cursor-theme", "breeze-icon-theme-fedora", "clang", "dolphin", "eza", "fish", "gnome-keyring", "grub2-breeze-theme", "gtk4-devel", "hyprshot", "kdialog", "kf6-syntax-highlighting", "libadwaita-devel", "libdbusmenu-gtk3-devel", "libsoup3-devel", "libunwind-devel", "material-icons-fonts", "matugen", "mpvpaper", "plasma-nm", "plasma-systemmonitor", "plasma-systemsettings", "polkit-kde", "python3-devel", "python3.12", "python3.12-devel", "qalculate", "qt6-qtvirtualkeyboard", "quickshell-git", "sddm-breeze", "starship", "tesseract", "tesseract-langpack-chi_sim", "translate-shell", "twitter-twemoji-fonts", "wf-recorder", "wtype", "xdg-desktop-portal-kde", "ydotool", "yq", "ImageMagick", "NetworkManager", "bc", "breeze-icon-theme", "brightnessctl", "cava", "cliphist", "cmake", "coreutils", "curl", "ddcutil", "fontconfig", "fuzzel", "geoclue2", "glib2", "gobject-introspection-devel", "hypridle", "hyprland", "hyprland-guiutils", "hyprland-qt-support", "hyprlock", "hyprpicker", "hyprsunset", "jemalloc", "jq", "kf6-breeze-icons", "kf6-kimageformats", "kf6-kirigami", "kitty", "libdrm", "libportal-gtk4", "libxcb", "pavucontrol", "pipewire-libs", "playerctl", "python3", "qt5-qtwayland", "qt6-qt5compat", "qt6-qtbase", "qt6-qtdeclarative", "qt6-qtimageformats", "qt6-qtpositioning", "qt6-qtquicktimeline", "qt6-qtsensors", "qt6-qtsvg", "qt6-qttools", "qt6-qttranslations", "qt6-qtwayland", "ripgrep", "rsync", "slurp", "swappy", "tesseract-langpack-eng", "tuned-ppd", "unzip", "upower", "uv", "wayland-devel", "wget2", "wireplumber", "wl-clipboard", "wlogout", "xdg-desktop-portal", "xdg-desktop-portal-gtk", "xdg-desktop-portal-hyprland", "xdg-user-dirs", "xdg-utils"]
+copr = [{ repo = "ririko66z/dots-hyprland", packages = ["hyprland-qt-support", "quickshell-git"] }, { repo = "deltacopy/darkly", packages = ["darkly"] }, { repo = "sdegler/hyprland", packages = ["cliphist", "hypridle", "hyprland", "hyprland-guiutils", "hyprland-qt-support", "hyprlock", "hyprpicker", "hyprshot", "hyprsunset", "matugen", "mpvpaper"] }, { repo = "alternateved/eza", packages = ["eza", "starship"] }, { repo = "errornointernet/quickshell", packages = ["quickshell-git"] }, { repo = "brycensranch/gpu-screen-recorder-git", packages = ["gpu-screen-recorder"] }]
+local = [
+  { name = "Python venv for the shell scripts", method = "uv venv --python 3.12 ~/.local/state/quickshell/.venv && uv pip install -r sdata/uv/requirements.txt (lock file; .in lists: build pillow setuptools-scm wheel pywayland psutil kde-material-you-colors materialyoucolor libsass material-color-utilities setproctitle click loguru pycairo pygobject tqdm numpy opencv-contrib-python google-auth requests)", url = "https://github.com/end-4/dots-hyprland/tree/main/sdata/uv", notes = "Needs clang, gtk4-devel, libadwaita-devel, libsoup3-devel, gobject-introspection-devel, cairo-devel, pkgconf for pygobject/pycairo builds. All user-local, no system pip." },
+  { name = "warp-cli (Cloudflare WARP toggle, optional)", method = "Cloudflare yum repo (pkg.cloudflareclient.com), not COPR", url = "https://developers.cloudflare.com/warp-client/get-started/linux/", notes = "only for the WARP quick toggle" }
+]
+missing = ["nvidia-smi"]

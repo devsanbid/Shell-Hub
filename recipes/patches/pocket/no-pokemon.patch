@@ -1,0 +1,1479 @@
+diff -ruN a/home/.config/hypr/hyprland.conf b/home/.config/hypr/hyprland.conf
+--- a/home/.config/hypr/hyprland.conf	2026-12-07 12:46:29.147198115 -0800
++++ b/home/.config/hypr/hyprland.conf	2026-12-07 12:46:29.147621868 -0800
+@@ -500,7 +500,6 @@
+ bind = $mainMod, D, global, quickshell:notch   # centro de control en el notch
+ bind = $mainMod SHIFT, D, global, quickshell:system   # estado del equipo en el notch
+ bind = $mainMod SHIFT, E, global, quickshell:power   # menú de encendido en el notch
+-bind = $mainMod SHIFT, O, global, quickshell:poke   # equipo pokémon en el notch
+ bind = $mainMod, comma, global, quickshell:settings   # app de Ajustes (como Cmd+, en macOS)
+ bind = $mainMod, A, global, quickshell:settings   # app de Ajustes (A de Ajustes, alias de Super+,)
+ bind = $mainMod, K, global, quickshell:keybinds   # mapa de atajos (Ajustes > Atajos), antes un rofi aparte
+@@ -579,7 +578,6 @@
+ bind = $mainMod, down, movewindow, d
+ 
+ 
+-bind = SUPER, O, exec, kitty --class pokemon-popup -e ~/.config/hypr/scripts/pokemon-popup.sh   # invoca un pokemon animado
+ ##############################
+ ### WINDOWS AND WORKSPACES ###
+ ##############################
+@@ -613,28 +611,10 @@
+     center = true
+ }
+ 
+-# --- The Super+O Pokédex (pokemon-popup.py inside kitty) ---
+-# Without this rule it went into the TILING: it rearranged your whole
+-# workspace and also drew a 700 px card lost in an 1880 window, with black
+-# emptiness all around. It opens from a shortcut and goes away with any key,
+-# so it is a dialog, not a work window: floating and centred, with the SAME
+-# width as Settings. The height comes from laying out the card for all 563
+-# critters (remeasured 2026-09-14 for the grid card): the longest takes 733 px
+-# and kitty's chrome plus the footer take ~100, so with 840 they all fit without
+-# scrolling; the scroll is still there in case someone shrinks the window by hand.
+-windowrule {
+-    name = pokedex-popup
+-    match:class = ^(pokemon-popup)$
+-
+-    float = true
+-    size = 900 840
+-    center = true
+-}
+-
+ # --- Image viewer (imv) ---
+ # Looking at a photo is not settling down to work: it went into the tiling and
+ # rearranged your whole workspace to show something you close ten seconds
+-# later. Same criterion as Settings and the Pokédex, which also come out of a gesture and go away.
++# later. Same criterion as Settings, which also comes out of a gesture and goes away.
+ # 1344x756 is 70 % of this screen. It is in PIXELS and not a percentage because
+ # `size = 70% 70%` is accepted without complaint and does nothing: the window
+ # comes up at imv's 1280x720 (checked on 2026-09-25).
+diff -ruN a/home/.config/hypr/hyprland.lua b/home/.config/hypr/hyprland.lua
+--- a/home/.config/hypr/hyprland.lua	2026-12-07 12:46:29.148972437 -0800
++++ b/home/.config/hypr/hyprland.lua	2026-12-07 12:46:29.149376830 -0800
+@@ -598,7 +598,6 @@
+ hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
+ hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))
+ hl.bind(mainMod .. " + G", hl.dsp.exec_cmd("~/.config/quickshell/reload.sh"))
+-hl.bind(mainMod .. " + O", hl.dsp.exec_cmd("kitty --class pokemon-popup -e ~/.config/hypr/scripts/pokemon-popup.sh"))
+ 
+ -- Quickshell (bar + notch). 'global' reaches the shell over IPC.
+ hl.bind(mainMod .. " + R",         hl.dsp.global("quickshell:launcher"))   -- launcher from the notch
+@@ -610,9 +609,6 @@
+ hl.bind(mainMod .. " + D",         hl.dsp.global("quickshell:notch"))      -- control centre
+ hl.bind(mainMod .. " + SHIFT + D", hl.dsp.global("quickshell:system"))     -- system status
+ hl.bind(mainMod .. " + SHIFT + E", hl.dsp.global("quickshell:power"))      -- power menu
+--- Under the same key as the popup pokémon (Super+O), so all the pokémon
+--- things stay together: O brings one onto the screen, SHIFT+O opens the team.
+-hl.bind(mainMod .. " + SHIFT + O", hl.dsp.global("quickshell:poke"))       -- pokémon team
+ hl.bind(mainMod .. " + comma",     hl.dsp.global("quickshell:settings"))   -- Settings (like Cmd+, on macOS)
+ hl.bind(mainMod .. " + A",         hl.dsp.global("quickshell:settings"))   -- alias of Super+,
+ -- Super+K used to open ~/.config/hypr/list_keybinds.sh: a rofi that parsed
+@@ -718,33 +714,11 @@
+     center = true,
+ })
+ 
+--- --- The Super+O Pokédex (pokemon-popup.py inside kitty) ---
+--- Without this rule it went into the TILING: it rearranged your whole
+--- workspace and also drew a 700 px card lost in an 1880 window, with black
+--- emptiness all around. It opens from a shortcut and goes away with any key,
+--- so it is a dialog, not a work window: floating and centred, with the SAME
+--- width as Settings -- the other thing that comes out of a key -- so that the
+--- two read as the same gesture.
+---
+--- The height comes from laying out the card for all 563 critters, not from
+--- eyeballing it (remeasured 2026-09-14 for the grid card: hexagon with numbers,
+--- three columns and evolution band). The longest takes 733 px, the median 713,
+--- and kitty's chrome plus the footer with the hint take ~100 px more: with 840
+--- all 563 fit without scrolling. A Pokédex that makes you scroll to see it
+--- whole looks broken; the scroll is still there in case someone shrinks the window.
+-hl.window_rule({
+-    name  = "pokedex-popup",
+-    match = { class = "^(pokemon-popup)$" },
+-    float  = true,
+-    size   = { 900, 840 },
+-    center = true,
+-})
+-
+ -- --- Image viewer (imv) ---
+ -- Looking at a photo is not settling down to work: it goes into the tiling and
+ -- rearranges your whole workspace to show something you close ten seconds
+--- later. Same criterion as Settings and the Pokédex, which also come out of a
+--- gesture and go away. 70% OF WHICHEVER SCREEN IT LANDS ON, NOT 1344x756.
++-- later. Same criterion as Settings, which also comes out of a
++-- gesture and goes away. 70% OF WHICHEVER SCREEN IT LANDS ON, NOT 1344x756.
+ --
+ -- There were fixed pixels here, with a comment saying the percentage "is
+ -- accepted without complaint and does nothing". A half-truth, misdiagnosed:
+diff -ruN a/home/.config/hypr/set-wallpaper.sh b/home/.config/hypr/set-wallpaper.sh
+--- a/home/.config/hypr/set-wallpaper.sh	2026-12-07 12:46:29.150725039 -0800
++++ b/home/.config/hypr/set-wallpaper.sh	2026-12-07 12:46:29.151090741 -0800
+@@ -6,7 +6,7 @@
+ # from. --paleta-de breaks that link on purpose: the wallpaper is one image and
+ # the colours come from ANOTHER. Everything else in this script -the eleven
+ # reloads, the lock, the lock-screen background, the bar strip- is shared as is.
+-# (shell-hub: the pokémon theme, 'poke-theme', that used it is removed.)
++# (shell-hub: the theme tool that used it is removed.)
+ set -uo pipefail
+ 
+ # The one notification here follows the rice language, like the other scripts.
+@@ -78,7 +78,7 @@
+ # which with --paleta-de is NOT the wallpaper. And that field gets consumed:
+ # Colors.qml reads it and publishes it as Colors.wallpaper, which is what the
+ # overview (OverviewPanel.qml) and the bar preview (SettingsBarPreview.qml)
+-# paint. Without this, both would show the cropped pokémon artwork instead of
++# paint. Without this, both would show the palette image instead of
+ # the real wallpaper. It is fixed IN PLACE -- 'cat >' and not 'mv' -- to keep
+ # the inode, which is what makes Quickshell's watcher notice the change; the
+ # temp file + rename trick slips past it (same reason as in
+@@ -99,8 +99,8 @@
+   rm -f "${tmp_cs:-}" 2>/dev/null
+   # And the third, which had been left out: ~/.cache/wal/wal holds the bare
+   # path. Its only consumer is awww-start.sh:69-72, which passes it to this
+-  # same script WITHOUT --paleta-de... and then line 71 up above deletes the
+-  # worn pokémon and leaves you the ARTWORK full screen as the wallpaper. It
++  # same script WITHOUT --paleta-de... and then the palette image ends up
++  # full screen as the wallpaper. It
+   # only fires if after an `awww restore` some output is still blank -awww
+   # updated (its cache goes by version), `awww clear-cache`, a freshly
+   # installed machine-, but when it fires it changes your wallpaper without
+diff -ruN a/home/.config/quickshell/Appearance.qml b/home/.config/quickshell/Appearance.qml
+--- a/home/.config/quickshell/Appearance.qml	2026-12-07 12:46:29.152251799 -0800
++++ b/home/.config/quickshell/Appearance.qml	2026-12-07 12:46:29.152765343 -0800
+@@ -15,29 +15,12 @@
+     // like the digits and "mar 4 ago" (Tue 4 Aug) looks like terminal text.
+     readonly property string fontUI: Config.fontUI   // chosen in Settings › Appearance
+ 
+-    // Font for the notch clock ONLY. It is kept apart from fontUI on purpose:
+-    // the Pokémon Game Boy font is 10 px pixel art and works for four digits,
+-    // not for the whole interface.
+-    // To go back to the usual one: put Config.fontUI here and that is all.
+-    //
+-    // BUT IT MAY NOT BE THERE, AND THAT IS NOT AN INSTALLATION FAILURE.
+-    //
+-    // The .ttf does not travel in the repo and cannot: the original project
+-    // (PascalPixel/pokemon-font) was published WITHOUT a licence file, and
+-    // without an explicit licence the default that applies is "all rights
+-    // reserved". Its successor, Johto Mono, is paid and its licence says
+-    // "exclusively for personal projects". There is a fork with the OFL out
+-    // there, but a third party put it on an original that did not have it, so
+-    // it does not count.
+-    //
+-    // It is resolved by asking the system instead of taking it for granted: if
+-    // the family is not installed, this returns the interface font, and then
+-    // `fontClock === fontUI` switches off, by itself, all the machinery below
+-    // —the quantisation to multiples of 8, the vertical nudge, the quantum of
+-    // the Settings slider—, which exists only because of this font's odd
+-    // metrics. The clock simply shows in the same typeface as everything else.
+-    readonly property string fontClock: Qt.fontFamilies().indexOf("pokemon-font") >= 0
+-                                      ? "pokemon-font" : Config.fontUI
++    // Font for the notch clock ONLY. shell-hub: upstream drew it in a
++    // game-themed pixel font when installed; that is removed, so the clock uses
++    // the interface font and `fontClock === fontUI` switches off, by itself,
++    // all the pixel-font machinery below (the quantisation to multiples of 8,
++    // the vertical nudge, the quantum of the Settings slider).
++    readonly property string fontClock: Config.fontUI
+ 
+     // Pixel art only looks clean at integer scale. This font's README says
+     // "10 px and multiples of 10", but the actual file does not work in tens:
+diff -ruN a/home/.config/quickshell/Colors.qml b/home/.config/quickshell/Colors.qml
+--- a/home/.config/quickshell/Colors.qml	2026-12-07 12:46:29.153924741 -0800
++++ b/home/.config/quickshell/Colors.qml	2026-12-07 12:46:29.154268343 -0800
+@@ -184,31 +184,6 @@
+     //  resolved in CompositorService.qml:286-288). Old hexes are still valid
+     //  as they are, so neither saved profiles nor the JSON need migrating.
+     // ══════════════════════════════════════════════════════════════════════
+-    // ══════════════════════════════════════════════════════════════════════
+-    //  THE COLOURS OF A SERIES, ALL CARRYING THE SAME WEIGHT
+-    //
+-    //  The eighteen Pokémon types come with their usual hex and have very
+-    //  different weights: Dark (#705746) sinks into a dark background and
+-    //  Electric (#F7D02C) shouts; together in a list they look like stickers
+-    //  from different sources. The work is split: the series sets the HUE,
+-    //  the house sets the WEIGHT — all at the same lightness, the one needed
+-    //  to be read on THIS background, which changes with pywal.
+-    //
+-    //  It lives here and not in the team panel because two places paint it:
+-    //  the panel's labels and bars, and the drop in the Control Centre strip.
+-    //  That drop used the raw hex, so the same types came out with one weight
+-    //  in one place and another in the other.
+-    // ══════════════════════════════════════════════════════════════════════
+-    function typeInk(hex) {
+-        if (!hex)
+-            return dim;
+-        const c = Qt.color(hex);
+-        const oscuro = bg.hslLightness < 0.5;
+-        const luz = oscuro ? Math.max(c.hslLightness, 0.66)
+-                           : Math.min(c.hslLightness, 0.38);
+-        return Qt.hsla(c.hslHue < 0 ? 0 : c.hslHue, Math.max(c.hslSaturation, 0.45), luz, 1);
+-    }
+-
+     readonly property string notchTheme: "theme"
+     function notchTint(v) {
+         return (!v || String(v) === root.notchTheme) ? root.bg : v;
+diff -ruN a/home/.config/quickshell/ControlPanel.qml b/home/.config/quickshell/ControlPanel.qml
+--- a/home/.config/quickshell/ControlPanel.qml	2026-12-07 12:46:29.155476511 -0800
++++ b/home/.config/quickshell/ControlPanel.qml	2026-12-07 12:46:29.155981005 -0800
+@@ -227,15 +227,8 @@
+                 }
+             }
+ 
+-            // ---- the pokemon team ----
+-            // A spacer on EACH side instead of a single one on top: the spare air
+-            // between the switches and the weather is shared out, and the strip
+-            // floats in its gap instead of sticking to the grid above, where it
+-            // would read as one more row of switches.
+-            Item { Layout.fillHeight: true }
+-
+-            PokeTeamStrip {}
+-
++            // shell-hub: the strip that sat here is removed; the spare air
++            // between the switches and the weather stays as a spacer.
+             Item { Layout.fillHeight: true }
+ 
+             // ---- weather + system (inherited from the retired Sidebar) ----
+diff -ruN a/home/.config/quickshell/I18n.qml b/home/.config/quickshell/I18n.qml
+--- a/home/.config/quickshell/I18n.qml	2026-12-07 12:46:29.157130012 -0800
++++ b/home/.config/quickshell/I18n.qml	2026-12-07 12:46:29.157492435 -0800
+@@ -23,7 +23,6 @@
+ import "translations-en.js" as Dict
+ import "translations-pt.js" as DictPt
+ import "translations-it.js" as DictIt
+-import "pokemon-types.js" as PokeTypes
+ 
+ Singleton {
+     id: root
+@@ -55,13 +54,6 @@
+ 
+     readonly property var labels: root.languages.map(function (l) { return l.label; })
+ 
+-    // A pokémon type's name in the shell's language, from its PokeAPI id, or ""
+-    // when this language has no table (see pokemon-types.js).
+-    function pokeType(id) {
+-        var t = PokeTypes.names[root.lang];
+-        return t && t[id] ? t[id] : "";
+-    }
+-
+     // tr("Apagar")                       -> "Shut down"
+     // tr("Quedan {0} minutos", 5)        -> "5 minutes left"
+     //
+diff -ruN a/home/.config/quickshell/Icons.qml b/home/.config/quickshell/Icons.qml
+--- a/home/.config/quickshell/Icons.qml	2026-12-07 12:46:29.158664472 -0800
++++ b/home/.config/quickshell/Icons.qml	2026-12-07 12:46:29.159012425 -0800
+@@ -34,7 +34,6 @@
+     readonly property string coffee: "󰅶"
+     readonly property string remote: "󰢹"
+     readonly property string updates: ""
+-    readonly property string pokeball: "󰐝"   // md-pokeball U+F041D
+     readonly property string timer: "󰔛"      // md-timer U+F051B
+     readonly property string alarm: "󰀠"      // md-alarm U+F0020
+     readonly property string sync: "󰓦"       // md-sync U+F04E6
+diff -ruN a/home/.config/quickshell/MediaControls.qml b/home/.config/quickshell/MediaControls.qml
+--- a/home/.config/quickshell/MediaControls.qml	2026-12-07 12:46:29.160129513 -0800
++++ b/home/.config/quickshell/MediaControls.qml	2026-12-07 12:46:29.160503315 -0800
+@@ -133,7 +133,6 @@
+                                 // The fraction, not the width: the rail stretches with the
+                                 // panel as it opens, and animating the width puts that
+                                 // stretch into the same animation as the song's progress.
+-                                // See PokeTeamPanel.
+                                 property real p: Math.max(0, Math.min(1, root.len > 0 ? root.pos / root.len : 0))
+                                 Behavior on p { NumberAnimation { duration: Appearance.mTick } }
+ 
+diff -ruN a/home/.config/quickshell/MediaPanel.qml b/home/.config/quickshell/MediaPanel.qml
+--- a/home/.config/quickshell/MediaPanel.qml	2026-12-07 12:46:29.161642103 -0800
++++ b/home/.config/quickshell/MediaPanel.qml	2026-12-07 12:46:29.161991165 -0800
+@@ -295,8 +295,7 @@
+                     // the panel measures, and the panel widens on a spring when the
+                     // notch opens: animating the width mixes that widening with the
+                     // song's progress and the bar reaches its place half a second
+-                    // late, as if playback were running at another pace. See the long
+-                    // explanation in PokeTeamPanel.
++                    // late, as if playback were running at another pace.
+                     property real p: ShellState.len > 0
+                         ? Math.max(0, Math.min(1, ShellState.pos / ShellState.len)) : 0
+                     Behavior on p { NumberAnimation { duration: Appearance.mTick } }
+diff -ruN a/home/.config/quickshell/NotchContent.qml b/home/.config/quickshell/NotchContent.qml
+--- a/home/.config/quickshell/NotchContent.qml	2026-12-07 12:46:29.163116073 -0800
++++ b/home/.config/quickshell/NotchContent.qml	2026-12-07 12:46:29.163491105 -0800
+@@ -38,8 +38,8 @@
+             }
+             spacing: 11
+ 
+-            // shell-hub: the worn-pokémon sprite that sat left of the time
+-            // (poke-theme wear) is removed; the row keeps the clock alone.
++            // shell-hub: the sprite that sat left of the time is removed;
++            // the row keeps the clock alone.
+             Row {
+                 anchors.verticalCenter: parent.verticalCenter
+                 spacing: 0
+@@ -525,7 +525,7 @@
+                 Rectangle {
+                     // The fraction, not the width: the rail stretches with the
+                     // notch as it opens, and animating the width makes the code
+-                    // progress seem to advance by itself. See PokeTeamPanel.
++                    // progress seem to advance by itself.
+                     property real p: Math.min(1, ShellState.btEntered
+                             / Math.max(1, ShellState.btCode.length))
+                     Behavior on p { NumberAnimation { duration: Appearance.mQuick; easing.type: Easing.OutQuad } }
+@@ -842,278 +842,4 @@
+         origin: 1   // also comes out of a Control Centre card
+         GithubPanel { anchors.fill: parent }
+     }
+-
+-    // ─────────────── the pokemon team ───────────────
+-    NotchLayer {
+-        anchors.fill: parent
+-        active: root.mode === "poke"
+-        origin: 1   // comes out of the Control Centre, like github
+-        PokeTeamPanel { anchors.fill: parent }
+-    }
+-
+-    // ─────────────── evolution: the ceremony ───────────────
+-    // The notch's only festive face. The sprite alternates between the old
+-    // form and the new one faster and faster —the rhythm of the original
+-    // game— and settles on the new one with a scale overshoot. No sound on
+-    // purpose: Diego chose animation, not a shout.
+-    NotchLayer {
+-        id: capaEvo
+-        anchors.fill: parent
+-        active: root.mode === "evo"
+-
+-        Item {
+-            id: evo
+-            anchors.fill: parent
+-            // The queue is shared with the shiny, so the type has to be
+-            // checked here: without this filter a shiny would ALSO start this
+-            // rite underneath —invisible, but with its 5 s Timer advancing the
+-            // queue a second time and eating whatever came next— and the
+-            // sprite would be left asking for an aGif that does not exist.
+-            readonly property var datos: (ShellState.pokeEvo && ShellState.pokeEvo.tipo !== "shiny")
+-                                         ? ShellState.pokeEvo : null
+-            property bool nueva: false      // which form is shown right now
+-            property bool revelado: false
+-
+-            // The ceremony starts when a NEW evolution arrives, not when the
+-            // face opens: that way a second chained evolution (ShellState's
+-            // queue) restarts the rite even though the mode has not changed.
+-            Connections {
+-                target: ShellState
+-                function onPokeEvoChanged() {
+-                    if (!evo.datos)
+-                        return;
+-                    evo.nueva = false;
+-                    evo.revelado = false;
+-                    alterna.intervalo = 420;
+-                    alterna.interval = 420;
+-                    alterna.restart();
+-                    // `fin` is NO LONGER started by hand: its `running` hangs
+-                    // off evo.active, so a restart() here would break the
+-                    // binding and leave the clock running behind a panel again.
+-                }
+-            }
+-
+-            Timer {
+-                id: alterna
+-                property real intervalo: 420
+-                interval: 420
+-                repeat: true
+-                running: false
+-                onTriggered: {
+-                    if (evo.revelado)
+-                        return;
+-                    evo.nueva = !evo.nueva;
+-                    // speeds up as in the game: each round a little shorter,
+-                    // and on reaching the floor the new form is revealed.
+-                    intervalo = intervalo * 0.8;
+-                    if (intervalo <= 70) {
+-                        evo.revelado = true;
+-                        evo.nueva = true;
+-                        alterna.stop();
+-                    } else {
+-                        interval = intervalo;
+-                        restart();
+-                    }
+-                }
+-            }
+-            // Moves on to the next in the queue (or lets the face expire).
+-            //
+-            // THE CLOCK ONLY RUNS WHILE THE CEREMONY IS VISIBLE.
+-            //
+-            // It used to be `running: false` and was started by hand from
+-            // onPokeEvoChanged, ignoring `root.mode` and `visible`. And
+-            // NotchLayer is NOT a Loader -it only animates opacity/scale/slide-,
+-            // so the Item always exists on both screens and this Timer kept
+-            // counting behind any panel: open the Control Centre mid-evolution
+-            // and the ceremony was used up without you ever seeing it. Tied to
+-            // `evo.active`, it stops when covered and starts over when
+-            // uncovered, so it is seen whole. Exact twin in the shiny one.
+-            Timer {
+-                id: fin
+-                interval: 5000
+-                running: capaEvo.active && ShellState.pokeEvo !== null
+-                onTriggered: ShellState.pokeEvoSiguiente()
+-            }
+-
+-            // the halo: an accent circle that pulses with the flicker
+-            Rectangle {
+-                anchors.centerIn: forma
+-                width: 100; height: 100; radius: 50
+-                color: Colors.accent
+-                opacity: evo.revelado ? 0 : (evo.nueva ? 0.28 : 0.10)
+-                Behavior on opacity { NumberAnimation { duration: Appearance.mQuick } }
+-            }
+-
+-            AnimatedImage {
+-                id: forma
+-                anchors.horizontalCenter: parent.horizontalCenter
+-                anchors.top: parent.top
+-                anchors.topMargin: 22
+-                source: evo.datos ? (evo.nueva ? evo.datos.aGif : evo.datos.deGif) : ""
+-                sourceSize.height: 72
+-                height: 72
+-                fillMode: Image.PreserveAspectFit
+-                // still during the flicker, alive once revealed
+-                playing: evo.revelado
+-                cache: true      // alternates two sources without reloading from disk
+-                scale: evo.revelado ? 1 : 0.92
+-                Behavior on scale {
+-                    NumberAnimation { duration: Appearance.mInScale; easing.type: Easing.OutBack; easing.overshoot: Appearance.mInOvershoot }
+-                }
+-            }
+-
+-            Text {
+-                anchors.horizontalCenter: parent.horizontalCenter
+-                anchors.top: forma.bottom
+-                anchors.topMargin: 12
+-                width: parent.width - 40
+-                horizontalAlignment: Text.AlignHCenter
+-                wrapMode: Text.WordWrap
+-                text: !evo.datos ? ""
+-                    : evo.revelado
+-                        ? I18n.tr("¡{0} evolucionó en {1}!", evo.datos.de, evo.datos.a)
+-                        : I18n.tr("¡{0} está evolucionando!", evo.datos.de)
+-                color: Colors.label
+-                // The Game Boy font for the Game Boy moment. It renders accents
+-                // and opening marks (checked glyph by glyph when installing it).
+-                font.family: evo.revelado ? Appearance.fontClock : Appearance.fontUI
+-                font.pixelSize: evo.revelado ? Appearance.fsL : Appearance.fsM
+-                lineHeight: Appearance.leading(evo.revelado ? Appearance.fsL : Appearance.fsM)
+-                lineHeightMode: Text.FixedHeight
+-                opacity: evo.revelado ? 1 : 0.75
+-                Behavior on opacity { NumberAnimation { duration: Appearance.mIn; easing.type: Easing.OutCubic } }
+-            }
+-        }
+-    }
+-
+-    // ─────────────── variocolor (shiny): the burst ───────────────
+-    // The other festive face, and the little sister of the one above: they
+-    // share queue, width and height. A shiny comes up 1 time in 64 and until
+-    // now nobody noticed —the only sign was a 9 px ✦ in a row of the panel—,
+-    // so what was missing was not information, it was a moment.
+-    //
+-    // There is nothing to guess here (it does not alternate two forms like the
+-    // evolution): the creature ALREADY is what it is, and what is told is your
+-    // luck. So it is a single burst that comes FROM THE SPRITE (law 6: nothing
+-    // appears out of thin air) with the scale overshoot of an evolution reveal.
+-    NotchLayer {
+-        id: capaShiny
+-        anchors.fill: parent
+-        active: root.mode === "shiny"
+-
+-        Item {
+-            id: vario
+-            anchors.fill: parent
+-            readonly property var datos: (ShellState.pokeEvo && ShellState.pokeEvo.tipo === "shiny")
+-                                         ? ShellState.pokeEvo : null
+-            property bool revelado: false
+-
+-            // Same as the evolution: the rite starts with the DATA, not with
+-            // the face, so that a second chained shiny relaunches it even
+-            // though the notch's mode has not changed.
+-            Connections {
+-                target: ShellState
+-                function onPokeEvoChanged() {
+-                    if (!vario.datos)
+-                        return;
+-                    vario.revelado = false;
+-                    arranca.restart();
+-                    eco.restart();
+-                    // `caduca` hangs off capaShiny.active: never set by hand.
+-                }
+-            }
+-
+-            // The face takes mStagger to start and mIn to be fully there, i.e.
+-            // a PANEL coming in: firing the burst earlier wastes it against a
+-            // layer that is still growing, and you only see half of it.
+-            Timer {
+-                id: arranca
+-                interval: Appearance.mInScale
+-                onTriggered: { vario.revelado = true; chispas.disparo++; }
+-            }
+-            // A second wave and that is it. The first is the blast and this is
+-            // the echo, just as the previous one is fading (a whole burst is
+-            // two FORMS: the stagger of the waves plus the travel). A third
+-            // would already be a loop by another name, which is what law 7
+-            // forbids.
+-            Timer {
+-                id: eco
+-                interval: Appearance.mInScale + Appearance.mShape * 2
+-                onTriggered: chispas.disparo++
+-            }
+-            // moves on to the next in the queue (or lets the face expire)
+-            // Same case as the evolution's `fin`, and for the same reason:
+-            // NotchLayer is not a Loader, so this clock ran behind any panel
+-            // and ate the burst without showing it. A shiny comes up 1 in
+-            // 64.
+-            Timer {
+-                id: caduca
+-                interval: 3400
+-                running: capaShiny.active && ShellState.pokeEvo !== null
+-                onTriggered: ShellState.pokeEvoSiguiente()
+-            }
+-
+-            AnimatedImage {
+-                id: bicho
+-                anchors.horizontalCenter: parent.horizontalCenter
+-                anchors.top: parent.top
+-                anchors.topMargin: 26
+-                source: vario.datos ? vario.datos.gif : ""
+-                sourceSize.height: 72
+-                height: 72
+-                fillMode: Image.PreserveAspectFit
+-                playing: true
+-                scale: vario.revelado ? 1 : Appearance.mScaleFrom
+-                Behavior on scale {
+-                    NumberAnimation { duration: Appearance.mInScale; easing.type: Easing.OutBack; easing.overshoot: Appearance.mInOvershoot }
+-                }
+-            }
+-
+-            // The burst goes IN FRONT of the sprite and BEHIND the text:
+-            // sparkles over 16 px lettering make it unreadable just in the
+-            // second you want to read the name. The box is wider than it is
+-            // tall on purpose —the face measures 520×168— so the sparkles
+-            // spread across the space there is, instead of spilling out the top.
+-            ShinySparkle {
+-                id: chispas
+-                anchors.centerIn: bicho
+-                width: 300
+-                height: 120
+-            }
+-
+-            Text {
+-                id: nombre
+-                anchors.horizontalCenter: parent.horizontalCenter
+-                anchors.top: bicho.bottom
+-                anchors.topMargin: 14
+-                width: parent.width - 40
+-                horizontalAlignment: Text.AlignHCenter
+-                wrapMode: Text.WordWrap
+-                text: vario.datos ? I18n.tr("¡{0} es VARIOCOLOR!", vario.datos.quien) : ""
+-                color: Colors.label
+-                // The Game Boy font, the same one an evolution debuts: the two
+-                // things this desktop celebrates speak the same way.
+-                font.family: Appearance.fontClock
+-                font.pixelSize: Appearance.fsL
+-                lineHeight: Appearance.leading(Appearance.fsL)
+-                lineHeightMode: Text.FixedHeight
+-                opacity: vario.revelado ? 1 : 0
+-                Behavior on opacity { NumberAnimation { duration: Appearance.mIn; easing.type: Easing.OutCubic } }
+-            }
+-
+-            // The rarity is the news: without this number, «variocolor» is just
+-            // an odd word. With it you know you were 64 tries in.
+-            Text {
+-                anchors.horizontalCenter: parent.horizontalCenter
+-                anchors.top: nombre.bottom
+-                anchors.topMargin: 6
+-                text: vario.datos && vario.datos.unoDe ? I18n.tr("1 entre {0}", vario.datos.unoDe) : ""
+-                color: Colors.accentInk
+-                font.family: Appearance.fontUI
+-                font.pixelSize: Appearance.fsS
+-                opacity: vario.revelado ? 0.85 : 0
+-                Behavior on opacity { NumberAnimation { duration: Appearance.mIn; easing.type: Easing.OutCubic } }
+-            }
+-        }
+-    }
+ }
+diff -ruN a/home/.config/quickshell/PerformancePanel.qml b/home/.config/quickshell/PerformancePanel.qml
+--- a/home/.config/quickshell/PerformancePanel.qml	2026-12-07 12:46:29.164634653 -0800
++++ b/home/.config/quickshell/PerformancePanel.qml	2026-12-07 12:46:29.164979125 -0800
+@@ -650,8 +650,7 @@
+                                 // The fraction, not the width: the rail widens
+                                 // with the panel as it opens and animating the
+                                 // width makes the disk look as if it were
+-                                // filling up by itself. See the long
+-                                // explanation in PokeTeamPanel.
++                                // filling up by itself.
+                                 property real p: Math.max(0, Math.min(1, ShellState.disk / 100))
+                                 Behavior on p { NumberAnimation { duration: Appearance.mTick; easing.type: Easing.Linear } }
+ 
+diff -ruN a/home/.config/quickshell/shaders/wallfx.frag b/home/.config/quickshell/shaders/wallfx.frag
+--- a/home/.config/quickshell/shaders/wallfx.frag	2026-12-07 12:46:29.166083623 -0800
++++ b/home/.config/quickshell/shaders/wallfx.frag	2026-12-07 12:46:29.166430955 -0800
+@@ -15,8 +15,8 @@
+ //   back a little, a thin quiet line in the palette's light tone draws the
+ //   character's outline (two pens from the top), the character fills in from
+ //   that outline, and then the rest of the world spreads out of it. No glow,
+-//   no flash: it should look effortless. (An earlier version lit it up like a
+-//   Pokémon evolution; Diego asked for it "more nonchalant, less neon".)
++//   no flash: it should look effortless. (An earlier version was brighter;
++//   Diego asked for it "more nonchalant, less neon".)
+ //
+ // Every extra effect is scaled by sin(πt), so it is exactly zero at both ends,
+ // and both cameras end where awww draws: the hand-over cannot show.
+diff -ruN a/home/.config/quickshell/ShellState.qml b/home/.config/quickshell/ShellState.qml
+--- a/home/.config/quickshell/ShellState.qml	2026-12-07 12:46:29.167544503 -0800
++++ b/home/.config/quickshell/ShellState.qml	2026-12-07 12:46:29.167902015 -0800
+@@ -38,7 +38,7 @@
+     // The notch is the desktop's entry point: panels unfold from it.
+     // "" = none. Adding a new one = one more value here, its size in
+     // notchW/notchH, and its layer in NotchContent.qml.
+-    property string panel: ""     // "" | "control" | "system" | "launcher" | "power" | "network" | "bluetooth" | "overview" | "calendar" | "github" | "poke"
++    property string panel: ""     // "" | "control" | "system" | "launcher" | "power" | "network" | "bluetooth" | "overview" | "calendar" | "github"
+     readonly property bool open: panel !== ""
+ 
+     // The edge-revealed organiser is independent of the notch and remembers
+@@ -110,11 +110,10 @@
+         if (root.panel !== "") {
+             // A PANEL OPENS. Whatever expires with the gesture that caused it
+             // -volume, brightness, workspace, song, notification- is dropped:
+-            // showing it later is noise. What is NOT dropped is frozen, and
+-            // that is three things: the two pokémon ceremonies, which happen
+-            // weeks apart and missing them is missing them, and the "Copiado"
+-            // (Copied) receipt, which was born of a gesture of yours inside the panel.
+-            if (root.activity === "evo" || root.activity === "shiny" || root.activity === "toast") {
++            // showing it later is noise. What is NOT dropped is frozen: the
++            // "Copiado" (Copied) receipt, which was born of a gesture of yours
++            // inside the panel.
++            if (root.activity === "toast") {
+                 activityTimer.stop();
+             } else if (root.activity !== "") {
+                 root.activity = "";
+@@ -124,16 +123,6 @@
+             // IT CLOSES. Whatever was frozen starts now, with its full clock.
+             if (root.activity !== "")
+                 activityTimer.restart();
+-            // The check is repeated WHEN THE CALL RUNS, not only when it is
+-            // scheduled: closing the team panel from pokeEvoSiguiente() starts
+-            // the ceremony in that same call, and a deferred call that did not
+-            // look again found the queue empty and set pokeEvo to null. The
+-            // notch then showed the ceremony with neither sprite nor text.
+-            if (!root.pokeEvo && root.pokeEvoCola.length > 0)
+-                Qt.callLater(function () {
+-                    if (!root.pokeEvo && root.pokeEvoCola.length > 0)
+-                        root.pokeEvoSiguiente();
+-                });
+         }
+     }
+     property bool hovered: false             // mouse over the notch
+@@ -156,9 +145,6 @@
+         // The "Copiado" (Copied) receipt is spared on purpose: it was born of a
+         // gesture of yours INSIDE the panel -clicking in the launcher's
+         // clipboard- and seeing it a moment late is better than not seeing it.
+-        // The two pokémon ceremonies need no exception because
+-        // pokeEvoSiguiente() no longer takes them off the queue while something
+-        // is in front.
+         if (root.panel !== "" && kind !== "toast")
+             return;
+         root.activity = kind;
+@@ -173,16 +159,7 @@
+             : (kind === "track" || kind === "notif") ? 4200
+             : kind === "toast" ? 1600
+             : kind === "ws" ? 1100
+-            : kind === "charge" ? 2200
+-            // the evolution ceremony: accelerating blink + reveal.
+-            // It is the notch's longest face, and on purpose: it happens
+-            // weeks apart, not minutes apart.
+-            : kind === "evo" ? 5200
+-            // the shiny does not alternate shapes: it bursts and is read. The two
+-            // waves of the burst end around 1900 ms; 3600 lets you look at the
+-            // creature for another second and a half and then goes. Evolution lasts
+-            // longer because there is something to GUESS while it blinks; not here.
+-            : kind === "shiny" ? 3600 : 1800;
++            : kind === "charge" ? 2200 : 1800;
+         // Covered does not count. The only one that gets here with a panel in
+         // front is the "Copiado" receipt, and onPanelChanged starts its clock on
+         // uncovering: that way it is read in full instead of arriving half spent.
+@@ -207,8 +184,6 @@
+         : activity === "track" ? "track"
+         : activity === "ws" ? "ws"
+         : activity === "charge" ? "charge"
+-        : activity === "evo" ? "evo"
+-        : activity === "shiny" ? "shiny"
+         : activity !== "" ? "activity"
+         : hovered ? "peek"
+         : mediaLive ? "media" : "idle"
+@@ -248,13 +223,6 @@
+         // initials and the margin. The whole year cannot get narrower without
+         // shrinking the square, and below 9 px you can no longer tell which is which.
+         : mode === "github" ? 640
+-        // six columns (sprite, name, types, level, bar, actions)
+-        // plus the margins: below 580 the row gets cramped. But 580 was
+-        // also the CAP, and there was no reason for that: the pokédex has 1025
+-        // creatures and at that width seven fit per row, so on a big monitor
+-        // half the screen was wasted on extra scrolling.
+-        : mode === "poke" ? root.pokeW
+-        : mode === "evo" || mode === "shiny" ? 520
+         : mode === "notif" ? 430
+         : mode === "toast" ? 330
+         : mode === "ws" ? 220
+@@ -264,18 +232,6 @@
+         : mode === "activity" ? 330
+         : mode === "media" ? root.mediaW : root.idleW
+ 
+-    // Width of the team panel: a floor of 580 -- what the team row needs so as
+-    // not to get cramped -- and from there it grows with the screen. What is
+-    // gained goes entirely to the pokédex grid, which is where it shows: at 580
+-    // seven fit per row and at 760 ten fit. The cap exists so that on a wide
+-    // monitor it does not turn into a bedsheet: a notch panel is still a panel,
+-    // and beyond that the team row starts to have more air than content.
+-    readonly property int pokeW: {
+-        const s = root.focusedScreen;
+-        const w = (s && s.width > 0) ? s.width : 1920;
+-        return Math.max(580, Math.min(760, Math.round(w * 0.40)));
+-    }
+-
+     readonly property int mediaW: 268
+ 
+     // Width of the notch in its RESTING face: the time alone, or the music one
+@@ -331,23 +287,6 @@
+     readonly property int idleW: Config.idleW
+         + (Config.showDate ? 92 : 0)
+         + (Config.showBattery ? 64 : 0)
+-    // Height of the pokémon team panel. It was a fixed 424 from when the list
+-    // had as many rows as creatures you carried: with four there was a hole
+-    // left over, and with a full team it falls SHORT -- the footer ended 3 px
+-    // from the edge instead of the 16 the frame asks for, and everything looked
+-    // cramped.
+-    //
+-    // Now the empty slots are drawn too, so the list ALWAYS measures `tamano`
+-    // rows of 44. The 196 is everything around it, measured on the open panel:
+-    // 18 of margin at the top, the header, the subtitle line, the badge strip,
+-    // the footer with its separator and 16 of margin at the bottom, plus some
+-    // breathing room between the last row and the footer.
+-    //
+-    // It is computed here and not in the panel for the same reason as the
+-    // overview: the notch has to know how big it will be BEFORE the panel
+-    // exists, because the shape morph starts on the same frame as the layer.
+-    readonly property int pokeTeamH: 196 + 44 * Math.max(1, root.pokeTeam.tamano || 6)
+-
+     // PANEL FACES ADD THE ISLAND GAP; NOTICE FACES DO NOT, AND IT IS NOT AN
+     // OVERSIGHT.
+     //
+@@ -367,8 +306,7 @@
+     // someone to remove a spacer. Now there is a single list and it lives here,
+     // so adding a panel face does not rely on remembering.
+     readonly property var carasDePanel: ["launcher", "btpair", "overview", "control", "system",
+-                                         "network", "bluetooth", "power", "calendar", "github",
+-                                         "poke", "evo", "shiny"]
++                                         "network", "bluetooth", "power", "calendar", "github"]
+     readonly property int notchGapDeCara: root.carasDePanel.indexOf(root.mode) >= 0 ? root.notchTopGap : 0
+ 
+     readonly property int notchH: root.notchBaseH + root.notchGapDeCara
+@@ -382,8 +320,6 @@
+         : mode === "power" ? 158
+         : mode === "calendar" ? 320
+         : mode === "github" ? 318
+-        : mode === "poke" ? root.pokeTeamH
+-        : mode === "evo" || mode === "shiny" ? 168
+         : mode === "notif" ? 66
+         : mode === "toast" ? 44
+         : mode === "ws" ? 44
+@@ -1743,7 +1679,7 @@
+     // How long the pop-up notice lasts. The application asks for its time in
+     // `expireTimeout` (-1 = "you decide", 0 = "never expire") and it is obeyed,
+     // but with a ceiling. The ceiling is not stinginess: the notch's activity
+-    // slot is ONE and music, volume, workspace and pokémon share it, so an
++    // slot is ONE and music, volume and workspace share it, so an
+     // eternal notice would not be a notice, it would be a hijacked notch. That
+     // is why 0 is translated to the maximum, also for a critical one: the
+     // notification remains whole in the history, which is where it waits for
+@@ -1958,242 +1894,6 @@
+         }
+     }
+ 
+-    // ═══════════════════════ the pokémon team ════════════════════════
+-    // Six pokémon that level up with GitHub commits. The idea comes from
+-    // Impasto's pets (https://github.com/andreumassanet/impasto, GPL-3.0), but
+-    // here the experience does not come from looking after them: it comes from
+-    // working.
+-    //
+-    // All the logic -sharing out experience, levelling up, evolving- lives in
+-    // ~/.local/bin/poke-team. NOTHING is decided here: its JSON is read and it
+-    // is sent orders. It is the house rule (same as monitors.py or
+-    // github-stats.py) and it also leaves the engine testable from the terminal.
+-    property var pokeTeam: ({ equipo: [], github: {}, tamano: 6 })
+-    property bool pokeTeamLoading: false
+-    readonly property var pokeLider: root.pokeTeam.equipo && root.pokeTeam.equipo.length > 0
+-                                     ? root.pokeTeam.equipo[0] : null
+-
+-    // The names the team JSON brings for display are Spanish (especie_es, each
+-    // type's `es`), because the engine was written for a Spanish desktop. In
+-    // English nothing needs translating: the PokéAPI ids that come next to them
+-    // ARE the English names, once capitalised ("mr-mime" -> "Mr-Mime"). The
+-    // nature, badge and rank are fixed Spanish sets and go through I18n.tr like
+-    // any other string. Nicknames belong to the user and are never touched.
+-    function pokeTitulo(slug) {
+-        return String(slug || "").split("-")
+-            .map(w => w ? w[0].toUpperCase() + w.slice(1) : w).join("-");
+-    }
+-    // Italian uses the English species names, which are the official ones there
+-    // too. Types are another matter: they come from I18n.pokeType(), by id, and
+-    // not from I18n.tr(es), because the Spanish type names clash with the
+-    // badges' ("Roca" is both the Rock type and the Boulder Badge).
+-    function pokeEspecie(slug, es) {
+-        return I18n.english || I18n.italian || !es ? root.pokeTitulo(slug) : es;
+-    }
+-    function pokeTipo(id, es) {
+-        return I18n.english || !es ? root.pokeTitulo(id) : (I18n.pokeType(id) || es);
+-    }
+-
+-    Process {
+-        id: pokeTeamProc
+-        command: [root.home + "/.local/bin/poke-team", "estado"]
+-        stdout: StdioCollector {
+-            onStreamFinished: {
+-                try {
+-                    root.pokeTeam = JSON.parse(text);
+-                } catch (e) {
+-                    // If rubbish arrives, better to keep what was there than to
+-                    // empty the panel. Same rule as with github.
+-                }
+-                root.pokeTeamLoading = false;
+-                // The leader goes for a walk: reconcile the desktop creature with
+-                // what was just read. The script exits in 30 ms if there is nothing
+-                // to do, so calling it here is free.
+-                Quickshell.execDetached([root.home + "/.local/bin/poke-leader-shimeji"]);
+-            }
+-        }
+-        onExited: root.pokeTeamLoading = false
+-    }
+-
+-    function pokeTeamRefresh(): void {
+-        if (pokeTeamProc.running)
+-            return;
+-        root.pokeTeamLoading = true;
+-        pokeTeamProc.running = true;
+-    }
+-
+-    // Checks GitHub and shares out the winnings. When it finishes it re-reads,
+-    // which is how the panel finds out about the new levels.
+-    Process {
+-        id: pokeSyncProc
+-        command: [root.home + "/.local/bin/poke-team", "sync"]
+-        stdout: StdioCollector {
+-            onStreamFinished: {
+-                try {
+-                    const r = JSON.parse(text);
+-                    const evos = (r.sucesos || []).filter(s => s.tipo === "evolucion");
+-                    const subieron = (r.sucesos || []).filter(s => s.tipo === "nivel");
+-                    for (const e of evos)
+-                        root.pokeEvoPush(e);
+-                    // Level-ups go in ONE toast: a return after days away
+-                    // can bring five, and the toast has a single slot. Whoever
+-                    // also evolves gets no toast: their news is the ceremony,
+-                    // not the small print.
+-                    const evolucionaron = new Set(evos.map(e => e.puesto));
+-                    const avisos = subieron.filter(s => !evolucionaron.has(s.puesto));
+-                    let texto = "";
+-                    if (avisos.length === 1) {
+-                        texto = avisos[0].quien + " — " + I18n.tr("nivel") + " " + avisos[0].nivel;
+-                    } else if (avisos.length > 1) {
+-                        const tope = {};
+-                        for (const s of avisos)
+-                            tope[s.quien] = Math.max(tope[s.quien] || 0, s.nivel);
+-                        texto = Object.keys(tope).map(q => q + " ↑" + tope[q]).join(" · ");
+-                    }
+-                    if (texto) {
+-                        // if a ceremony is under way, the toast waits its turn
+-                        if (root.pokeEvo)
+-                            root.pokeAvisoPendiente = texto;
+-                        else
+-                            root.toast(Icons.pokeball, texto);
+-                    }
+-                } catch (e) {}
+-                root.pokeTeamRefresh();
+-            }
+-        }
+-        onExited: root.pokeTeamRefresh()
+-    }
+-
+-    function pokeTeamSync(): void {
+-        if (!pokeSyncProc.running)
+-            pokeSyncProc.running = true;
+-    }
+-
+-    // The evolution ceremony: a notch face with the sprite alternating between
+-    // the old form and the new one. QUEUED because a return after days without
+-    // switching on can bring two evolutions, and they are shown one at a time.
+-    property var pokeEvo: null
+-    property var pokeEvoCola: []
+-    // The "levelled up" toast and the evolution ceremony are the same notch
+-    // surface, and the ceremony lasts 5.2 s. Without this, a return that brings
+-    // both -the usual case, since you evolve by levelling up- paints the toast
+-    // ON TOP and ruins the moment. The small news waits.
+-    property string pokeAvisoPendiente: ""
+-
+-    function pokeEvoPush(s: var): void {
+-        const cap = q => q && q.length ? q[0].toUpperCase() + q.slice(1) : q;
+-        const dir = s.shiny ? "/.cache/pokeshiny/" : "/.cache/pokeanim/";
+-        root.pokeEvoCola.push({
+-            tipo: "evo",
+-            de: cap(s.de), a: cap(s.a),
+-            deGif: "file://" + root.home + dir + s.de_num + ".gif",
+-            aGif: "file://" + root.home + dir + s.a_num + ".gif"
+-        });
+-        if (!root.pokeEvo)
+-            root.pokeEvoSiguiente();
+-    }
+-
+-    // The shiny that has just joined the team. It shares the queue with the
+-    // evolutions ON PURPOSE: they are the same notch surface, and if they ever
+-    // coincide -adding a creature just as the sync comes back- they have to be
+-    // shown one at a time and not one on top of the other.
+-    function pokeShinyPush(s: var): void {
+-        const cap = q => q && q.length ? q[0].toUpperCase() + q.slice(1) : q;
+-        root.pokeEvoCola.push({
+-            tipo: "shiny",
+-            quien: cap(s.quien),
+-            unoDe: s.uno_de || 0,
+-            // poke-team downloads the shiny gif when it makes the roll; if
+-            // there was no network, AnimatedImage stays blank and the burst still
+-            // tells what happened. Better that than swallowing the moment.
+-            gif: "file://" + root.home + "/.cache/pokeshiny/" + s.num + ".gif"
+-        });
+-        if (!root.pokeEvo)
+-            root.pokeEvoSiguiente();
+-    }
+-
+-    function pokeEvoSiguiente(): void {
+-        if (root.pokeEvoCola.length === 0) {
+-            root.pokeEvo = null;
+-            // no ceremony any more: now the small print fits
+-            if (root.pokeAvisoPendiente) {
+-                const texto = root.pokeAvisoPendiente;
+-                root.pokeAvisoPendiente = "";
+-                root.toast(Icons.pokeball, texto);
+-            }
+-            return;
+-        }
+-        // THE CEREMONY WAITS; IT IS NOT SPENT.
+-        //
+-        // The team panel does get closed: evolving is pressed from there and the
+-        // ceremony IS its answer. With ANY OTHER panel open it used to go ahead
+-        // anyway, and since `mode` puts `panel !== ""` first the "evo" face was
+-        // not seen while the 5 s Timer in NotchContent.qml:925 ran behind it.
+-        // By the time the panel closed the ceremony had already been used up,
+-        // and with two evolutions in a row both were eaten in ten seconds. This
+-        // happens weeks apart: missing it is missing it.
+-        //
+-        // The shift() comes AFTER the guard on purpose: if it came before,
+-        // waiting would cost the evolution all the same. When the panel closes,
+-        // onPanelChanged calls here again.
+-        if (root.panel === "poke")
+-            root.closePanel();
+-        else if (root.panel !== "")
+-            return;
+-        root.pokeEvo = root.pokeEvoCola.shift();
+-        root.flash(root.pokeEvo.tipo === "shiny" ? "shiny" : "evo");
+-    }
+-
+-    // The orders that change the team. All of them re-read when done: the file is
+-    // written by the script, so the only truth is there. 'evolucionar' and 'add'
+-    // also answer with the event in JSON: the two ceremonies -evolution and
+-    // shiny- also play when you trigger them by hand.
+-    Process {
+-        id: pokeOrdenProc
+-        stdout: StdioCollector {
+-            onStreamFinished: {
+-                try {
+-                    // The LAST line, not the whole text: 'add' first answers
+-                    // in Spanish (which is used from the terminal) and only
+-                    // puts the JSON underneath if the roll came out.
+-                    const lineas = text.trim().split("\n");
+-                    const s = JSON.parse(lineas[lineas.length - 1]);
+-                    if (s.tipo === "evolucion")
+-                        root.pokeEvoPush(s);
+-                    else if (s.tipo === "variocolor")
+-                        root.pokeShinyPush(s);
+-                } catch (e) {}   // the other orders answer in text: no matter
+-            }
+-        }
+-        onExited: root.pokeTeamRefresh()
+-    }
+-
+-    function pokeOrden(args: var): void {
+-        if (pokeOrdenProc.running)
+-            return;
+-        pokeOrdenProc.command = [root.home + "/.local/bin/poke-team"].concat(args);
+-        pokeOrdenProc.running = true;
+-    }
+-
+-    function pokeAdd(quien: string): void      { root.pokeOrden(["add", quien]); }
+-    function pokeQuitar(puesto: int): void     { root.pokeOrden(["quitar", String(puesto)]); }
+-    function pokeLiderA(puesto: int): void     { root.pokeOrden(["lider", String(puesto)]); }
+-    function pokeMote(puesto: int, n: string): void { root.pokeOrden(["mote", String(puesto), n]); }
+-    function pokeEvolucionar(puesto: int, a: string): void {
+-        root.pokeOrden(a ? ["evolucionar", String(puesto), a] : ["evolucionar", String(puesto)]);
+-    }
+-
+-    // One pass at login and another every half hour: commits do not arrive
+-    // faster than that, and the script does not count twice even if it is
+-    // called too often.
+-    Timer {
+-        interval: 30 * 60 * 1000
+-        running: true
+-        repeat: true
+-        triggeredOnStart: true
+-        onTriggered: root.pokeTeamSync()
+-    }
+-
+     // ══════════════════════ the weather ══════════════════════
+     // Inherited from the Sidebar when it was retired. Refreshes every half hour.
+     //
+diff -ruN a/home/.config/quickshell/tools/i18n-check.py b/home/.config/quickshell/tools/i18n-check.py
+--- a/home/.config/quickshell/tools/i18n-check.py	2026-12-07 12:46:29.169076473 -0800
++++ b/home/.config/quickshell/tools/i18n-check.py	2026-12-07 12:46:29.169432975 -0800
+@@ -110,40 +110,6 @@
+     return fuera
+ 
+ 
+-def claves_del_equipo():
+-    """Keys the pokémon team panel passes through I18n.tr(value).
+-
+-    The nature, badge and rank of the save are Spanish names that come from
+-    the engine's JSON, so they never show up as a literal in any .qml. They are
+-    read from the engine's own lists -NATURALEZAS, MEDALLAS and RANGOS- with
+-    ast, without running it, and in the same order as hyprland.conf above: the
+-    repo copy first, the installed one only if that is missing.
+-    """
+-    motor = os.path.join(os.path.dirname(os.path.dirname(SHELL)),
+-                         ".local", "bin", "poke-team")
+-    if not os.path.exists(motor):
+-        motor = os.path.expanduser("~/.local/bin/poke-team")
+-    fuera = set()
+-    if not os.path.exists(motor):
+-        return fuera
+-    with open(motor, encoding="utf-8") as f:
+-        arbol = ast.parse(f.read())
+-    for nodo in arbol.body:
+-        if not (isinstance(nodo, ast.Assign) and len(nodo.targets) == 1
+-                and isinstance(nodo.targets[0], ast.Name)):
+-            continue
+-        nombre = nodo.targets[0].id
+-        try:
+-            valor = ast.literal_eval(nodo.value)
+-        except ValueError:
+-            continue
+-        if nombre == "NATURALEZAS":
+-            fuera.update(valor)
+-        elif nombre in ("MEDALLAS", "RANGOS"):
+-            fuera.update(n for _, n in valor)
+-    return fuera
+-
+-
+ def claves_de_pantallas():
+     """The errors scripts/monitors.py sends to Settings > Screens.
+ 
+@@ -235,8 +201,6 @@
+     dinamicas = claves_dinamicas()
+     for s in dinamicas:
+         usadas.setdefault(s, set()).add("hyprland.conf")
+-    for s in claves_del_equipo():
+-        usadas.setdefault(s, set()).add("poke-team")
+     for s in claves_de_pantallas():
+         usadas.setdefault(s, set()).add("monitors.py")
+ 
+diff -ruN a/home/.config/quickshell/TopShell.qml b/home/.config/quickshell/TopShell.qml
+--- a/home/.config/quickshell/TopShell.qml	2026-12-07 12:46:29.170527363 -0800
++++ b/home/.config/quickshell/TopShell.qml	2026-12-07 12:46:29.170876885 -0800
+@@ -58,7 +58,7 @@
+     // TWO things that had to go together and did not: the layer's
+     // keyboardFocus and the re-arming of the "click outside = close" grab.
+     readonly property var panelesConTeclado: ["launcher", "power", "network", "bluetooth",
+-                                              "overview", "system", "calendar", "github", "poke"]
++                                              "overview", "system", "calendar", "github"]
+     readonly property bool pideTeclado: root.panelesConTeclado.indexOf(ShellState.panel) >= 0
+ 
+     // see the note on HyprlandFocusGrab further down
+@@ -134,7 +134,6 @@
+     GlobalShortcut { name: "system"; description: "System status"; onPressed: ShellState.togglePanel("system") }
+     GlobalShortcut { name: "calendar"; description: "Month calendar"; onPressed: ShellState.togglePanel("calendar") }
+     GlobalShortcut { name: "github"; description: "GitHub activity"; onPressed: ShellState.togglePanel("github") }
+-    GlobalShortcut { name: "poke"; description: "Pokémon team"; onPressed: ShellState.togglePanel("poke") }
+     GlobalShortcut { name: "bar"; description: "Hide/show the bar and notch"; onPressed: root.shown = !root.shown }
+     GlobalShortcut {
+         name: "notchstyle"
+@@ -152,7 +151,6 @@
+         function bluetooth(): void { ShellState.togglePanel("bluetooth"); }
+         function system(): void { ShellState.togglePanel("system"); }
+         function github(): void { ShellState.togglePanel("github"); }
+-        function poke(): void { ShellState.togglePanel("poke"); }
+         function settings(): void { ShellState.toggleSettings(); }
+         // Settings opened straight on the shortcut map: the same as Super+K.
+         function keys(): void { ShellState.openSettingsAt("keys"); }
+@@ -199,18 +197,6 @@
+         }
+         function btclear(): void { ShellState.btClear(); }
+ 
+-        // The shiny (variocolor) ceremony without waiting for the roll. It is 1
+-        // in 64: tweaking its design by eye would mean putting critters in and
+-        // out of the team for a couple of hours. Same reason as 'osd' a few
+-        // lines up —being able to SEE a face while working on it—, and that is
+-        // why it stays here.
+-        //   qs ipc call notch variocolor Ponyta 77 64
+-        // The real event does NOT go through here: it travels in the JSON spat
+-        // out by 'poke-team add', which is what rolls the die.
+-        function variocolor(quien: string, num: int, entre: int): void {
+-            ShellState.pokeShinyPush({ quien: quien, num: num, uno_de: entre });
+-        }
+-
+         // Timer: "10m", "1h30", "90s"… and "stop" to cancel it.
+         // The same as typing it in the launcher, but from a script: at the end
+         // of a `make`, of a backup, of whatever.
+diff -ruN a/home/.config/quickshell/translations-en.js b/home/.config/quickshell/translations-en.js
+--- a/home/.config/quickshell/translations-en.js	2026-12-07 12:46:29.171984743 -0800
++++ b/home/.config/quickshell/translations-en.js	2026-12-07 12:46:29.172332905 -0800
+@@ -47,52 +47,10 @@
+     "Se aplica al enchufar y al iniciar la sesión con corriente. La elección se guarda automáticamente.": "Applied when plugging in and when signing in on mains power. Your choice is saved automatically.",
+     "Quita Cafeína al desenchufar: deja atenuar, bloquear, apagar la pantalla y suspender según tus tiempos de inactividad. Al enchufar restaura Cafeína. Puedes encenderla manualmente en el notch.": "Disables Caffeine when unplugging: allows dimming, locking, turning off the screen and sleeping according to your idle settings. Restores Caffeine when plugged in. You can enable it manually in the notch.",
+     "Impide apagar la pantalla y suspender por inactividad. El ajuste Permitir reposo con batería la desactiva al desenchufar; puedes volver a activarla manualmente.": "Prevents turning off the screen and sleeping when idle. Allow idle sleep on battery disables it when unplugging; you can enable it again manually.",
+-    // — pokémon team: panel, evolution ceremony and shortcut —
+-    "Equipo": "Team",
+-    "aportes": "contributions",
+-    "racha": "streak",
+-    "nivel": "level",
+-    "líder": "leader",
+-    "Añadir": "Add",
+-    "Actualizar": "Refresh",
+-    "Volver": "Back",
+-    "Elegir Pokémon": "Choose a Pokémon",
+-    "Evolucionar": "Evolve",
+-    "Buscar por nombre o número…": "Search by name or number…",
+-    "Puesto libre": "Empty slot",
+-    "Todos": "All",
+     "Lo último que sonó": "Last played",
+     "Buscando la letra…": "Looking for the lyrics…",
+     "No hay letra para esta canción": "No lyrics for this song",
+     "No se pudo cargar la letra": "Could not load the lyrics",
+-    "Repartir experiencia": "Exp. Share",
+-    "Caja": "Box",
+-    "Niv": "Lv",
+-    "Medallas": "Badges",
+-    "Medalla {0}": "{0} Badge",
+-    "PS": "HP",
+-    "ya está en tu equipo": "already on your team",
+-    "ganada": "earned",
+-    "exp": "exp",
+-    "con piedra": "needs a stone",
+-    "evoluciones posibles": "possible evolutions",
+-    "al tope": "maxed out",
+-    "para": "to",
+-    "listo para evolucionar": "ready to evolve",
+-    "Puesto libre — pulsa para elegir": "Empty slot — click to pick one",
+-    "A la caja": "To the box",
+-    "Soltar": "Release",
+-    "equipo pokémon en el notch": "pokémon team in the notch",
+-    "La caja está vacía.": "The box is empty.",
+-    "Equipo completo: guarda a alguno para sacar otro.": "Team is full: store one to take another out.",
+-    "Pasea por el escritorio": "Walks the desktop",
+-    "variocolor: aún pasea con los colores normales": "shiny: still walks in its regular colours",
+-    "No pude sacarlo a pasear: {0}": "Could not take it out for a walk: {0}",
+-    "¿seguro?": "sure?",
+-    "¡{0} evolucionó en {1}!": "{0} evolved into {1}!",
+-    "¡{0} está evolucionando!": "{0} is evolving!",
+-    "¡{0} es VARIOCOLOR!": "{0} is SHINY!",
+-    "1 entre {0}": "1 in {0}",
+     ", cargando": ", charging",
+     "1 hoy": "1 today",
+     "A 0 la barra es del todo transparente. Súbelo si con fondos claros no lees los glifos.": "At 0 the bar is fully transparent. Raise it if you cannot read the glyphs over light wallpapers.",
+@@ -303,7 +261,6 @@
+     "Iniciar o parar la grabación": "Start or stop recording",
+     "Integrado": "Built-in",
+     "Intro": "Enter",
+-    "invoca un pokemon animado": "summons an animated pokémon",
+     "ir al escritorio": "go to workspace",
+     "Isla": "Island",
+     "Kernel": "Kernel",
+@@ -598,51 +555,4 @@
+     "Hyprland no ha aceptado la distribución.": "Hyprland did not accept the arrangement.",
+     "No se pudo restaurar la distribución anterior.": "The previous arrangement could not be restored.",
+     "Uso: monitors.py get | apply | preview <reglas JSON>": "Usage: monitors.py get | apply | preview <JSON rules>",
+-
+-    // ── The pokémon team: names that come from poke-team's JSON ──────────────
+-    // These keys never appear as I18n.tr("literal"): the panel passes the
+-    // nature, badge and rank of the save through I18n.tr(value), and
+-    // tools/i18n-check.py reads the three lists from poke-team itself to know
+-    // they are alive. The English are the games' own names. "Pirata" and
+-    // "Calmada" are not the games' Spanish names; they hold the slots of
+-    // Relaxed (Plácida) and Calm (Serena), the two the list leaves out.
+-    "Fuerte": "Hardy",
+-    "Dócil": "Docile",
+-    "Seria": "Serious",
+-    "Tímida": "Bashful",
+-    "Rara": "Quirky",
+-    "Miedosa": "Timid",
+-    "Alegre": "Jolly",
+-    "Ingenua": "Naive",
+-    "Alocada": "Rash",
+-    "Huraña": "Lonely",
+-    "Audaz": "Brave",
+-    "Pícara": "Naughty",
+-    "Agitada": "Impish",
+-    "Modesta": "Modest",
+-    "Afable": "Mild",
+-    "Mansa": "Quiet",
+-    "Pirata": "Relaxed",
+-    "Osada": "Bold",
+-    "Firme": "Adamant",
+-    "Activa": "Hasty",
+-    "Floja": "Lax",
+-    "Calmada": "Calm",
+-    "Amable": "Gentle",
+-    "Grosera": "Sassy",
+-    "Cauta": "Careful",
+-    "Roca": "Boulder",
+-    "Cascada": "Cascade",
+-    "Trueno": "Thunder",
+-    "Arcoíris": "Rainbow",
+-    "Alma": "Soul",
+-    "Pantano": "Marsh",
+-    "Volcán": "Volcano",
+-    "Tierra": "Earth",
+-    "Novato": "Rookie",
+-    "Entrenador": "Trainer",
+-    "As": "Ace",
+-    "Élite": "Elite",
+-    "Alto Mando": "Elite Four",
+-    "Campeón": "Champion",
+ };
+diff -ruN a/home/.config/quickshell/translations-it.js b/home/.config/quickshell/translations-it.js
+--- a/home/.config/quickshell/translations-it.js	2026-12-07 12:46:29.173432363 -0800
++++ b/home/.config/quickshell/translations-it.js	2026-12-07 12:46:29.173762715 -0800
+@@ -35,52 +35,10 @@
+     "Se aplica al enchufar y al iniciar la sesión con corriente. La elección se guarda automáticamente.": "Si applica quando colleghi l'alimentatore e quando accedi con la corrente. La scelta viene salvata automaticamente.",
+     "Quita Cafeína al desenchufar: deja atenuar, bloquear, apagar la pantalla y suspender según tus tiempos de inactividad. Al enchufar restaura Cafeína. Puedes encenderla manualmente en el notch.": "Disattiva Caffeina quando scolleghi l'alimentatore: consente di attenuare, bloccare, spegnere lo schermo e sospendere secondo i tuoi tempi di inattività. Quando lo ricolleghi ripristina Caffeina. Puoi attivarla manualmente dal notch.",
+     "Impide apagar la pantalla y suspender por inactividad. El ajuste Permitir reposo con batería la desactiva al desenchufar; puedes volver a activarla manualmente.": "Impedisce di spegnere lo schermo e di sospendere per inattività. L'impostazione Consenti la sospensione a batteria la disattiva quando scolleghi l'alimentatore; puoi riattivarla manualmente.",
+-    // — pokémon team: panel, evolution ceremony and shortcut —
+-    "Equipo": "Squadra",
+-    "aportes": "contributi",
+-    "racha": "serie",
+-    "nivel": "livello",
+-    "líder": "capo",
+-    "Añadir": "Aggiungi",
+-    "Actualizar": "Aggiorna",
+-    "Volver": "Indietro",
+-    "Elegir Pokémon": "Scegli un Pokémon",
+-    "Evolucionar": "Evolvi",
+-    "Buscar por nombre o número…": "Cerca per nome o numero…",
+-    "Puesto libre": "Posto libero",
+-    "Todos": "Tutti",
+     "Lo último que sonó": "Ultimo riprodotto",
+     "Buscando la letra…": "Cerco il testo…",
+     "No hay letra para esta canción": "Nessun testo per questa canzone",
+     "No se pudo cargar la letra": "Impossibile caricare il testo",
+-    "Repartir experiencia": "Condividi Esperienza",
+-    "Caja": "Box",
+-    "Niv": "Lv",
+-    "Medallas": "Medaglie",
+-    "Medalla {0}": "Medaglia {0}",
+-    "PS": "PS",
+-    "ya está en tu equipo": "è già nella tua squadra",
+-    "ganada": "ottenuta",
+-    "exp": "esp",
+-    "con piedra": "richiede una pietra",
+-    "evoluciones posibles": "evoluzioni possibili",
+-    "al tope": "al massimo",
+-    "para": "per",
+-    "listo para evolucionar": "pronto a evolversi",
+-    "Puesto libre — pulsa para elegir": "Posto libero — clicca per scegliere",
+-    "A la caja": "Nel Box",
+-    "Soltar": "Libera",
+-    "equipo pokémon en el notch": "squadra Pokémon nel notch",
+-    "La caja está vacía.": "Il Box è vuoto.",
+-    "Equipo completo: guarda a alguno para sacar otro.": "Squadra al completo: manda qualcuno nel Box per farne uscire un altro.",
+-    "Pasea por el escritorio": "Passeggia sul desktop",
+-    "variocolor: aún pasea con los colores normales": "cromatico: passeggia ancora con i colori normali",
+-    "No pude sacarlo a pasear: {0}": "Non sono riuscito a portarlo a spasso: {0}",
+-    "¿seguro?": "sicuro?",
+-    "¡{0} evolucionó en {1}!": "{0} si è evoluto in {1}!",
+-    "¡{0} está evolucionando!": "{0} si sta evolvendo!",
+-    "¡{0} es VARIOCOLOR!": "{0} è CROMATICO!",
+-    "1 entre {0}": "1 su {0}",
+     ", cargando": ", in carica",
+     "1 hoy": "1 oggi",
+     "A 0 la barra es del todo transparente. Súbelo si con fondos claros no lees los glifos.": "A 0 la barra è completamente trasparente. Alzalo se con sfondi chiari non riesci a leggere i simboli.",
+@@ -291,7 +249,6 @@
+     "Iniciar o parar la grabación": "Avvia o ferma la registrazione",
+     "Integrado": "Integrato",
+     "Intro": "Invio",
+-    "invoca un pokemon animado": "evoca un Pokémon animato",
+     "ir al escritorio": "vai al workspace",
+     "Isla": "Isola",
+     "Kernel": "Kernel",
+@@ -584,47 +541,4 @@
+     "Hyprland no ha aceptado la distribución.": "Hyprland non ha accettato la disposizione.",
+     "No se pudo restaurar la distribución anterior.": "Impossibile ripristinare la disposizione precedente.",
+     "Uso: monitors.py get | apply | preview <reglas JSON>": "Uso: monitors.py get | apply | preview <regole JSON>",
+-
+-    // ── The pokémon team: names that come from poke-team's JSON ──────────────
+-    // Natures use the games' Italian names, matched slot by slot with the
+-    // English file: Fuerte=Hardy → Ardita, Huraña=Lonely → Schiva, and so on.
+-    "Fuerte": "Ardita",
+-    "Dócil": "Docile",
+-    "Seria": "Seria",
+-    "Tímida": "Ritrosa",
+-    "Rara": "Furba",
+-    "Miedosa": "Timida",
+-    "Alegre": "Allegra",
+-    "Ingenua": "Ingenua",
+-    "Alocada": "Ardente",
+-    "Huraña": "Schiva",
+-    "Audaz": "Audace",
+-    "Pícara": "Birbona",
+-    "Agitada": "Scaltra",
+-    "Modesta": "Modesta",
+-    "Afable": "Mite",
+-    "Mansa": "Quieta",
+-    "Pirata": "Placida",
+-    "Osada": "Sicura",
+-    "Firme": "Decisa",
+-    "Activa": "Lesta",
+-    "Floja": "Fiacca",
+-    "Calmada": "Calma",
+-    "Amable": "Gentile",
+-    "Grosera": "Vivace",
+-    "Cauta": "Cauta",
+-    "Roca": "Sasso",
+-    "Cascada": "Cascata",
+-    "Trueno": "Tuono",
+-    "Arcoíris": "Arcobaleno",
+-    "Alma": "Anima",
+-    "Pantano": "Palude",
+-    "Volcán": "Vulcano",
+-    "Tierra": "Terra",
+-    "Novato": "Novizio",
+-    "Entrenador": "Allenatore",
+-    "As": "Asso",
+-    "Élite": "Élite",
+-    "Alto Mando": "Superquattro",
+-    "Campeón": "Campione",
+ };
+diff -ruN a/home/.config/quickshell/translations-pt.js b/home/.config/quickshell/translations-pt.js
+--- a/home/.config/quickshell/translations-pt.js	2026-12-07 12:46:29.174831142 -0800
++++ b/home/.config/quickshell/translations-pt.js	2026-12-07 12:46:29.175172604 -0800
+@@ -36,51 +36,10 @@
+     "Se aplica al enchufar y al iniciar la sesión con corriente. La elección se guarda automáticamente.": "Aplica-se ao conectar e ao iniciar a sessão na tomada. A escolha é salva automaticamente.",
+     "Quita Cafeína al desenchufar: deja atenuar, bloquear, apagar la pantalla y suspender según tus tiempos de inactividad. Al enchufar restaura Cafeína. Puedes encenderla manualmente en el notch.": "Desliga a Cafeína ao desconectar: deixa escurecer, bloquear, apagar a tela e suspender conforme seus tempos de inatividade. Ao conectar, restaura a Cafeína. Você pode ligá-la manualmente no notch.",
+     "Impide apagar la pantalla y suspender por inactividad. El ajuste Permitir reposo con batería la desactiva al desenchufar; puedes volver a activarla manualmente.": "Impede apagar a tela e suspender por inatividade. A opção Permitir repouso na bateria a desativa ao desconectar; você pode reativá-la manualmente.",
+-    "Equipo": "Equipe",
+-    "aportes": "contribuições",
+-    "racha": "sequência",
+-    "nivel": "nível",
+-    "líder": "líder",
+-    "Añadir": "Adicionar",
+-    "Actualizar": "Atualizar",
+-    "Volver": "Voltar",
+-    "Elegir Pokémon": "Escolher Pokémon",
+-    "Evolucionar": "Evoluir",
+-    "Buscar por nombre o número…": "Buscar por nome ou número…",
+-    "Puesto libre": "Vaga livre",
+-    "Todos": "Todos",
+     "Lo último que sonó": "O último que tocou",
+     "Buscando la letra…": "Procurando a letra…",
+     "No hay letra para esta canción": "Não há letra para esta música",
+     "No se pudo cargar la letra": "Não foi possível carregar a letra",
+-    "Repartir experiencia": "Dividir experiência",
+-    "Caja": "Caixa",
+-    "Niv": "Nv",
+-    "Medallas": "Insígnias",
+-    "Medalla {0}": "Insígnia {0}",
+-    "PS": "PS",
+-    "ya está en tu equipo": "já está na sua equipe",
+-    "ganada": "conquistada",
+-    "exp": "exp",
+-    "con piedra": "com pedra",
+-    "evoluciones posibles": "evoluções possíveis",
+-    "al tope": "no máximo",
+-    "para": "para",
+-    "listo para evolucionar": "pronto para evoluir",
+-    "Puesto libre — pulsa para elegir": "Vaga livre — toque para escolher",
+-    "A la caja": "Para a caixa",
+-    "Soltar": "Soltar",
+-    "equipo pokémon en el notch": "equipe pokémon no notch",
+-    "La caja está vacía.": "A caixa está vazia.",
+-    "Equipo completo: guarda a alguno para sacar otro.": "Equipe completa: guarde algum para tirar outro.",
+-    "Pasea por el escritorio": "Passeia pela área de trabalho",
+-    "variocolor: aún pasea con los colores normales": "shiny: ainda passeia com as cores normais",
+-    "No pude sacarlo a pasear: {0}": "Não consegui levá-lo para passear: {0}",
+-    "¿seguro?": "tem certeza?",
+-    "¡{0} evolucionó en {1}!": "{0} evoluiu para {1}!",
+-    "¡{0} está evolucionando!": "{0} está evoluindo!",
+-    "¡{0} es VARIOCOLOR!": "{0} é SHINY!",
+-    "1 entre {0}": "1 em {0}",
+     ", cargando": ", carregando",
+     "1 hoy": "1 hoje",
+     "A 0 la barra es del todo transparente. Súbelo si con fondos claros no lees los glifos.": "Em 0 a barra fica totalmente transparente. Aumente se não conseguir ler os ícones com fundos claros.",
+@@ -291,7 +250,6 @@
+     "Iniciar o parar la grabación": "Iniciar ou parar a gravação",
+     "Integrado": "Integrado",
+     "Intro": "Enter",
+-    "invoca un pokemon animado": "invoca um pokémon animado",
+     "ir al escritorio": "ir para a área de trabalho",
+     "Isla": "Ilha",
+     "Kernel": "Kernel",
+@@ -579,43 +537,4 @@
+     "Hyprland no ha aceptado la distribución.": "O Hyprland não aceitou a disposição.",
+     "No se pudo restaurar la distribución anterior.": "Não foi possível restaurar a disposição anterior.",
+     "Uso: monitors.py get | apply | preview <reglas JSON>": "Uso: monitors.py get | apply | preview <regras JSON>",
+-    "Fuerte": "Firme",
+-    "Dócil": "Dócil",
+-    "Seria": "Séria",
+-    "Tímida": "Tímida",
+-    "Rara": "Peculiar",
+-    "Miedosa": "Medrosa",
+-    "Alegre": "Alegre",
+-    "Ingenua": "Ingênua",
+-    "Alocada": "Destrambelhada",
+-    "Huraña": "Solitária",
+-    "Audaz": "Audaz",
+-    "Pícara": "Travessa",
+-    "Agitada": "Apressada",
+-    "Modesta": "Modesta",
+-    "Afable": "Afável",
+-    "Mansa": "Mansa",
+-    "Pirata": "Pirata",
+-    "Osada": "Ousada",
+-    "Firme": "Determinada",
+-    "Activa": "Ativa",
+-    "Floja": "Relaxada",
+-    "Calmada": "Calma",
+-    "Amable": "Gentil",
+-    "Grosera": "Grosseira",
+-    "Cauta": "Cautelosa",
+-    "Roca": "Rocha",
+-    "Cascada": "Cascata",
+-    "Trueno": "Trovão",
+-    "Arcoíris": "Arco-íris",
+-    "Alma": "Alma",
+-    "Pantano": "Pântano",
+-    "Volcán": "Vulcão",
+-    "Tierra": "Terra",
+-    "Novato": "Novato",
+-    "Entrenador": "Treinador",
+-    "As": "Ás",
+-    "Élite": "Elite",
+-    "Alto Mando": "Elite dos Quatro",
+-    "Campeón": "Campeão"
+ };
+diff -ruN a/home/.local/bin/wallfx b/home/.local/bin/wallfx
+--- a/home/.local/bin/wallfx	2026-12-07 12:46:29.176334572 -0800
++++ b/home/.local/bin/wallfx	2026-12-07 12:46:29.176687644 -0800
+@@ -51,7 +51,7 @@
+ 
+ 
+ def tr(es, en, it):
+-    """The rice's language layer, as in poke-theme."""
++    """The rice's language layer."""
+     try:
+         with open(os.path.join(HOME, ".config", "quickshell-rice.json"), encoding="utf-8") as f:
+             language = json.load(f).get("language")

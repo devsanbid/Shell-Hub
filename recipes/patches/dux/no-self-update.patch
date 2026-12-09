@@ -1,0 +1,47 @@
+diff --git a/core/cmd/dms/commands_features.go b/core/cmd/dms/commands_features.go
+index 4387895..da63a7d 100644
+--- a/core/cmd/dms/commands_features.go
++++ b/core/cmd/dms/commands_features.go
+@@ -25,10 +25,9 @@ import (
+ )
+ 
+ var updateCmd = &cobra.Command{
+-	Use:     "update",
+-	Short:   "Update Dux Modular Shell to the latest version",
+-	Long:    "Update Dux Modular Shell to the latest version using the appropriate package manager for your distribution",
+-	PreRunE: shellApp.ResolveConfig,
++	Use:   "update",
++	Short: "Update Dux Modular Shell to the latest version",
++	Long:  "Update Dux Modular Shell to the latest version using the appropriate package manager for your distribution",
+ 	Run: func(cmd *cobra.Command, args []string) {
+ 		runUpdate()
+ 	},
+@@ -43,7 +42,14 @@ var updateCheckCmd = &cobra.Command{
+ 	},
+ }
+ 
++// shell-hub: staged shells never self-update; the profile is restaged instead.
++const shellHubUpdateMsg = "Updates come through shell-hub: shell-hub stage dux"
++
+ func runUpdateCheck() {
++	fmt.Println(shellHubUpdateMsg)
++	if shellHubNoSelfUpdate {
++		return
++	}
+ 	fmt.Println("Checking for Dux Modular Shell updates...")
+ 	fmt.Println()
+ 
+@@ -77,7 +83,13 @@ func runUpdateCheck() {
+ 	}
+ }
+ 
++const shellHubNoSelfUpdate = true
++
+ func runUpdate() {
++	fmt.Println(shellHubUpdateMsg)
++	if shellHubNoSelfUpdate {
++		return
++	}
+ 	osInfo, err := distros.GetOSInfo()
+ 	if err != nil {
+ 		log.Fatalf("Error detecting OS: %v", err)

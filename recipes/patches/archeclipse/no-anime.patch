@@ -1,0 +1,997 @@
+diff -ruN a/.config/hypr/config/windowrule.lua b/.config/hypr/config/windowrule.lua
+--- a/.config/hypr/config/windowrule.lua	2026-12-07 00:40:09.791735284 -0800
++++ b/.config/hypr/config/windowrule.lua	2026-12-07 04:09:32.251958034 -0800
+@@ -62,13 +62,6 @@
+ })
+ 
+ hl.window_rule({
+-    match = { title = "Booru.*" },
+-    float = true,
+-    pin = true,
+-    move = "cursor -50% -50%",
+-})
+-
+-hl.window_rule({
+     match = { class = "^(grass)" },
+     workspace = "9 silent",
+ })
+diff -ruN a/.config/quickshell/archeclipse/scripts/wallhaven.py b/.config/quickshell/archeclipse/scripts/wallhaven.py
+--- a/.config/quickshell/archeclipse/scripts/wallhaven.py	2026-12-07 00:40:09.793965520 -0800
++++ b/.config/quickshell/archeclipse/scripts/wallhaven.py	2026-12-07 04:09:26.683989749 -0800
+@@ -6,7 +6,7 @@
+ JSON goes to stdout with exit 0.
+ 
+ Search:
+-    wallhaven.py --search [--q Q] [--categories 111] [--purity 100]
++    wallhaven.py --search [--q Q] [--categories 101] [--purity 100]
+         [--sorting date_added] [--order desc] [--top-range 1M]
+         [--atleast 1920x1080] [--resolutions ...] [--ratios ...]
+         [--page 1] [--api-key KEY]
+@@ -83,7 +83,8 @@
+ 
+ def do_search(args) -> None:
+     if not valid_bits(args.categories):
+-        fail("INVALID_ARGS", "--categories must be 3 chars of 0/1 (general/anime/people).")
++        fail("INVALID_ARGS", "--categories must be 3 chars of 0/1 (general/-/people; the anime bit is forced off).")
++    args.categories = args.categories[0] + "0" + args.categories[2]
+     if not valid_bits(args.purity):
+         fail("INVALID_ARGS", "--purity must be 3 chars of 0/1 (sfw/sketchy/nsfw).")
+     if args.sorting not in SORTINGS:
+@@ -219,7 +220,7 @@
+     p = argparse.ArgumentParser(description="Wallhaven.cc provider: search + download.")
+     p.add_argument("--search", action="store_true", help="Search wallpapers (default mode).")
+     p.add_argument("--q", default="", help="Search query / tags.")
+-    p.add_argument("--categories", default="111", help="general/anime/people bit-string, e.g. 110.")
++    p.add_argument("--categories", default="101", help="general/anime/people bit-string; the anime bit is always forced to 0.")
+     p.add_argument("--purity", default="100", help="sfw/sketchy/nsfw bit-string, e.g. 100.")
+     p.add_argument("--sorting", default="date_added")
+     p.add_argument("--order", default="desc")
+diff -ruN a/.config/quickshell/archeclipse/services/CaptureIpc.qml b/.config/quickshell/archeclipse/services/CaptureIpc.qml
+--- a/.config/quickshell/archeclipse/services/CaptureIpc.qml	2026-12-07 00:40:09.794142981 -0800
++++ b/.config/quickshell/archeclipse/services/CaptureIpc.qml	2026-12-07 04:09:02.656969441 -0800
+@@ -130,7 +130,7 @@
+         function select(name: string): string {
+             if (!root.active) return root.reply({ok: false, error: "No capture lease"});
+             const tabs = {"left-panel-settings": "SettingsWidget", "left-panel-keybinds": "KeyBinds",
+-                "left-panel-chatbot": "ChatBot", "left-panel-booru-1": "BooruViewer"};
++                "left-panel-chatbot": "ChatBot"};
+             const states = {"app-launcher": "search", "control-panel": "control", "wallpaper-switcher": "wallpaper",
+                 "workspace-overview": "overview", "right-panel-layout-1": "right", "right-panel-layout-2": "right",
+                 "overview": "player"};
+@@ -141,8 +141,8 @@
+             BarState.panelStatesByMonitor = ({});
+             BarState.searchMonitor = "";
+             const layouts = {
+-                "right-panel-layout-1": ["Waifu", "Media", "Calendar", "NotificationHistory"],
+-                "right-panel-layout-2": ["Calendar", "Media", "Waifu", "SystemResources"]
++                "right-panel-layout-1": ["Media", "Calendar", "NotificationHistory"],
++                "right-panel-layout-2": ["Calendar", "Media", "SystemResources"]
+             };
+             const defs = Settings.defaultRightPanelWidgets();
+             root.rightWidgets = layouts[name] ? layouts[name].map(n =>
+@@ -150,7 +150,7 @@
+             root.widget = tabs[name] || "";
+             root.overviewMode = (name === "overview");
+             if (root.widget) Settings.setLeftPanelWidgetFor(root.monitor, root.widget);
+-            if (root.overviewMode) Settings.setLeftPanelWidgetFor(root.monitor, "BooruViewer");
++            if (root.overviewMode) Settings.setLeftPanelWidgetFor(root.monitor, "ChatBot");
+             if (name === "wallpaper-switcher") {
+                 // SFW set for the README shot: direct assignment, never updateSetting, so
+                 // the detour is not persisted — restore() puts the user's values back.
+@@ -165,7 +165,7 @@
+             BarState.activate(root.desiredState, 0, root.monitor);
+             if (root.overviewMode) {
+                 // ArchEclipse Overview hero: player island on the main pill
+-                // plus both side pills (BooruViewer left, default right).
++                // plus both side pills (ChatBot left, default right).
+                 BarState.activate("left", 0, root.monitor);
+                 BarState.activate("right", 0, root.monitor);
+             }
+@@ -201,19 +201,11 @@
+                     const item = island.activeWidget;
+                     ready = !item.loading && item.totalBinds > 0 && item.revealOpacity >= 1;
+                 }
+-                if (ready && root.widget === "BooruViewer") {
+-                    const item = island.activeWidget;
+-                    ready = item.progressStatus !== "loading" && item.progressStatus !== "error";
+-                }
+             }
+             if (root.overviewMode) {
+                 const island = Registry.get("left-island-" + root.monitor);
+                 ready = ready && BarState.isOpenFor("left", root.monitor) && BarState.isOpenFor("right", root.monitor);
+-                ready = ready && !!island && island.selectedWidget === "BooruViewer" && !!island.activeWidget;
+-                if (ready) {
+-                    const item = island.activeWidget;
+-                    ready = item.progressStatus !== "loading" && item.progressStatus !== "error";
+-                }
++                ready = ready && !!island && island.selectedWidget === "ChatBot" && !!island.activeWidget;
+             }
+             if (root.desiredState === "wallpaper") ready = ready && images.wallpaperFound && images.errors === 0;
+             if (root.desiredState === "search") ready = ready && Launcher.results.length > 0;
+diff -ruN a/.config/quickshell/archeclipse/services/Ipc.qml b/.config/quickshell/archeclipse/services/Ipc.qml
+--- a/.config/quickshell/archeclipse/services/Ipc.qml	2026-12-07 00:40:09.794142981 -0800
++++ b/.config/quickshell/archeclipse/services/Ipc.qml	2026-12-07 04:09:09.406354865 -0800
+@@ -272,7 +272,7 @@
+         }
+ 
+         function showWidget(name: string, monitor: string): string {
+-            const valid = ["UserProfile", "BooruViewer", "ChatBot", "MangaViewer", "SettingsWidget", "CustomScripts", "KeyBinds", "Donations", "Plugins"];
++            const valid = ["UserProfile", "ChatBot", "SettingsWidget", "CustomScripts", "KeyBinds", "Donations", "Plugins"];
+             if (valid.indexOf(name) === -1 && !Settings.isLeftPanelWidgetName(name)) return "unknown widget: " + name;
+             Settings.setLeftPanelWidgetFor(monitor, name);
+             BarState.activate("left", 0, monitor);
+@@ -394,141 +394,6 @@
+             return "window not found: " + key;
+         }
+ 
+-        // Widget-state QA probe: selected/page/limit/imagesCount/fetchStatus/bookmarkCount,
+-        // plus setPage/setLimit/gotoPage/seed*/load*/fetchApi mutations.
+-        function widgetState(query: string, monitor: string): string {
+-            try {
+-                const w = Registry.get(`left-island-${monitor}`)
+-                    ?? Registry.get("left-island");
+-                if (!w) return "no island (left=" + BarState.isOpenFor("left", monitor) + ")";
+-                const item = w.activeWidget;
+-                if (!item) return "no widget (selected=" + w.selectedWidget + ")";
+-                // Debug echo so we can see exactly what the IPC layer delivered.
+-                // Comment out the early return to keep parity probes.
+-                if (query === "_debug") {
+-                    return `query=${JSON.stringify(query)} activeW=${item ? "yes" : "no"}`;
+-                }
+-                switch (query) {
+-                case "selected": return w.selectedWidget;
+-                case "page": return String(item.page);
+-                case "limit": return String(item.limit);
+-                case "imagesCount": return String((item.images || []).length);
+-                case "imagesIds": return (item.images || []).map(x => x && x.id).filter(Boolean).join(",");
+-                case "gridSrc": {
+-                    const imgs = item.images || [];
+-                    if (!imgs.length) return "no-images";
+-                    const n = Object.keys(item.previewIds || {}).length;
+-                    const pages = (item.loadedPages || []).map(p => p.page + ":" + (p.images || []).length).join("/");
+-                    return `cached=${n} pages=[${pages}] src0=${item.gridSource(imgs[0])}`;
+-                }
+-                case "pages": return (item.loadedPages || []).map(p => p.page + ":" + (p.images || []).length + (p.loading ? "L" : "") + (p.error ? "E" : "")).join("/") + ` end=${item.endAbove ? "A" : ""}${item.endBelow ? "B" : ""}`;
+-                case "bookmarkCount": return String((Settings.booru.bookmarks || []).length);
+-                case "pinCount": return String((Settings.booru.pins || []).length);
+-                case "fetchStatus": return item.progressStatus || "?";
+-                case "lastFetchCmd": return item.lastFetchCmd || "?";
+-                case "lastFetchError": return item.lastFetchError || "?";
+-                case "fetchedTags": return (item.fetchedTags || []).slice(0, 5).join(",");
+-                case "tags": return (item.currentTags || []).join(",");
+-                case "dialogSrc": {
+-                    if (!item.dialogImage) return "no-dialog";
+-                    const srcFn = (typeof item.dialogSource === "function") ? item.dialogSource(item.dialogImage) : "?";
+-                    return `id=${item.dialogImage.id} src=${srcFn}`;
+-                }
+-                case "seedBookmarks": {
+-                    Settings.booru.bookmarks = [1,2,3,4,5].map(i => ({
+-                        id: String(i),
+-                        file_url: `http://x/${i}.jpg`,
+-                        preview_url: `http://x/${i}.jpg`,
+-                        tags: [`tag${i}`]
+-                    }));
+-                    Settings.updateSetting("booru.bookmarks", Settings.booru.bookmarks);
+-                    return "seeded=" + (Settings.booru.bookmarks || []).length;
+-                }
+-                case "seedPins": {
+-                    Settings.booru.pins = ["a","b","c","d","e","f","g"].map(i => ({
+-                        id: "p" + i,
+-                        file_url: `http://y/${i}.jpg`,
+-                        preview_url: `http://y/${i}.jpg`,
+-                        tags: [`pt${i}`]
+-                    }));
+-                    Settings.updateSetting("booru.pins", Settings.booru.pins);
+-                    return "seeded=" + (Settings.booru.pins || []).length;
+-                }
+-                case "loadBookmarks": {
+-                    if (typeof item.loadBookmarks === "function") {
+-                        item.loadBookmarks();
+-                        const ids = (item.images || []).map(x => x && x.id).filter(Boolean);
+-                        return `bm(page=${item.page},limit=${item.limit}) -> ${ids.length} ids: ` + ids.join(",");
+-                    }
+-                    return "no loadBookmarks";
+-                }
+-                case "loadPins": {
+-                    if (typeof item.loadPins === "function") {
+-                        item.loadPins();
+-                        const ids = (item.images || []).map(x => x && x.id).filter(Boolean);
+-                        return `pins(page=${item.page},limit=${item.limit}) -> ${ids.length} ids: ` + ids.join(",");
+-                    }
+-                    return "no loadPins";
+-                }
+-                case "fetchApi": {
+-                    if (typeof item.fetchImages === "function") {
+-                        item.fetchImages();
+-                        return "fetchImages called, status=" + (item.progressStatus || "?");
+-                    }
+-                    return "no fetchImages";
+-                }
+-                default:
+-                    if (query.startsWith("dialog:")) {
+-                        // "dialog:<id>" -> open the dialog for that image
+-                        // (exercises fetchOriginal + dialogSource live).
+-                        const id = String(query.substring(7));
+-                        const found = (item.images || []).find(x => x && String(x.id) === id);
+-                        if (!found) return "no-image:" + id;
+-                        item.dialogImage = found;
+-                        const src = (typeof item.dialogSource === "function") ? item.dialogSource(found) : "?";
+-                        return `dialog=${id} src=${src}`;
+-                    }
+-                    if (query.startsWith("goto:")) {
+-                        // "goto:4" drives the same path as the page buttons/chevrons.
+-                        const p = Math.max(1, Number(query.substring(5)) || 1);
+-                        if (typeof item.gotoPage !== "function") return "no gotoPage";
+-                        item.gotoPage(p);
+-                        return `goto=${p} pages=` + (item.loadedPages || []).map(x => x.page).join(",");
+-                    }
+-                    if (query.startsWith("setPage:")) {
+-                        // "setPage:5" -> substring(8) = "5"
+-                        item.page = Math.max(1, Number(query.substring(8)) || 1);
+-                        return "page=" + item.page;
+-                    }
+-                    if (query.startsWith("setTags:")) {
+-                        // "setTags:a,b" replicates the chip add/remove path:
+-                        // widget tags + Settings + persist + refetch.
+-                        const newTags = query.substring(8).split(",").map(s => s.trim()).filter(s => s !== "");
+-                        item.currentTags = newTags;
+-                        Settings.booru.tags = newTags;
+-                        Settings.updateSetting("booru.tags", newTags);
+-                        if (typeof item.fetchImages === "function") {
+-                            item.fetchImages();
+-                            return "tags=" + newTags.join(",") + " refetching";
+-                        }
+-                        return "tags=" + newTags.join(",") + " (no fetchImages)";
+-                    }
+-                    if (query.startsWith("setLimit:")) {
+-                        // "setLimit:2" -> substring(9) = "2". The widget-local `limit`
+-                        // is authoritative (the slider assigns it), so write, then persist.
+-                        const n = Math.max(0, Number(query.substring(9)) || 0);
+-                        item.limit = n;
+-                        Settings.booru.limit = n;
+-                        Settings.updateSetting("booru.limit", n);
+-                        return "limit=" + item.limit;
+-                    }
+-                    return "unknown query";
+-                }
+-            } catch (e) {
+-                return "EX: " + e;
+-            }
+-        }
+-
+         // Wallpaper QA probe: visible/categories/selected/count/current/progress/view,
+         // strip/stripdeep/scrollTo:<x>/setCategory:<name> — the scroll regression hooks.
+         function wallpaperDiag(query: string, monitor: string): string {
+diff -ruN a/.config/quickshell/archeclipse/services/qmldir b/.config/quickshell/archeclipse/services/qmldir
+--- a/.config/quickshell/archeclipse/services/qmldir	2026-12-07 00:40:09.794142981 -0800
++++ b/.config/quickshell/archeclipse/services/qmldir	2026-12-07 04:08:52.239057430 -0800
+@@ -11,12 +11,10 @@
+ singleton Registry 1.0 Registry.qml
+ singleton KeyboardLayout 1.0 KeyboardLayout.qml
+ singleton AutoWorkspaceSwitching 1.0 AutoWorkspaceSwitching.qml
+-singleton FastfetchPins 1.0 FastfetchPins.qml
+ singleton Brightness 1.0 Brightness.qml
+ singleton ScreenRecorder 1.0 ScreenRecorder.qml
+ singleton Screenshot 1.0 Screenshot.qml
+ singleton GlobalTheme 1.0 GlobalTheme.qml
+-singleton BooruActions 1.0 BooruActions.qml
+ singleton UserProfileState 1.0 UserProfileState.qml
+ singleton Supabase 1.0 Supabase.qml
+ singleton Lyrics 1.0 Lyrics.qml
+diff -ruN a/.config/quickshell/archeclipse/shell.qml b/.config/quickshell/archeclipse/shell.qml
+--- a/.config/quickshell/archeclipse/shell.qml	2026-12-07 00:40:09.794142981 -0800
++++ b/.config/quickshell/archeclipse/shell.qml	2026-12-07 04:08:57.434138420 -0800
+@@ -16,13 +16,10 @@
+     // FileView won't create missing parent dirs, so ensure every cache
+     // dir it writes to exists at startup (else writes silently fail).
+     property Process _cacheDirsProc: Process {
+-        command: ["bash", "-c", "mkdir -p \"$HOME/.cache/quickshell/settings\" \"$HOME/.cache/quickshell/booru\" \"$HOME/.cache/coloreclipse\" \"$HOME/.cache/quickshell/launcher\" \"$HOME/.cache/quickshell/launcher/clipboard-images\" \"$HOME/.cache/quickshell/chatbot\" \"$HOME/.cache/quickshell/auth\" \"$HOME/.cache/quickshell/manga\" \"$HOME/.cache/quickshell/wallpaper-thumbs\" \"$HOME/.cache/quickshell/activity\" \"$HOME/.config/wallpapers/custom\" \"$HOME/.config/wallpapers/wallhaven\" \"$HOME/.config/wallpapers/defaults\" \"$HOME/.config/fastfetch/cache\""]
++        command: ["bash", "-c", "mkdir -p \"$HOME/.cache/quickshell/settings\" \"$HOME/.cache/coloreclipse\" \"$HOME/.cache/quickshell/launcher\" \"$HOME/.cache/quickshell/launcher/clipboard-images\" \"$HOME/.cache/quickshell/chatbot\" \"$HOME/.cache/quickshell/auth\" \"$HOME/.cache/quickshell/wallpaper-thumbs\" \"$HOME/.cache/quickshell/activity\" \"$HOME/.config/wallpapers/custom\" \"$HOME/.config/wallpapers/wallhaven\" \"$HOME/.config/wallpapers/defaults\" \"$HOME/.config/fastfetch/cache\""]
+     }
+     Component.onCompleted: {
+         _cacheDirsProc.running = true
+-        // Prime at boot: the singleton only syncs and attaches its pins watcher
+-        // here — otherwise it sleeps until the first manual pin toggle.
+-        FastfetchPins.start()
+         // One boot probe lets ControlPanelBody bind PpdState.available instead of
+         // spawning `powerprofilesctl` on every island open.
+         PpdState.start()
+diff -ruN a/.config/quickshell/archeclipse/theme/Settings.qml b/.config/quickshell/archeclipse/theme/Settings.qml
+--- a/.config/quickshell/archeclipse/theme/Settings.qml
++++ b/.config/quickshell/archeclipse/theme/Settings.qml
+@@ -70,7 +70,7 @@
+     property var supporterGateWaived: ({})
+     // Selected left-panel tab (persisted)
+     property string leftPanelWidget: "UserProfile"
+-    readonly property var leftPanelWidgetNames: ["UserProfile", "BooruViewer", "ChatBot", "MangaViewer", "SettingsWidget", "CustomScripts", "KeyBinds", "Donations", "Plugins"]
++    readonly property var leftPanelWidgetNames: ["UserProfile", "ChatBot", "SettingsWidget", "CustomScripts", "KeyBinds", "Donations", "Plugins"]
+     // User-installed left-panel plugins (persisted): [{id, name, source, entry, enabled}].
+     property var userPlugins: []
+     // Plugin tabs are addressable as "Plugin:<id>" - valid only while that plugin exists.
+@@ -97,11 +97,11 @@
+     // to slide. The daemon keeps its own copy in its config dir; this mirrors it.
+     property string wallpaperTransition: "slide"
+     // Default Wallhaven filter state (reload() merges the file over a fresh copy);
+-    // categories/purity are bit-strings: general/anime/people and sfw/sketchy/nsfw.
++    // categories/purity are bit-strings: general/(anime, always off)/people and sfw/sketchy/nsfw.
+     function defaultWallpaperWallhaven() {
+         return {
+             q: "",
+-            categories: "111",
++            categories: "101",
+             purity: "100",
+             sorting: "date_added",
+             order: "desc",
+@@ -121,11 +121,6 @@
+     function defaultRightPanelWidgets() {
+         return [
+             {
+-                name: "Waifu",
+-                icon: Icons.heart,
+-                enabled: true
+-            },
+-            {
+                 name: "Media",
+                 icon: Icons.play,
+                 enabled: true
+@@ -192,33 +187,14 @@
+     property string blueLightStart: "21:00"
+     property string blueLightEnd: "07:00"
+ 
+-    property var booru: ({
+-            api: ({
+-                    name: "Danbooru",
+-                    value: "danbooru",
+-                    url: "https://danbooru.donmai.us/",
+-                    idSearchUrl: "https://danbooru.donmai.us/posts/"
+-                }),
+-            tags: ["-rating:e"],
+-            limit: 30,
+-            page: 1,
+-            columns: 3,
+-            bookmarks: [],
+-            pins: [],
+-            selectedTab: "Danbooru"
+-        })
+-    // Shipped defaults (not {}) so early fetchers like Booru onCompleted have credentials
++    // Shipped defaults (not {}) so early fetchers have credentials
+     // before the file merges; the per-service User-Agent strings live here too.
+     property var apiKeys: root.defaultApiKeys()
+     property var userAgents: root.defaultUserAgents()
+ 
+     function defaultUserAgents() {
+         return {
+-            booru: "QuickshellBooru/1.0 (ArchLinux; Hyprland)",
+-            mangaDex: "ArchEclipse-MangaCLI/1.0",
+-            mangaLib: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+-            waifu: "QuickshellBooru/1.0 (ArchLinux; Hyprland)",
+-            fastfetch: "QuickshellBooru/1.0 (ArchLinux; Hyprland)"
++            wallhaven: "ArchEclipse/1.0 (Hyprland)"
+         };
+     }
+ 
+@@ -244,10 +220,9 @@
+         return "'" + String(s).replace(/'/g, "'\\''") + "'";
+     }
+ 
+-    // Shipped API fallback used when the file has none saved; QS must match or booru.py
+-    // hard-rejects danbooru/gelbooru with MISSING_CREDENTIALS.
++    // Shipped API fallback used when the file has none saved.
+     function defaultApiKeys() {
+-        return {
++        const keys = {
+             openrouter: {
+                 user: {
+                     value: ""
+@@ -297,6 +272,11 @@
+                 }
+             }
+         };
++        // shell-hub: the booru entries (and the keys upstream ships for them) are not used
++        delete keys.danbooru;
++        delete keys.gelbooru;
++        delete keys.safebooru;
++        return keys;
+     }
+ 
+     // Merge saved apiKeys over the defaults (per api, per field), accepting
+@@ -453,16 +433,6 @@
+         }
+     ]
+ 
+-    // Waifu widget setting group
+-    property var waifu: null
+-    // Identity key for change detection: id+api+extension only. Tags carry
+-    // no identity (and may contain any separator), so they stay out.
+-    function waifuKey(w) {
+-        if (!w || w.id === undefined || w.id === null)
+-            return "";
+-        return String(w.id) + "|" + ((w.api && w.api.value) || "") + "|" + String(w.extension || "");
+-    }
+-
+     // ChatBot provider (default: first provider).
+     property string chatBotApi: "openai/gpt-4o-mini"
+     // ChatBot context chips (Minimal+explicit: workspace/window/clipboard/active-file).
+@@ -782,8 +752,7 @@
+             "dynamicThemeColors": "dynamicThemeColors",
+             "dynamicThemeVariants": "dynamicThemeVariants",
+             "chatBot.api": "chatBotApi",
+-            "plugins.list": "userPlugins",
+-            "waifuWidget.current": "waifu"
++            "plugins.list": "userPlugins"
+         };
+         if (aliases[path] !== undefined) {
+             // Widget icons are code-owned: never store incoming icons, merge
+@@ -809,7 +778,7 @@
+         const key = parts[parts.length - 1];
+         obj[key] = value;
+         // Reassign a FRESH clone or the top-level change signal never fires (assigning the
+-        // same reference back leaves bindings like Settings.booru.limit stale).
++        // same reference back leaves bindings stale).
+         if (parts.length > 1) {
+             root[parts[0]] = Object.assign({}, obj);
+         }
+@@ -1005,9 +974,6 @@
+                 },
+                 screenshot: root.screenshot,
+                 recording: root.recording,
+-                "waifuWidget": {
+-                    current: root.waifu
+-                },
+                 "chatBot": {
+                     api: root.chatBotApi,
+                     context: root.chatBotContext,
+@@ -1016,16 +982,6 @@
+                 "plugins": {
+                     list: root.userPlugins
+                 },
+-                "booru": {
+-                    api: root.booru.api,
+-                    tags: root.booru.tags,
+-                    limit: root.booru.limit,
+-                    page: root.booru.page,
+-                    columns: root.booru.columns,
+-                    bookmarks: root.booru.bookmarks,
+-                    pins: root.booru.pins,
+-                    selectedTab: root.booru.selectedTab ?? root.booru.api?.name ?? "Danbooru"
+-                },
+                 "apiKeys": root.apiKeys,
+                 "userAgents": root.userAgents
+             };
+@@ -1190,6 +1146,7 @@
+                     _wh.q = pick(_whSaved.q, _wh.q);
+                     const bits = (v, fb) => (/^[01]{3}$/.test(String(v ?? "")) ? String(v) : fb);
+                     _wh.categories = bits(_whSaved.categories, _wh.categories);
++                    _wh.categories = _wh.categories.charAt(0) + "0" + _wh.categories.charAt(2);
+                     _wh.purity = bits(_whSaved.purity, _wh.purity);
+                     const _sortings = ["date_added", "relevance", "random", "views", "favorites", "toplist"];
+                     _wh.sorting = _sortings.includes(_whSaved.sorting) ? _whSaved.sorting : _wh.sorting;
+@@ -1238,37 +1195,9 @@
+                 const _ble = s.blueLight?.end;
+                 root.blueLightEnd = root._normTime((typeof _ble === "object" && _ble !== null) ? _ble.value : _ble, "07:00");
+ 
+-                // Rating tag leads, defaulting to -rating:e, done here (not viewer
+-                // boot) so the file's tags are normalized the moment they are adopted.
+-                let _tags = (s.booru?.tags ?? ["-rating:e"]).slice();
+-                // The empty sentinel is the "filter off" state, so it counts as the rating slot.
+-                const _rt = _tags.find(t => t === "" || t.match(/[-]rating:e|rating:e/));
+-                _tags = _tags.filter(t => t !== "" && !t.match(/[-]rating:e|rating:e/));
+-                _tags.unshift(_rt ?? "-rating:e");
+-                root.booru = {
+-                    api: s.booru?.api ?? {
+-                        name: "Danbooru",
+-                        value: "danbooru",
+-                        url: "https://danbooru.donmai.us/",
+-                        idSearchUrl: "https://danbooru.donmai.us/posts/"
+-                    },
+-                    tags: _tags,
+-                    limit: s.booru?.limit ?? 100,
+-                    page: s.booru?.page ?? 1,
+-                    columns: s.booru?.columns ?? 3,
+-                    bookmarks: s.booru?.bookmarks ?? [],
+-                    pins: s.booru?.pins ?? [],
+-                    selectedTab: s.booru?.selectedTab ?? s.booru?.api?.name ?? "Danbooru"
+-                };
+                 root.apiKeys = root.mergeApiKeys(s.apiKeys);
+                 root.userAgents = root.mergeUserAgents(s.userAgents);
+ 
+-                // Skip the assign when the waifu post is unchanged (same id+api+extension):
+-                // every settings write hands down a fresh identity and re-kicks downloads.
+-                const _w = s.waifuWidget?.current ?? null;
+-                if (root.waifuKey(_w) !== root.waifuKey(root.waifu))
+-                    root.waifu = _w;
+-
+                 // ChatBot provider (restored on launch; stored as the model
+                 // value string here).
+                 const cbApi = s.chatBot?.api;
+@@ -1716,12 +1645,6 @@
+             if (root.ready && root.blueLightEnabled)
+                 root.applyBlueLight(true);
+         }
+-        function onWaifuChanged() {
+-            root.schedulePersist();
+-        }
+-        function onBooruChanged() {
+-            root.schedulePersist();
+-        }
+         function onChatBotApiChanged() {
+             root.schedulePersist();
+         }
+diff -ruN a/.config/quickshell/archeclipse/widgets/bar/islands/LeftIsland.qml b/.config/quickshell/archeclipse/widgets/bar/islands/LeftIsland.qml
+--- a/.config/quickshell/archeclipse/widgets/bar/islands/LeftIsland.qml	2026-12-07 00:40:09.795234729 -0800
++++ b/.config/quickshell/archeclipse/widgets/bar/islands/LeftIsland.qml	2026-12-07 04:08:08.941969372 -0800
+@@ -17,7 +17,7 @@
+     // Island owner passes the bar's monitor; body falls back to focused.
+     property string monitorName: ""
+     // Monitor screen object (ShellScreen) passed by the bar owner — handed
+-    // to the booru viewer for its full-screen float panel.
++    // to the tabs that need it.
+     property var screen: null
+ 
+     // Full monitor height from the bar owner: side islands stretch the whole vertical screen
+@@ -35,7 +35,7 @@
+     // Tab-name order for the rail index mapping; names keep the QS "Widget" suffix for IPC
+     // showWidget/widgetState compat.
+     // Base tabs in rail order; plugin tabs append after them so built-in indices never shift.
+-    readonly property var baseTabOrder: ["UserProfile", "BooruViewer", "ChatBot", "MangaViewer", "SettingsWidget", "CustomScripts", "KeyBinds", "Donations", "Plugins"]
++    readonly property var baseTabOrder: ["UserProfile", "ChatBot", "SettingsWidget", "CustomScripts", "KeyBinds", "Donations", "Plugins"]
+     // Enabled user plugins - each one is a real rail tab named "Plugin:<id>".
+     readonly property var pluginTabs: (PluginManager.plugins || []).filter(p => p.enabled !== false)
+     readonly property var tabOrder: root.baseTabOrder.concat(root.pluginTabs.map(p => "Plugin:" + p.id))
+@@ -46,18 +46,10 @@
+             icon: Icons.user
+         },
+         {
+-            name: "BooruViewer",
+-            icon: Icons.image
+-        },
+-        {
+             name: "ChatBot",
+             icon: Icons.chatbot
+         },
+         {
+-            name: "MangaViewer",
+-            icon: Icons.manga
+-        },
+-        {
+             name: "SettingsWidget",
+             icon: Icons.settings
+         },
+@@ -98,7 +90,6 @@
+         Registry.register(root.registryKey(), root);
+         Registry.register("left-island", root);
+         // Prime the initially-selected tab so its Loader activates below.
+-        // (The booru hostPanel back-reference is wired in its onLoaded.)
+         var v = Object.assign({}, root._visited);
+         v[root.selectedWidget] = true;
+         root._visited = v;
+@@ -162,20 +153,16 @@
+         case 0:
+             return userProfileLoader.item;
+         case 1:
+-            return booruLoader.item;
+-        case 2:
+             return chatBotLoader.item;
+-        case 3:
+-            return mangaLoader.item;
+-        case 4:
++        case 2:
+             return settingsLoader.item;
+-        case 5:
++        case 3:
+             return scriptsLoader.item;
+-        case 6:
++        case 4:
+             return keybindsLoader.item;
+-        case 7:
++        case 5:
+             return donationsLoader.item;
+-        case 8:
++        case 6:
+             return pluginsLoader.item;
+         default:
+             {
+@@ -195,28 +182,6 @@
+         return l ? l.item : null;
+     }
+ 
+-    // Direct access to the booru viewer instance (null until primed).
+-    readonly property var booruView: booruLoader.item
+-    // Post waiting for the booru Loader: openDialog lands here when a
+-    // caller (e.g. waifu) floats a dialog before first instantiation.
+-    property var _pendingDialogImage: null
+-
+-    // Opens a post in the floating detail window without opening the island. Primes the Booru
+-    // tab; if the viewer isn't instantiated this tick the post parks in _pendingDialogImage.
+-    function openBooruDialog(img) {
+-        if (!img)
+-            return false;
+-        root.primeTab("BooruViewer");
+-        const v = root.booruView;
+-        if (v && typeof v.openDialog === "function" && typeof v.detachDialog === "function") {
+-            v.openDialog(img, null);
+-            v.detachDialog();
+-        } else {
+-            root._pendingDialogImage = img;
+-        }
+-        return true;
+-    }
+-
+     // Build a tab's Loader without switching to it or opening the island
+     // (primes on demand, e.g. floating a dialog from another widget).
+     function primeTab(name) {
+@@ -362,30 +327,6 @@
+                         Layout.fillHeight: true
+                     }
+                     Loader {
+-                        id: booruLoader
+-                        active: root.tabPrimed("BooruViewer")
+-                        sourceComponent: booruComp
+-                        // 1-2k-line tab: parse off the UI thread (first click hitch).
+-                        asynchronous: true
+-                        Layout.fillWidth: true
+-                        Layout.fillHeight: true
+-                        onLoaded: {
+-                            // Back-reference for popup-unhover hides; bind hostScreen reactively off
+-                            // hostPanel.screen — a one-shot assign runs before the bar sets it.
+-                            if (item) {
+-                                item.hostPanel = root;
+-                                // Flush a dialog parked by openBooruDialog
+-                                // while this Loader was instantiating.
+-                                if (root._pendingDialogImage) {
+-                                    const p = root._pendingDialogImage;
+-                                    root._pendingDialogImage = null;
+-                                    item.openDialog(p, null);
+-                                    item.detachDialog();
+-                                }
+-                            }
+-                        }
+-                    }
+-                    Loader {
+                         id: chatBotLoader
+                         active: root.tabPrimed("ChatBot")
+                         sourceComponent: chatBotComp
+@@ -394,14 +335,6 @@
+                         Layout.fillHeight: true
+                     }
+                     Loader {
+-                        id: mangaLoader
+-                        active: root.tabPrimed("MangaViewer")
+-                        sourceComponent: mangaComp
+-                        asynchronous: true
+-                        Layout.fillWidth: true
+-                        Layout.fillHeight: true
+-                    }
+-                    Loader {
+                         id: settingsLoader
+                         active: root.tabPrimed("SettingsWidget")
+                         sourceComponent: settingsComp
+@@ -459,21 +392,11 @@
+                     }
+                 }
+                 Component {
+-                    id: booruComp
+-                    BooruViewer {}
+-                }
+-                Component {
+                     id: chatBotComp
+                     ChatBotWidget {
+                         monitorName: root.monitorName
+                     }
+                 }
+-                Component {
+-                    id: mangaComp
+-                    MangaViewerWidget {
+-                        monitorName: root.monitorName
+-                    }
+-                }
+                 Component {
+                     id: settingsComp
+                     SettingsWidget {
+diff -ruN a/.config/quickshell/archeclipse/widgets/bar/islands/RightIsland.qml b/.config/quickshell/archeclipse/widgets/bar/islands/RightIsland.qml
+--- a/.config/quickshell/archeclipse/widgets/bar/islands/RightIsland.qml	2026-12-07 00:40:09.795234729 -0800
++++ b/.config/quickshell/archeclipse/widgets/bar/islands/RightIsland.qml	2026-12-07 04:08:57.434286141 -0800
+@@ -324,7 +324,7 @@
+ 
+                         delegate: Item {
+                             required property var modelData
+-                            readonly property bool isBare: modelData.name === "Media" || modelData.name === "Waifu"
++                            readonly property bool isBare: modelData.name === "Media"
+                             // Fill the padded area, not the full Column width: parent.width here
+                             // overshoots the viewport by the padding and clip cuts the right edge.
+                             width: contentColumn.width - contentColumn.leftPadding - contentColumn.rightPadding
+@@ -339,18 +339,9 @@
+                             }
+                             Component.onCompleted: opacity = 1
+                             // Fixed per-widget card heights (internal scroll), kept in sync with each
+-                            // widget's content; each owns its 8px padding, Media/Waifu size to content.
++                            // widget's content; each owns its 8px padding, Media sizes to content.
+                             height: {
+                                 switch (modelData.name) {
+-                                case "Waifu":
+-                                    {
+-                                        // Embedded BooruDialog: follow its measured content
+-                                        // height (Media-case pattern), with a placeholder fallback.
+-                                        const measured = widgetLoader.item ? widgetLoader.item.implicitHeight : 0;
+-                                        if (measured > 0)
+-                                            return measured;
+-                                        return 190;
+-                                    }
+                                 case "Media":
+                                     {
+                                         // Dynamic like NotificationHistory: follow implicitHeight
+@@ -387,7 +378,7 @@
+                                     return 300;
+                                 }
+                             }
+-                            // Flat card. Media/Waifu render as-is
++                            // Flat card. Media renders as-is
+                             // with no outer card container.
+                             Rectangle {
+                                 id: cardBg
+@@ -403,12 +394,10 @@
+                             Loader {
+                                 id: widgetLoader
+                                 // No inset here: each widget pads itself so content never paints over
+-                                // the card border; Media/Waifu fill the delegate with no card.
++                                // the card border; Media fills the delegate with no card.
+                                 anchors.fill: parent
+                                 sourceComponent: {
+                                     switch (modelData.name) {
+-                                    case "Waifu":
+-                                        return waifuWidget;
+                                     case "Media":
+                                         return mediaWidget;
+                                     case "NotificationHistory":
+@@ -451,11 +440,5 @@
+             id: systemResourcesWidget
+             SystemResourcesWidget {}
+         }
+-        Component {
+-            id: waifuWidget
+-            WaifuWidget {
+-                monitorName: root.monitorName
+-            }
+-        }
+     }
+ }
+diff -ruN a/.config/quickshell/archeclipse/widgets/leftPanel/qmldir b/.config/quickshell/archeclipse/widgets/leftPanel/qmldir
+--- a/.config/quickshell/archeclipse/widgets/leftPanel/qmldir	2026-12-07 00:40:09.796304716 -0800
++++ b/.config/quickshell/archeclipse/widgets/leftPanel/qmldir	2026-12-07 04:08:52.239076480 -0800
+@@ -1,6 +1,5 @@
+ module qs.widgets.leftPanel
+ 
+-BooruViewer 1.0 BooruViewer/BooruViewer.qml
+ ChatBotWidget 1.0 ChatBotWidget.qml
+ CommitGrid 1.0 CommitGrid.qml
+ CustomScriptsWidget 1.0 CustomScriptsWidget.qml
+@@ -11,6 +10,5 @@
+ HyprSliderRow 1.0 HyprSliderRow.qml
+ HyprToggleRow 1.0 HyprToggleRow.qml
+ KeyBindsWidget 1.0 KeyBindsWidget.qml
+-MangaViewerWidget 1.0 MangaViewerWidget.qml
+ SettingsWidget 1.0 SettingsWidget.qml
+ UserProfileWidget 1.0 UserProfile/UserProfileWidget.qml
+diff -ruN a/.config/quickshell/archeclipse/widgets/leftPanel/SettingsWidget.qml b/.config/quickshell/archeclipse/widgets/leftPanel/SettingsWidget.qml
+--- a/.config/quickshell/archeclipse/widgets/leftPanel/SettingsWidget.qml	2026-12-07 00:40:09.795932659 -0800
++++ b/.config/quickshell/archeclipse/widgets/leftPanel/SettingsWidget.qml	2026-12-07 04:08:40.021835860 -0800
+@@ -492,11 +492,7 @@
+ 
+                         Repeater {
+                             model: [
+-                                { key: "booru", label: "Booru" },
+-                                { key: "mangaDex", label: "MangaDex" },
+-                                { key: "mangaLib", label: "MangaLib" },
+-                                { key: "waifu", label: "Waifu" },
+-                                { key: "fastfetch", label: "Fastfetch" }
++                                { key: "wallhaven", label: "Wallhaven" }
+                             ]
+                             delegate: Rectangle {
+                                 width: parent.width
+@@ -571,30 +567,6 @@
+                                     label: "OpenCode API Key"
+                                 },
+                                 {
+-                                    path: "danbooru.user",
+-                                    label: "Danbooru User"
+-                                },
+-                                {
+-                                    path: "danbooru.key",
+-                                    label: "Danbooru Key"
+-                                },
+-                                {
+-                                    path: "gelbooru.user",
+-                                    label: "Gelbooru User"
+-                                },
+-                                {
+-                                    path: "gelbooru.key",
+-                                    label: "Gelbooru Key"
+-                                },
+-                                {
+-                                    path: "safebooru.user",
+-                                    label: "Safebooru User"
+-                                },
+-                                {
+-                                    path: "safebooru.key",
+-                                    label: "Safebooru Key"
+-                                },
+-                                {
+                                     path: "wallhaven.key",
+                                     label: "Wallhaven Key (optional, unlocks NSFW)"
+                                 }
+@@ -1709,18 +1681,6 @@
+             return "Key for chatbot AI models.";
+         case "opencode.key":
+             return "Key for OpenCode Zen chatbot models.";
+-        case "danbooru.user":
+-            return "Your Danbooru login name.";
+-        case "danbooru.key":
+-            return "Key for Danbooru favorites and uploads.";
+-        case "gelbooru.user":
+-            return "Your Gelbooru login name.";
+-        case "gelbooru.key":
+-            return "Key for Gelbooru favorites.";
+-        case "safebooru.user":
+-            return "Your Safebooru login name.";
+-        case "safebooru.key":
+-            return "Key for Safebooru favorites.";
+         case "wallhaven.key":
+             return "Optional key; unlocks NSFW wallpapers.";
+         default:
+diff -ruN a/.config/quickshell/archeclipse/widgets/leftPanel/UserProfile/components/qmldir b/.config/quickshell/archeclipse/widgets/leftPanel/UserProfile/components/qmldir
+--- a/.config/quickshell/archeclipse/widgets/leftPanel/UserProfile/components/qmldir	2026-12-07 00:40:09.796304716 -0800
++++ b/.config/quickshell/archeclipse/widgets/leftPanel/UserProfile/components/qmldir	2026-12-07 04:08:52.239032690 -0800
+@@ -5,5 +5,4 @@
+ SupporterCard 1.0 SupporterCard.qml
+ ProfileActions 1.0 ProfileActions.qml
+ SyncCard 1.0 SyncCard.qml
+-StatsRow 1.0 StatsRow.qml
+ SignInCard 1.0 SignInCard.qml
+diff -ruN a/.config/quickshell/archeclipse/widgets/leftPanel/UserProfile/UserProfileWidget.qml b/.config/quickshell/archeclipse/widgets/leftPanel/UserProfile/UserProfileWidget.qml
+--- a/.config/quickshell/archeclipse/widgets/leftPanel/UserProfile/UserProfileWidget.qml	2026-12-07 00:40:09.795932659 -0800
++++ b/.config/quickshell/archeclipse/widgets/leftPanel/UserProfile/UserProfileWidget.qml	2026-12-07 04:08:52.238907959 -0800
+@@ -67,43 +67,6 @@
+     // Magic-link button confirmation (flips the label on success)
+     property string magicState: "Send Magic Link"
+ 
+-    // Per-API bookmark counts from Settings.booru.bookmarks
+-    // (each item stores api.value).
+-    readonly property var booruApis: [
+-        {
+-            name: "Danbooru",
+-            value: "danbooru"
+-        },
+-        {
+-            name: "Gelbooru",
+-            value: "gelbooru"
+-        },
+-        {
+-            name: "Safebooru",
+-            value: "safebooru"
+-        },
+-    ]
+-    readonly property var booruFavoriteCounts: {
+-        const counts = {
+-            danbooru: 0,
+-            gelbooru: 0,
+-            safebooru: 0
+-        };
+-        const marks = Settings.booru ? Settings.booru.bookmarks : null;
+-        if (marks)
+-            for (const b of marks) {
+-                const v = b && b.api ? b.api.value : null;
+-                if (v && typeof counts[v] === "number")
+-                    counts[v] += 1;
+-            }
+-        return counts;
+-    }
+-    // Fastfetch pin count.
+-    readonly property int pinnedCount: {
+-        const pins = Settings.booru ? Settings.booru.pins : null;
+-        return pins ? pins.length : 0;
+-    }
+-
+     property QtObject fileWatch: QtObject {
+         id: _fw
+     }
+@@ -950,11 +913,6 @@
+                         store: root
+                     }
+ 
+-                    // Favorites + pins side by side.
+-                    Profile.StatsRow {
+-                        store: root
+-                    }
+-
+                     Profile.SignInCard {
+                         id: signInCard
+                         store: root
+diff -ruN a/.config/quickshell/archeclipse/widgets/rightPanel/qmldir b/.config/quickshell/archeclipse/widgets/rightPanel/qmldir
+--- a/.config/quickshell/archeclipse/widgets/rightPanel/qmldir	2026-12-07 00:40:09.796719659 -0800
++++ b/.config/quickshell/archeclipse/widgets/rightPanel/qmldir	2026-12-07 04:08:52.239085750 -0800
+@@ -4,4 +4,3 @@
+ NotificationHistoryWidget 1.0 NotificationHistoryWidget.qml
+ NotificationItem 1.0 NotificationItem.qml
+ SystemResourcesWidget 1.0 SystemResourcesWidget.qml
+-WaifuWidget 1.0 WaifuWidget.qml
+diff -ruN a/.config/quickshell/archeclipse/widgets/wallpaperPanel/WallpaperPanelBody.qml b/.config/quickshell/archeclipse/widgets/wallpaperPanel/WallpaperPanelBody.qml
+--- a/.config/quickshell/archeclipse/widgets/wallpaperPanel/WallpaperPanelBody.qml	2026-12-07 00:40:09.797248522 -0800
++++ b/.config/quickshell/archeclipse/widgets/wallpaperPanel/WallpaperPanelBody.qml	2026-12-07 04:09:26.683934679 -0800
+@@ -205,7 +205,9 @@
+     // Wallhaven filter option models (static; index-synced like categoryCombo).
+     // atleast/ratios use "Any" as the display label for the empty (omit) value.
+     readonly property var whSortingItems: ["date_added", "relevance", "random", "views", "favorites", "toplist"]
+-    readonly property var whCategoryNames: ["General", "Anime", "People"]
++    readonly property var whCategoryNames: ["General", "People"]
++    // Position of each chip in wallhaven's general/anime/people bit-string (anime is never offered).
++    readonly property var whCategoryBits: [0, 2]
+     readonly property var whOrderItems: ["desc", "asc"]
+     readonly property var whTopRangeItems: ["1d", "3d", "1w", "1M", "3M", "6M", "1y"]
+     readonly property var whAtleastItems: ["Any", "1920x1080", "2560x1440", "3840x2160"]
+@@ -1259,7 +1261,7 @@
+                             checkedValues: {
+                                 const out = [];
+                                 for (let i = 0; i < root.whCategoryNames.length; i++) {
+-                                    if (root.wh.categories.charAt(i) === "1")
++                                    if (root.wh.categories.charAt(root.whCategoryBits[i]) === "1")
+                                         out.push(root.whCategoryNames[i]);
+                                 }
+                                 return out;
+@@ -1267,7 +1269,8 @@
+                             allowEmpty: false
+                             onToggled: (i, v, checked) => {
+                                 const bits = root.wh.categories.split("");
+-                                bits[i] = checked ? "1" : "0";
++                                bits[root.whCategoryBits[i]] = checked ? "1" : "0";
++                                bits[1] = "0";
+                                 root.setWh("categories", bits.join(""));
+                             }
+                             onEmptyRejected: Notifications.notify({
+diff -ruN a/.config/quickshell/archeclipse/widgets/welcome/WelcomeScreen.qml b/.config/quickshell/archeclipse/widgets/welcome/WelcomeScreen.qml
+--- a/.config/quickshell/archeclipse/widgets/welcome/WelcomeScreen.qml	2026-12-07 00:40:09.797315613 -0800
++++ b/.config/quickshell/archeclipse/widgets/welcome/WelcomeScreen.qml	2026-12-07 04:09:12.977817092 -0800
+@@ -183,21 +183,11 @@
+             description: "Sign in with a magic link to link your account. View your profile and sync shell settings between installs."
+         },
+         {
+-            tab: "BooruViewer",
+-            title: "Booru viewer",
+-            description: "Search Danbooru, Gelbooru, or Safebooru with tags and browse the result grid. Open a post for details, then favorite, download, or pin it to a workspace."
+-        },
+-        {
+             tab: "ChatBot",
+             title: "Chat bot",
+             description: "Choose a provider and model, then chat in separate saved sessions. Optional context can include workspace and active-file details."
+         },
+         {
+-            tab: "MangaViewer",
+-            title: "Manga reader",
+-            description: "Search MangaDex or MangaLib, open a title to see its chapters, then open a chapter in the reader. Use page and chapter navigation to continue reading."
+-        },
+-        {
+             tab: "SettingsWidget",
+             title: "Settings",
+             description: "Adjust appearance, bar and panel behavior, hot zones, and enabled widgets. Most controls save automatically as you change them."
+@@ -219,10 +209,6 @@
+         }
+     ]
+     readonly property var _rightWidgetDescriptions: ({
+-            Waifu: {
+-                title: "Waifu media",
+-                description: "Shows the image or video selected in Booru Viewer. Use the overlay actions to bookmark, open the media, pin supported images, copy the post ID, or upload your own image."
+-            },
+             Media: {
+                 title: "Media player",
+                 description: "Control the active player: play or pause, skip tracks, seek, and follow synced lyrics when the player provides them."
+diff -ruN a/.config/zsh/30-aliases.zsh b/.config/zsh/30-aliases.zsh
+--- a/.config/zsh/30-aliases.zsh	2026-12-07 00:40:09.797456754 -0800
++++ b/.config/zsh/30-aliases.zsh	2026-12-07 04:09:32.252135815 -0800
+@@ -22,8 +22,6 @@
+ 
+ alias keyboard="$HOME/.config/hypr/maintenance/components/keyboard.py"
+ 
+-# Waifu Chat Bot and Assistant
+-alias waifu='source $HOME/linux-chat-bot/main.sh "$(pwd)"'
+ 
+ # Wallpapers
+ alias wallpapers="$HOME/.config/hypr/maintenance/components/wallpapers.py"

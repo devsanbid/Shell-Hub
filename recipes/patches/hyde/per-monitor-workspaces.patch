@@ -1,0 +1,101 @@
+diff --color -ruN a/Configs/.local/share/waybar/modules/hyprland-workspaces.jsonc b/Configs/.local/share/waybar/modules/hyprland-workspaces.jsonc
+--- a/Configs/.local/share/waybar/modules/hyprland-workspaces.jsonc
++++ b/Configs/.local/share/waybar/modules/hyprland-workspaces.jsonc
+@@ -1,6 +1,6 @@
+ {
+     "hyprland/workspaces": {
+-        "all-outputs": true,
++        "all-outputs": false,
+         "active-only": false,
+         "disable-scroll": false,
+         "tooltip": false,
+diff --color -ruN a/Configs/.local/share/waybar/modules/hyprland-workspaces#kanji.jsonc b/Configs/.local/share/waybar/modules/hyprland-workspaces#kanji.jsonc
+--- a/Configs/.local/share/waybar/modules/hyprland-workspaces#kanji.jsonc
++++ b/Configs/.local/share/waybar/modules/hyprland-workspaces#kanji.jsonc
+@@ -2,7 +2,7 @@
+     "hyprland/workspaces#kanji": {
+         "rotate": 0,
+         "class": "no-margin-padding",
+-        "all-outputs": true,
++        "all-outputs": false,
+         "active-only": false,
+         "disable-scroll": false,
+         "tooltip": false,
+@@ -31,9 +31,29 @@
+             "18": "十八",
+             "19": "十九",
+             "20": "二十",
++            // shell-hub: the same icons for names with 1 to 3 U+FEFF marks (the engine's per-monitor names on monitors 2 to 4)
++            "1\ufeff": "一", "1\ufeff\ufeff": "一", "1\ufeff\ufeff\ufeff": "一",
++            "2\ufeff": "二", "2\ufeff\ufeff": "二", "2\ufeff\ufeff\ufeff": "二",
++            "3\ufeff": "三", "3\ufeff\ufeff": "三", "3\ufeff\ufeff\ufeff": "三",
++            "4\ufeff": "四", "4\ufeff\ufeff": "四", "4\ufeff\ufeff\ufeff": "四",
++            "5\ufeff": "五", "5\ufeff\ufeff": "五", "5\ufeff\ufeff\ufeff": "五",
++            "6\ufeff": "六", "6\ufeff\ufeff": "六", "6\ufeff\ufeff\ufeff": "六",
++            "7\ufeff": "七", "7\ufeff\ufeff": "七", "7\ufeff\ufeff\ufeff": "七",
++            "8\ufeff": "八", "8\ufeff\ufeff": "八", "8\ufeff\ufeff\ufeff": "八",
++            "9\ufeff": "九", "9\ufeff\ufeff": "九", "9\ufeff\ufeff\ufeff": "九",
++            "10\ufeff": "十", "10\ufeff\ufeff": "十", "10\ufeff\ufeff\ufeff": "十",
++            "11\ufeff": "十一", "11\ufeff\ufeff": "十一", "11\ufeff\ufeff\ufeff": "十一",
++            "12\ufeff": "十二", "12\ufeff\ufeff": "十二", "12\ufeff\ufeff\ufeff": "十二",
++            "13\ufeff": "十三", "13\ufeff\ufeff": "十三", "13\ufeff\ufeff\ufeff": "十三",
++            "14\ufeff": "十四", "14\ufeff\ufeff": "十四", "14\ufeff\ufeff\ufeff": "十四",
++            "15\ufeff": "十五", "15\ufeff\ufeff": "十五", "15\ufeff\ufeff\ufeff": "十五",
++            "16\ufeff": "十六", "16\ufeff\ufeff": "十六", "16\ufeff\ufeff\ufeff": "十六",
++            "17\ufeff": "十七", "17\ufeff\ufeff": "十七", "17\ufeff\ufeff\ufeff": "十七",
++            "18\ufeff": "十八", "18\ufeff\ufeff": "十八", "18\ufeff\ufeff\ufeff": "十八",
++            "19\ufeff": "十九", "19\ufeff\ufeff": "十九", "19\ufeff\ufeff\ufeff": "十九",
++            "20\ufeff": "二十", "20\ufeff\ufeff": "二十", "20\ufeff\ufeff\ufeff": "二十",
+             "urgent": "",
+-            "focused": "",
+-            "default": " "
++            "focused": ""
+         }
+     }
+ }
+\ No newline at end of file
+diff --color -ruN a/Configs/.local/share/waybar/modules/hyprland-workspaces#roman.jsonc b/Configs/.local/share/waybar/modules/hyprland-workspaces#roman.jsonc
+--- a/Configs/.local/share/waybar/modules/hyprland-workspaces#roman.jsonc
++++ b/Configs/.local/share/waybar/modules/hyprland-workspaces#roman.jsonc
+@@ -2,7 +2,7 @@
+     "hyprland/workspaces#roman": {
+         "rotate": 0,
+         "class": "no-margin-padding",
+-        "all-outputs": true,
++        "all-outputs": false,
+         "active-only": false,
+         "disable-scroll": false,
+         "tooltip": false,
+@@ -31,9 +31,29 @@
+             "18": "XVIII",
+             "19": "XIX",
+             "20": "XX",
++            // shell-hub: the same icons for names with 1 to 3 U+FEFF marks (the engine's per-monitor names on monitors 2 to 4)
++            "1\ufeff": "I", "1\ufeff\ufeff": "I", "1\ufeff\ufeff\ufeff": "I",
++            "2\ufeff": "II", "2\ufeff\ufeff": "II", "2\ufeff\ufeff\ufeff": "II",
++            "3\ufeff": "III", "3\ufeff\ufeff": "III", "3\ufeff\ufeff\ufeff": "III",
++            "4\ufeff": "IV", "4\ufeff\ufeff": "IV", "4\ufeff\ufeff\ufeff": "IV",
++            "5\ufeff": "V", "5\ufeff\ufeff": "V", "5\ufeff\ufeff\ufeff": "V",
++            "6\ufeff": "VI", "6\ufeff\ufeff": "VI", "6\ufeff\ufeff\ufeff": "VI",
++            "7\ufeff": "VII", "7\ufeff\ufeff": "VII", "7\ufeff\ufeff\ufeff": "VII",
++            "8\ufeff": "VIII", "8\ufeff\ufeff": "VIII", "8\ufeff\ufeff\ufeff": "VIII",
++            "9\ufeff": "IX", "9\ufeff\ufeff": "IX", "9\ufeff\ufeff\ufeff": "IX",
++            "10\ufeff": "X", "10\ufeff\ufeff": "X", "10\ufeff\ufeff\ufeff": "X",
++            "11\ufeff": "XI", "11\ufeff\ufeff": "XI", "11\ufeff\ufeff\ufeff": "XI",
++            "12\ufeff": "XII", "12\ufeff\ufeff": "XII", "12\ufeff\ufeff\ufeff": "XII",
++            "13\ufeff": "XIII", "13\ufeff\ufeff": "XIII", "13\ufeff\ufeff\ufeff": "XIII",
++            "14\ufeff": "XIV", "14\ufeff\ufeff": "XIV", "14\ufeff\ufeff\ufeff": "XIV",
++            "15\ufeff": "XV", "15\ufeff\ufeff": "XV", "15\ufeff\ufeff\ufeff": "XV",
++            "16\ufeff": "XVII", "16\ufeff\ufeff": "XVII", "16\ufeff\ufeff\ufeff": "XVII",
++            "17\ufeff": "XVI", "17\ufeff\ufeff": "XVI", "17\ufeff\ufeff\ufeff": "XVI",
++            "18\ufeff": "XVIII", "18\ufeff\ufeff": "XVIII", "18\ufeff\ufeff\ufeff": "XVIII",
++            "19\ufeff": "XIX", "19\ufeff\ufeff": "XIX", "19\ufeff\ufeff\ufeff": "XIX",
++            "20\ufeff": "XX", "20\ufeff\ufeff": "XX", "20\ufeff\ufeff\ufeff": "XX",
+             "urgent": "",
+-            "focused": "",
+-            "default": " "
++            "focused": ""
+         }
+     }
+ }
+\ No newline at end of file

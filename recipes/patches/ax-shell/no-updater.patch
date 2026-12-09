@@ -1,0 +1,25 @@
+diff -ruN a/modules/updater.py b/modules/updater.py
+--- a/modules/updater.py	2026-12-07 14:15:59.304680658 -0800
++++ b/modules/updater.py	2026-12-07 14:15:59.310431896 -0800
+@@ -538,6 +538,10 @@
+     Entry point when called from the main application.
+     Initiates an update check in a background thread without force.
+     """
++    # shell-hub: this copy is staged by shell-hub (no .git); a git pull or the curl | bash
++    # installer would replace it with the unpatched upstream. No remote check either.
++    print("Updates come through shell-hub: shell-hub stage ax-shell")
++    return
+     # Create wrapper function for GLib.Thread compatibility
+     def _update_check_wrapper(user_data):
+         _initiate_update_check_flow(False, False)
+@@ -552,6 +556,10 @@
+         force (bool): If True, opens the updater even if the version isn't outdated or snoozed.
+                       Defaults to False.
+     """
++    # shell-hub: this copy is staged by shell-hub (no .git); a git pull or the curl | bash
++    # installer would replace it with the unpatched upstream. No remote check either.
++    print("Updates come through shell-hub: shell-hub stage ax-shell")
++    return False
+     global _QUIT_GTK_IF_NO_WINDOW_STANDALONE
+     _QUIT_GTK_IF_NO_WINDOW_STANDALONE = True
+ 

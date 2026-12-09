@@ -1,0 +1,35 @@
+diff -ruN a/quickshell/ii/modules/common/models/gCloud/GCloudVision.qml b/quickshell/ii/modules/common/models/gCloud/GCloudVision.qml
+--- a/quickshell/ii/modules/common/models/gCloud/GCloudVision.qml	2026-12-07 00:39:56.628233562 -0800
++++ b/quickshell/ii/modules/common/models/gCloud/GCloudVision.qml	2026-12-07 20:38:36.748707374 -0800
+@@ -12,7 +12,7 @@
+ 
+     readonly property string imageBase64FilePath: `${Directories.screenshotTemp}/vision_base64.txt`
+     readonly property string payloadFilePath: `${Directories.screenshotTemp}/vision_payload.json`
+-    property string uploadEndpoint: "https://uguu.se/upload"
++    property string uploadEndpoint: "https://litterbox.catbox.moe/resources/internals/api.php" // shell-hub: was uguu.se (gone); not used here
+ 
+     property bool tokenReady: GoogleCloud.tokenReady
+     property bool onlineImageReady: false
+diff -ruN a/quickshell/ii/modules/common/utils/ScreenshotAction.qml b/quickshell/ii/modules/common/utils/ScreenshotAction.qml
+--- a/quickshell/ii/modules/common/utils/ScreenshotAction.qml	2026-12-07 00:39:56.628557354 -0800
++++ b/quickshell/ii/modules/common/utils/ScreenshotAction.qml	2026-12-07 20:38:36.748684664 -0800
+@@ -23,7 +23,9 @@
+     }
+ 
+     property string imageSearchEngineBaseUrl: Config.options.search.imageSearch.imageSearchEngineBaseUrl
+-    property string fileUploadApiEndpoint: "https://uguu.se/upload"
++    // shell-hub: uguu.se no longer resolves. litterbox.catbox.moe keeps the upload for 1 h and
++    // answers with its URL as plain text.
++    property string fileUploadApiEndpoint: "https://litterbox.catbox.moe/resources/internals/api.php"
+ 
+     function getCommand(x, y, width, height, screenshotPath, action, saveDir = "") {
+         // Set command for action
+@@ -38,7 +40,7 @@
+         const cleanup = `rm '${StringUtils.shellSingleQuoteEscape(screenshotPath)}'`
+         const slurpRegion = `${rx},${ry} ${rw}x${rh}`
+         const uploadAndGetUrl = (filePath) => {
+-            return `curl -sF files[]=@'${StringUtils.shellSingleQuoteEscape(filePath)}' ${root.fileUploadApiEndpoint} | jq -r '.files[0].url'`
++            return `curl -sF reqtype=fileupload -F time=1h -F fileToUpload=@'${StringUtils.shellSingleQuoteEscape(filePath)}' ${root.fileUploadApiEndpoint}`
+         }
+         const annotationCommand = `${Config.options.regionSelector.annotation.useSatty ? "satty" : "swappy"} -f -`;
+         switch (action) {

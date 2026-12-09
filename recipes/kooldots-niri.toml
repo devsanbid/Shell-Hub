@@ -1,0 +1,105 @@
+# The user's own live setup: KoolDots + Niri behavior + Noctalia.
+# Adopted, not fetched: `shell-hub adopt kooldots-niri` moves these paths into
+# the store and symlinks them back. Source of truth for the profile's files is
+# still profiles/kooldots-niri/ in this repo (staged copies of the edits).
+# Updates: adopted, so kooldots' [anime] no-updater.patch is not applied here. The live
+# hypr/scripts/KooLsDotsUpdate.sh is only a GitHub version check (no download) and only waybar's
+# custom module calls it, which this profile doesn't run; copy.sh (Wallpaper-Bank) is not in the profile.
+id = "kooldots-niri"
+name = "KoolDots + Niri (yours)"
+group = "profile"
+parent = "kooldots"
+license = "GPL-3.0"
+toolkit = "lua + noctalia + quickshell"
+status = "tested"
+tagline = "Your KoolDots with Niri-style workspaces and Noctalia"
+description = "KoolDots Hyprland config with Niri-style per-monitor workspace grid, closing-up workspaces, Super+Tab overview, Noctalia as the shell."
+adopt = ["hypr", "quickshell/qs-hyprview"]
+
+[hypr]
+format = "lua"
+common = false   # monitors/input already in its own UserConfigs
+
+# The Niri workspaces, Super+Tab overview and the rest are shell-hub's Niri
+# features now (common/niri.lua, the settings center's Niri page), for every
+# shell; this profile keeps its own keys (UserConfigs/niri_options.lua).
+
+[run]
+# Hyprland reload does not rerun KoolDots' login startup, so the switcher
+# starts what the profile needs.
+start = [
+  "noctalia",
+  "nm-applet",
+  "$HOME/.config/hypr/scripts/LuaConfigWatch.sh",
+  "$HOME/.config/hypr/scripts/ClipboardWatcher.sh",
+  "$HOME/.config/hypr/scripts/MonitorWatcher.sh",
+  "qs --log-rules qt.qpa.wayland.textinput.warning=false -p $HOME/.config/quickshell/qs-hyprview",
+]
+stop = [
+  "^noctalia$",
+  "^qs .*quickshell/qs-hyprview",
+  "^nm-applet$",
+  "hypr/scripts/LuaConfigWatch.sh",
+  "hypr/scripts/ClipboardWatcher.sh",
+  "hypr/scripts/MonitorWatcher.sh",
+]
+
+[daemons]
+notifications = true   # Noctalia
+wallpaper = true       # Noctalia
+idle = true            # Noctalia
+osd = true
+lock = true
+bar = true
+polkit = false         # hyprpolkitagent is the shared fallback
+clipboard = true       # ClipboardWatcher.sh runs wl-paste | cliphist
+
+# Settings center: every value and keybind of the Niri-style layer.
+[[settings]]
+adapter = "lua_table"
+file = "~/.config/hypr/UserConfigs/niri_options.lua"
+binds = "binds"
+bind_disable = "disabled"   # niri_workspaces.lua skips entries with disabled = true
+sections = { bind_behavior = "Keybinds", remove = "Keybinds", unbind_only = "Keybinds", scroll_guard = "Workspaces", overview = "Workspaces", misc = "Monitors & input" }
+
+# shell-hub's common layer (monitors, input, cursor) every profile loads.
+[[settings]]
+adapter = "lua_table"
+file = "~/.config/shell-hub/common/common_options.lua"
+repo = "common"
+sections = { enabled = "Monitors & input", start_fallback_daemons = "Daemons", shell_hub = "Other" }
+
+# Noctalia, the shell this profile runs: changed through `noctalia msg config-set`.
+[[settings]]
+adapter = "noctalia"
+repo = "noctalia"
+skip = ["plugin_settings", "hooks", "storage"]
+
+[[features]]
+setting = "workspaces.rows"
+help = "Vertical workspaces per monitor (Super+scroll, Super+1..9). At most 9."
+min = 1
+max = 9
+
+[[features]]
+setting = "workspaces.columns"
+help = "Workspaces beside each row (Super+Shift+scroll). At most 9."
+min = 1
+max = 9
+
+[[features]]
+setting = "workspaces.unplugged"
+title = "When a monitor is unplugged"
+kind = "choice"
+choices = ["move", "keep"]
+help = "move: like Niri, its workspaces become rows at the bottom of a monitor that is still there, and go back when you plug it in again. keep: they stay hidden until it is back."
+
+[[features]]
+setting = "workspaces.adopt_foreign"
+title = "Take in other shells' workspaces"
+help = "After using a shell that numbers workspaces 1, 2, 3 …, give those workspaces rows in this grid so scrolling reaches them."
+
+[[features]]
+setting = "tiling.layout"
+kind = "choice"
+choices = ["dwindle", "master", "scrolling"]

@@ -1,0 +1,1112 @@
+diff -ruN a/dotfiles-defaults/hypr/borders/jewel.svg b/dotfiles-defaults/hypr/borders/jewel.svg
+--- a/dotfiles-defaults/hypr/borders/jewel.svg	1969-12-31 16:00:00.000000000 -0800
++++ b/dotfiles-defaults/hypr/borders/jewel.svg	2026-12-07 12:08:57.081867027 -0800
+@@ -0,0 +1,266 @@
++<svg xmlns="http://www.w3.org/2000/svg" width="176" height="176" viewBox="0 0 176 176"
++     data-border-size="14" data-slice="64" data-corner="64" data-edges="repeat">
++  <!-- borders-plus-plus-svg frame "jewel", made by generate.py. An art-deco band: gradient line, beads every 24px and a jewel at each corner.
++       One frame per window rounding below (general.border_size = 2): the plugin draws the one
++       closest to each window's rounding, so they overlap if you open this file directly. -->
++  <g id="rounding-0">
++    <defs>
++      <linearGradient id="accent-r0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb4a8"/><stop offset="1" stop-color="#dec48c"/></linearGradient>
++    </defs>
++    <path fill-rule="evenodd" d="M14,0 H162 A14,14 0 0 1 176,14 V162 A14,14 0 0 1 162,176 H14 A14,14 0 0 1 0,162 V14 A14,14 0 0 1 14,0 Z M14,14 H162 A0,0 0 0 1 162,14 V162 A0,0 0 0 1 162,162 H14 A0,0 0 0 1 14,162 V14 A0,0 0 0 1 14,14 Z" fill="#231918" fill-opacity=".9"/>
++    <path d="M14,3.5 H162 A10.5,10.5 0 0 1 172.5,14 V162 A10.5,10.5 0 0 1 162,172.5 H14 A10.5,10.5 0 0 1 3.5,162 V14 A10.5,10.5 0 0 1 14,3.5 Z" fill="none" stroke="#ffb4a8" stroke-width="1.5"/>
++    <path d="M14,10.5 H162 A3.5,3.5 0 0 1 165.5,14 V162 A3.5,3.5 0 0 1 162,165.5 H14 A3.5,3.5 0 0 1 10.5,162 V14 A3.5,3.5 0 0 1 14,10.5 Z" fill="none" stroke="#534341" stroke-width="1"/>
++    <g fill="#dec48c">
++      <circle cx="76" cy="7" r="1.5"/>
++      <circle cx="100" cy="7" r="1.5"/>
++      <circle cx="169" cy="76" r="1.5"/>
++      <circle cx="169" cy="100" r="1.5"/>
++      <circle cx="100" cy="169" r="1.5"/>
++      <circle cx="76" cy="169" r="1.5"/>
++      <circle cx="7" cy="100" r="1.5"/>
++      <circle cx="7" cy="76" r="1.5"/>
++    </g>
++    <path d="M9.05,1.05 L17.05,9.05 L9.05,17.05 L1.05,9.05 Z" fill="url(#accent-r0)"/>
++    <circle cx="9.05" cy="9.05" r="2.5" fill="#231918"/>
++    <path d="M166.95,1.05 L174.95,9.05 L166.95,17.05 L158.95,9.05 Z" fill="url(#accent-r0)"/>
++    <circle cx="166.95" cy="9.05" r="2.5" fill="#231918"/>
++    <path d="M166.95,158.95 L174.95,166.95 L166.95,174.95 L158.95,166.95 Z" fill="url(#accent-r0)"/>
++    <circle cx="166.95" cy="166.95" r="2.5" fill="#231918"/>
++    <path d="M9.05,158.95 L17.05,166.95 L9.05,174.95 L1.05,166.95 Z" fill="url(#accent-r0)"/>
++    <circle cx="9.05" cy="166.95" r="2.5" fill="#231918"/>
++  </g>
++  <g id="rounding-1">
++    <defs>
++      <linearGradient id="accent-r1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb4a8"/><stop offset="1" stop-color="#dec48c"/></linearGradient>
++    </defs>
++    <path fill-rule="evenodd" d="M17,0 H159 A17,17 0 0 1 176,17 V159 A17,17 0 0 1 159,176 H17 A17,17 0 0 1 0,159 V17 A17,17 0 0 1 17,0 Z M17,14 H159 A3,3 0 0 1 162,17 V159 A3,3 0 0 1 159,162 H17 A3,3 0 0 1 14,159 V17 A3,3 0 0 1 17,14 Z" fill="#231918" fill-opacity=".9"/>
++    <path d="M17,3.5 H159 A13.5,13.5 0 0 1 172.5,17 V159 A13.5,13.5 0 0 1 159,172.5 H17 A13.5,13.5 0 0 1 3.5,159 V17 A13.5,13.5 0 0 1 17,3.5 Z" fill="none" stroke="#ffb4a8" stroke-width="1.5"/>
++    <path d="M17,10.5 H159 A6.5,6.5 0 0 1 165.5,17 V159 A6.5,6.5 0 0 1 159,165.5 H17 A6.5,6.5 0 0 1 10.5,159 V17 A6.5,6.5 0 0 1 17,10.5 Z" fill="none" stroke="#534341" stroke-width="1"/>
++    <g fill="#dec48c">
++      <circle cx="76" cy="7" r="1.5"/>
++      <circle cx="100" cy="7" r="1.5"/>
++      <circle cx="169" cy="76" r="1.5"/>
++      <circle cx="169" cy="100" r="1.5"/>
++      <circle cx="100" cy="169" r="1.5"/>
++      <circle cx="76" cy="169" r="1.5"/>
++      <circle cx="7" cy="100" r="1.5"/>
++      <circle cx="7" cy="76" r="1.5"/>
++    </g>
++    <path d="M9.93,1.93 L17.93,9.93 L9.93,17.93 L1.93,9.93 Z" fill="url(#accent-r1)"/>
++    <circle cx="9.93" cy="9.93" r="2.5" fill="#231918"/>
++    <path d="M166.07,1.93 L174.07,9.93 L166.07,17.93 L158.07,9.93 Z" fill="url(#accent-r1)"/>
++    <circle cx="166.07" cy="9.93" r="2.5" fill="#231918"/>
++    <path d="M166.07,158.07 L174.07,166.07 L166.07,174.07 L158.07,166.07 Z" fill="url(#accent-r1)"/>
++    <circle cx="166.07" cy="166.07" r="2.5" fill="#231918"/>
++    <path d="M9.93,158.07 L17.93,166.07 L9.93,174.07 L1.93,166.07 Z" fill="url(#accent-r1)"/>
++    <circle cx="9.93" cy="166.07" r="2.5" fill="#231918"/>
++  </g>
++  <g id="rounding-3">
++    <defs>
++      <linearGradient id="accent-r3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb4a8"/><stop offset="1" stop-color="#dec48c"/></linearGradient>
++    </defs>
++    <path fill-rule="evenodd" d="M19,0 H157 A19,19 0 0 1 176,19 V157 A19,19 0 0 1 157,176 H19 A19,19 0 0 1 0,157 V19 A19,19 0 0 1 19,0 Z M19,14 H157 A5,5 0 0 1 162,19 V157 A5,5 0 0 1 157,162 H19 A5,5 0 0 1 14,157 V19 A5,5 0 0 1 19,14 Z" fill="#231918" fill-opacity=".9"/>
++    <path d="M19,3.5 H157 A15.5,15.5 0 0 1 172.5,19 V157 A15.5,15.5 0 0 1 157,172.5 H19 A15.5,15.5 0 0 1 3.5,157 V19 A15.5,15.5 0 0 1 19,3.5 Z" fill="none" stroke="#ffb4a8" stroke-width="1.5"/>
++    <path d="M19,10.5 H157 A8.5,8.5 0 0 1 165.5,19 V157 A8.5,8.5 0 0 1 157,165.5 H19 A8.5,8.5 0 0 1 10.5,157 V19 A8.5,8.5 0 0 1 19,10.5 Z" fill="none" stroke="#534341" stroke-width="1"/>
++    <g fill="#dec48c">
++      <circle cx="76" cy="7" r="1.5"/>
++      <circle cx="100" cy="7" r="1.5"/>
++      <circle cx="169" cy="76" r="1.5"/>
++      <circle cx="169" cy="100" r="1.5"/>
++      <circle cx="100" cy="169" r="1.5"/>
++      <circle cx="76" cy="169" r="1.5"/>
++      <circle cx="7" cy="100" r="1.5"/>
++      <circle cx="7" cy="76" r="1.5"/>
++    </g>
++    <path d="M10.51,2.51 L18.51,10.51 L10.51,18.51 L2.51,10.51 Z" fill="url(#accent-r3)"/>
++    <circle cx="10.51" cy="10.51" r="2.5" fill="#231918"/>
++    <path d="M165.49,2.51 L173.49,10.51 L165.49,18.51 L157.49,10.51 Z" fill="url(#accent-r3)"/>
++    <circle cx="165.49" cy="10.51" r="2.5" fill="#231918"/>
++    <path d="M165.49,157.49 L173.49,165.49 L165.49,173.49 L157.49,165.49 Z" fill="url(#accent-r3)"/>
++    <circle cx="165.49" cy="165.49" r="2.5" fill="#231918"/>
++    <path d="M10.51,157.49 L18.51,165.49 L10.51,173.49 L2.51,165.49 Z" fill="url(#accent-r3)"/>
++    <circle cx="10.51" cy="165.49" r="2.5" fill="#231918"/>
++  </g>
++  <g id="rounding-4">
++    <defs>
++      <linearGradient id="accent-r4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb4a8"/><stop offset="1" stop-color="#dec48c"/></linearGradient>
++    </defs>
++    <path fill-rule="evenodd" d="M20,0 H156 A20,20 0 0 1 176,20 V156 A20,20 0 0 1 156,176 H20 A20,20 0 0 1 0,156 V20 A20,20 0 0 1 20,0 Z M20,14 H156 A6,6 0 0 1 162,20 V156 A6,6 0 0 1 156,162 H20 A6,6 0 0 1 14,156 V20 A6,6 0 0 1 20,14 Z" fill="#231918" fill-opacity=".9"/>
++    <path d="M20,3.5 H156 A16.5,16.5 0 0 1 172.5,20 V156 A16.5,16.5 0 0 1 156,172.5 H20 A16.5,16.5 0 0 1 3.5,156 V20 A16.5,16.5 0 0 1 20,3.5 Z" fill="none" stroke="#ffb4a8" stroke-width="1.5"/>
++    <path d="M20,10.5 H156 A9.5,9.5 0 0 1 165.5,20 V156 A9.5,9.5 0 0 1 156,165.5 H20 A9.5,9.5 0 0 1 10.5,156 V20 A9.5,9.5 0 0 1 20,10.5 Z" fill="none" stroke="#534341" stroke-width="1"/>
++    <g fill="#dec48c">
++      <circle cx="76" cy="7" r="1.5"/>
++      <circle cx="100" cy="7" r="1.5"/>
++      <circle cx="169" cy="76" r="1.5"/>
++      <circle cx="169" cy="100" r="1.5"/>
++      <circle cx="100" cy="169" r="1.5"/>
++      <circle cx="76" cy="169" r="1.5"/>
++      <circle cx="7" cy="100" r="1.5"/>
++      <circle cx="7" cy="76" r="1.5"/>
++    </g>
++    <path d="M10.81,2.81 L18.81,10.81 L10.81,18.81 L2.81,10.81 Z" fill="url(#accent-r4)"/>
++    <circle cx="10.81" cy="10.81" r="2.5" fill="#231918"/>
++    <path d="M165.19,2.81 L173.19,10.81 L165.19,18.81 L157.19,10.81 Z" fill="url(#accent-r4)"/>
++    <circle cx="165.19" cy="10.81" r="2.5" fill="#231918"/>
++    <path d="M165.19,157.19 L173.19,165.19 L165.19,173.19 L157.19,165.19 Z" fill="url(#accent-r4)"/>
++    <circle cx="165.19" cy="165.19" r="2.5" fill="#231918"/>
++    <path d="M10.81,157.19 L18.81,165.19 L10.81,173.19 L2.81,165.19 Z" fill="url(#accent-r4)"/>
++    <circle cx="10.81" cy="165.19" r="2.5" fill="#231918"/>
++  </g>
++  <g id="rounding-6">
++    <defs>
++      <linearGradient id="accent-r6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb4a8"/><stop offset="1" stop-color="#dec48c"/></linearGradient>
++    </defs>
++    <path fill-rule="evenodd" d="M22,0 H154 A22,22 0 0 1 176,22 V154 A22,22 0 0 1 154,176 H22 A22,22 0 0 1 0,154 V22 A22,22 0 0 1 22,0 Z M22,14 H154 A8,8 0 0 1 162,22 V154 A8,8 0 0 1 154,162 H22 A8,8 0 0 1 14,154 V22 A8,8 0 0 1 22,14 Z" fill="#231918" fill-opacity=".9"/>
++    <path d="M22,3.5 H154 A18.5,18.5 0 0 1 172.5,22 V154 A18.5,18.5 0 0 1 154,172.5 H22 A18.5,18.5 0 0 1 3.5,154 V22 A18.5,18.5 0 0 1 22,3.5 Z" fill="none" stroke="#ffb4a8" stroke-width="1.5"/>
++    <path d="M22,10.5 H154 A11.5,11.5 0 0 1 165.5,22 V154 A11.5,11.5 0 0 1 154,165.5 H22 A11.5,11.5 0 0 1 10.5,154 V22 A11.5,11.5 0 0 1 22,10.5 Z" fill="none" stroke="#534341" stroke-width="1"/>
++    <g fill="#dec48c">
++      <circle cx="76" cy="7" r="1.5"/>
++      <circle cx="100" cy="7" r="1.5"/>
++      <circle cx="169" cy="76" r="1.5"/>
++      <circle cx="169" cy="100" r="1.5"/>
++      <circle cx="100" cy="169" r="1.5"/>
++      <circle cx="76" cy="169" r="1.5"/>
++      <circle cx="7" cy="100" r="1.5"/>
++      <circle cx="7" cy="76" r="1.5"/>
++    </g>
++    <path d="M11.39,3.39 L19.39,11.39 L11.39,19.39 L3.39,11.39 Z" fill="url(#accent-r6)"/>
++    <circle cx="11.39" cy="11.39" r="2.5" fill="#231918"/>
++    <path d="M164.61,3.39 L172.61,11.39 L164.61,19.39 L156.61,11.39 Z" fill="url(#accent-r6)"/>
++    <circle cx="164.61" cy="11.39" r="2.5" fill="#231918"/>
++    <path d="M164.61,156.61 L172.61,164.61 L164.61,172.61 L156.61,164.61 Z" fill="url(#accent-r6)"/>
++    <circle cx="164.61" cy="164.61" r="2.5" fill="#231918"/>
++    <path d="M11.39,156.61 L19.39,164.61 L11.39,172.61 L3.39,164.61 Z" fill="url(#accent-r6)"/>
++    <circle cx="11.39" cy="164.61" r="2.5" fill="#231918"/>
++  </g>
++  <g id="rounding-8">
++    <defs>
++      <linearGradient id="accent-r8" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb4a8"/><stop offset="1" stop-color="#dec48c"/></linearGradient>
++    </defs>
++    <path fill-rule="evenodd" d="M24,0 H152 A24,24 0 0 1 176,24 V152 A24,24 0 0 1 152,176 H24 A24,24 0 0 1 0,152 V24 A24,24 0 0 1 24,0 Z M24,14 H152 A10,10 0 0 1 162,24 V152 A10,10 0 0 1 152,162 H24 A10,10 0 0 1 14,152 V24 A10,10 0 0 1 24,14 Z" fill="#231918" fill-opacity=".9"/>
++    <path d="M24,3.5 H152 A20.5,20.5 0 0 1 172.5,24 V152 A20.5,20.5 0 0 1 152,172.5 H24 A20.5,20.5 0 0 1 3.5,152 V24 A20.5,20.5 0 0 1 24,3.5 Z" fill="none" stroke="#ffb4a8" stroke-width="1.5"/>
++    <path d="M24,10.5 H152 A13.5,13.5 0 0 1 165.5,24 V152 A13.5,13.5 0 0 1 152,165.5 H24 A13.5,13.5 0 0 1 10.5,152 V24 A13.5,13.5 0 0 1 24,10.5 Z" fill="none" stroke="#534341" stroke-width="1"/>
++    <g fill="#dec48c">
++      <circle cx="76" cy="7" r="1.5"/>
++      <circle cx="100" cy="7" r="1.5"/>
++      <circle cx="169" cy="76" r="1.5"/>
++      <circle cx="169" cy="100" r="1.5"/>
++      <circle cx="100" cy="169" r="1.5"/>
++      <circle cx="76" cy="169" r="1.5"/>
++      <circle cx="7" cy="100" r="1.5"/>
++      <circle cx="7" cy="76" r="1.5"/>
++    </g>
++    <path d="M11.98,3.98 L19.98,11.98 L11.98,19.98 L3.98,11.98 Z" fill="url(#accent-r8)"/>
++    <circle cx="11.98" cy="11.98" r="2.5" fill="#231918"/>
++    <path d="M164.02,3.98 L172.02,11.98 L164.02,19.98 L156.02,11.98 Z" fill="url(#accent-r8)"/>
++    <circle cx="164.02" cy="11.98" r="2.5" fill="#231918"/>
++    <path d="M164.02,156.02 L172.02,164.02 L164.02,172.02 L156.02,164.02 Z" fill="url(#accent-r8)"/>
++    <circle cx="164.02" cy="164.02" r="2.5" fill="#231918"/>
++    <path d="M11.98,156.02 L19.98,164.02 L11.98,172.02 L3.98,164.02 Z" fill="url(#accent-r8)"/>
++    <circle cx="11.98" cy="164.02" r="2.5" fill="#231918"/>
++  </g>
++  <g id="rounding-10">
++    <defs>
++      <linearGradient id="accent-r10" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb4a8"/><stop offset="1" stop-color="#dec48c"/></linearGradient>
++    </defs>
++    <path fill-rule="evenodd" d="M26,0 H150 A26,26 0 0 1 176,26 V150 A26,26 0 0 1 150,176 H26 A26,26 0 0 1 0,150 V26 A26,26 0 0 1 26,0 Z M26,14 H150 A12,12 0 0 1 162,26 V150 A12,12 0 0 1 150,162 H26 A12,12 0 0 1 14,150 V26 A12,12 0 0 1 26,14 Z" fill="#231918" fill-opacity=".9"/>
++    <path d="M26,3.5 H150 A22.5,22.5 0 0 1 172.5,26 V150 A22.5,22.5 0 0 1 150,172.5 H26 A22.5,22.5 0 0 1 3.5,150 V26 A22.5,22.5 0 0 1 26,3.5 Z" fill="none" stroke="#ffb4a8" stroke-width="1.5"/>
++    <path d="M26,10.5 H150 A15.5,15.5 0 0 1 165.5,26 V150 A15.5,15.5 0 0 1 150,165.5 H26 A15.5,15.5 0 0 1 10.5,150 V26 A15.5,15.5 0 0 1 26,10.5 Z" fill="none" stroke="#534341" stroke-width="1"/>
++    <g fill="#dec48c">
++      <circle cx="76" cy="7" r="1.5"/>
++      <circle cx="100" cy="7" r="1.5"/>
++      <circle cx="169" cy="76" r="1.5"/>
++      <circle cx="169" cy="100" r="1.5"/>
++      <circle cx="100" cy="169" r="1.5"/>
++      <circle cx="76" cy="169" r="1.5"/>
++      <circle cx="7" cy="100" r="1.5"/>
++      <circle cx="7" cy="76" r="1.5"/>
++    </g>
++    <path d="M12.56,4.56 L20.56,12.56 L12.56,20.56 L4.56,12.56 Z" fill="url(#accent-r10)"/>
++    <circle cx="12.56" cy="12.56" r="2.5" fill="#231918"/>
++    <path d="M163.44,4.56 L171.44,12.56 L163.44,20.56 L155.44,12.56 Z" fill="url(#accent-r10)"/>
++    <circle cx="163.44" cy="12.56" r="2.5" fill="#231918"/>
++    <path d="M163.44,155.44 L171.44,163.44 L163.44,171.44 L155.44,163.44 Z" fill="url(#accent-r10)"/>
++    <circle cx="163.44" cy="163.44" r="2.5" fill="#231918"/>
++    <path d="M12.56,155.44 L20.56,163.44 L12.56,171.44 L4.56,163.44 Z" fill="url(#accent-r10)"/>
++    <circle cx="12.56" cy="163.44" r="2.5" fill="#231918"/>
++  </g>
++  <g id="rounding-14">
++    <defs>
++      <linearGradient id="accent-r14" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb4a8"/><stop offset="1" stop-color="#dec48c"/></linearGradient>
++    </defs>
++    <path fill-rule="evenodd" d="M30,0 H146 A30,30 0 0 1 176,30 V146 A30,30 0 0 1 146,176 H30 A30,30 0 0 1 0,146 V30 A30,30 0 0 1 30,0 Z M30,14 H146 A16,16 0 0 1 162,30 V146 A16,16 0 0 1 146,162 H30 A16,16 0 0 1 14,146 V30 A16,16 0 0 1 30,14 Z" fill="#231918" fill-opacity=".9"/>
++    <path d="M30,3.5 H146 A26.5,26.5 0 0 1 172.5,30 V146 A26.5,26.5 0 0 1 146,172.5 H30 A26.5,26.5 0 0 1 3.5,146 V30 A26.5,26.5 0 0 1 30,3.5 Z" fill="none" stroke="#ffb4a8" stroke-width="1.5"/>
++    <path d="M30,10.5 H146 A19.5,19.5 0 0 1 165.5,30 V146 A19.5,19.5 0 0 1 146,165.5 H30 A19.5,19.5 0 0 1 10.5,146 V30 A19.5,19.5 0 0 1 30,10.5 Z" fill="none" stroke="#534341" stroke-width="1"/>
++    <g fill="#dec48c">
++      <circle cx="76" cy="7" r="1.5"/>
++      <circle cx="100" cy="7" r="1.5"/>
++      <circle cx="169" cy="76" r="1.5"/>
++      <circle cx="169" cy="100" r="1.5"/>
++      <circle cx="100" cy="169" r="1.5"/>
++      <circle cx="76" cy="169" r="1.5"/>
++      <circle cx="7" cy="100" r="1.5"/>
++      <circle cx="7" cy="76" r="1.5"/>
++    </g>
++    <path d="M13.74,5.74 L21.74,13.74 L13.74,21.74 L5.74,13.74 Z" fill="url(#accent-r14)"/>
++    <circle cx="13.74" cy="13.74" r="2.5" fill="#231918"/>
++    <path d="M162.26,5.74 L170.26,13.74 L162.26,21.74 L154.26,13.74 Z" fill="url(#accent-r14)"/>
++    <circle cx="162.26" cy="13.74" r="2.5" fill="#231918"/>
++    <path d="M162.26,154.26 L170.26,162.26 L162.26,170.26 L154.26,162.26 Z" fill="url(#accent-r14)"/>
++    <circle cx="162.26" cy="162.26" r="2.5" fill="#231918"/>
++    <path d="M13.74,154.26 L21.74,162.26 L13.74,170.26 L5.74,162.26 Z" fill="url(#accent-r14)"/>
++    <circle cx="13.74" cy="162.26" r="2.5" fill="#231918"/>
++  </g>
++  <g id="rounding-18">
++    <defs>
++      <linearGradient id="accent-r18" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb4a8"/><stop offset="1" stop-color="#dec48c"/></linearGradient>
++    </defs>
++    <path fill-rule="evenodd" d="M34,0 H142 A34,34 0 0 1 176,34 V142 A34,34 0 0 1 142,176 H34 A34,34 0 0 1 0,142 V34 A34,34 0 0 1 34,0 Z M34,14 H142 A20,20 0 0 1 162,34 V142 A20,20 0 0 1 142,162 H34 A20,20 0 0 1 14,142 V34 A20,20 0 0 1 34,14 Z" fill="#231918" fill-opacity=".9"/>
++    <path d="M34,3.5 H142 A30.5,30.5 0 0 1 172.5,34 V142 A30.5,30.5 0 0 1 142,172.5 H34 A30.5,30.5 0 0 1 3.5,142 V34 A30.5,30.5 0 0 1 34,3.5 Z" fill="none" stroke="#ffb4a8" stroke-width="1.5"/>
++    <path d="M34,10.5 H142 A23.5,23.5 0 0 1 165.5,34 V142 A23.5,23.5 0 0 1 142,165.5 H34 A23.5,23.5 0 0 1 10.5,142 V34 A23.5,23.5 0 0 1 34,10.5 Z" fill="none" stroke="#534341" stroke-width="1"/>
++    <g fill="#dec48c">
++      <circle cx="76" cy="7" r="1.5"/>
++      <circle cx="100" cy="7" r="1.5"/>
++      <circle cx="169" cy="76" r="1.5"/>
++      <circle cx="169" cy="100" r="1.5"/>
++      <circle cx="100" cy="169" r="1.5"/>
++      <circle cx="76" cy="169" r="1.5"/>
++      <circle cx="7" cy="100" r="1.5"/>
++      <circle cx="7" cy="76" r="1.5"/>
++    </g>
++    <path d="M14.91,6.91 L22.91,14.91 L14.91,22.91 L6.91,14.91 Z" fill="url(#accent-r18)"/>
++    <circle cx="14.91" cy="14.91" r="2.5" fill="#231918"/>
++    <path d="M161.09,6.91 L169.09,14.91 L161.09,22.91 L153.09,14.91 Z" fill="url(#accent-r18)"/>
++    <circle cx="161.09" cy="14.91" r="2.5" fill="#231918"/>
++    <path d="M161.09,153.09 L169.09,161.09 L161.09,169.09 L153.09,161.09 Z" fill="url(#accent-r18)"/>
++    <circle cx="161.09" cy="161.09" r="2.5" fill="#231918"/>
++    <path d="M14.91,153.09 L22.91,161.09 L14.91,169.09 L6.91,161.09 Z" fill="url(#accent-r18)"/>
++    <circle cx="14.91" cy="161.09" r="2.5" fill="#231918"/>
++  </g>
++  <g id="rounding-35">
++    <defs>
++      <linearGradient id="accent-r35" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb4a8"/><stop offset="1" stop-color="#dec48c"/></linearGradient>
++    </defs>
++    <path fill-rule="evenodd" d="M51,0 H125 A51,51 0 0 1 176,51 V125 A51,51 0 0 1 125,176 H51 A51,51 0 0 1 0,125 V51 A51,51 0 0 1 51,0 Z M51,14 H125 A37,37 0 0 1 162,51 V125 A37,37 0 0 1 125,162 H51 A37,37 0 0 1 14,125 V51 A37,37 0 0 1 51,14 Z" fill="#231918" fill-opacity=".9"/>
++    <path d="M51,3.5 H125 A47.5,47.5 0 0 1 172.5,51 V125 A47.5,47.5 0 0 1 125,172.5 H51 A47.5,47.5 0 0 1 3.5,125 V51 A47.5,47.5 0 0 1 51,3.5 Z" fill="none" stroke="#ffb4a8" stroke-width="1.5"/>
++    <path d="M51,10.5 H125 A40.5,40.5 0 0 1 165.5,51 V125 A40.5,40.5 0 0 1 125,165.5 H51 A40.5,40.5 0 0 1 10.5,125 V51 A40.5,40.5 0 0 1 51,10.5 Z" fill="none" stroke="#534341" stroke-width="1"/>
++    <g fill="#dec48c">
++      <circle cx="76" cy="7" r="1.5"/>
++      <circle cx="100" cy="7" r="1.5"/>
++      <circle cx="169" cy="76" r="1.5"/>
++      <circle cx="169" cy="100" r="1.5"/>
++      <circle cx="100" cy="169" r="1.5"/>
++      <circle cx="76" cy="169" r="1.5"/>
++      <circle cx="7" cy="100" r="1.5"/>
++      <circle cx="7" cy="76" r="1.5"/>
++    </g>
++    <path d="M19.89,11.89 L27.89,19.89 L19.89,27.89 L11.89,19.89 Z" fill="url(#accent-r35)"/>
++    <circle cx="19.89" cy="19.89" r="2.5" fill="#231918"/>
++    <path d="M156.11,11.89 L164.11,19.89 L156.11,27.89 L148.11,19.89 Z" fill="url(#accent-r35)"/>
++    <circle cx="156.11" cy="19.89" r="2.5" fill="#231918"/>
++    <path d="M156.11,148.11 L164.11,156.11 L156.11,164.11 L148.11,156.11 Z" fill="url(#accent-r35)"/>
++    <circle cx="156.11" cy="156.11" r="2.5" fill="#231918"/>
++    <path d="M19.89,148.11 L27.89,156.11 L19.89,164.11 L11.89,156.11 Z" fill="url(#accent-r35)"/>
++    <circle cx="19.89" cy="156.11" r="2.5" fill="#231918"/>
++  </g>
++</svg>
+diff -ruN a/dotfiles-defaults/hypr/borders.lua b/dotfiles-defaults/hypr/borders.lua
+--- a/dotfiles-defaults/hypr/borders.lua	1969-12-31 16:00:00.000000000 -0800
++++ b/dotfiles-defaults/hypr/borders.lua	2026-12-07 12:08:57.081909247 -0800
+@@ -0,0 +1,162 @@
++-- SVG window frames from borders-plus-plus-svg, loaded from hyprland.lua via require("borders").
++--
++-- `style` is the name of any svg in ~/borders-plus-plus-svg/rice/frames: drop one in and put its name here.
++-- Matugen colour tokens in it, like {{colors.primary.default.hex}}, are filled in from colors.lua each time
++-- Hyprland loads its config, which matugen makes it do on every wallpaper change. Its settings come from
++-- data- attributes on its <svg> tag (see the README), or the defaults below.
++--
++-- Made by rice/frames/generate.py, each with a frame for every rounding the desktop themes use:
++--   halo       a soft glow lifting off the window, quiet enough for anything
++--   tomoe      sharingan rings with a tomoe turning at every corner
++--   sakura     cherry blossoms tucked into the corners
++--   neon       two glowing tubes, broken at the corners like a sign
++--   hud        ruler ticks, corner brackets and little status marks
++--   torii      the window stands under a torii gate
++--   starlight  a dotted constellation line with stars in the corners
++--   jewel      an art-deco band with beads and a jewel at each corner
++local style = "golden-frame"
++
++-- for svgs that don't set them: border thickness on screen, corner size inside the svg (0 for a third of its
++-- smaller side), corner size on screen (0 for the border thickness) and whether edges "stretch" or "repeat"
++local defaults = { border_size = 14, slice = 0, corner = 0, edges = "stretch" }
++
++local home   = os.getenv("HOME")
++local frames = home .. "/borders-plus-plus-svg/rice/frames"
++local out    = home .. "/.config/hypr/borders" -- where svgs with colour tokens are written once filled in
++
++-- loads once, later reloads leave the already loaded plugin alone
++hl.plugin.load(home .. "/borders-plus-plus-svg/borders-plus-plus-svg.so")
++
++-- The config runs once more after the plugin loads. Until then (or for good, if it can't load, say after a
++-- Hyprland update before it's rebuilt) its options would be unknown keys and fill the screen with errors.
++local function loaded()
++    for _, plugin in ipairs(hl.get_loaded_plugins()) do
++        if plugin.name == "borders-plus-plus-svg" then
++            return true
++        end
++    end
++    return false
++end
++
++if not loaded() then
++    return
++end
++
++local function read(path)
++    local fh = io.open(path, "rb")
++    if not fh then
++        return nil
++    end
++    local text = fh:read("a")
++    fh:close()
++    return text
++end
++
++-- Hyprland runs the config a few times in a row while the plugin loads, so remember what was said in the last
++-- few seconds (across those runs) rather than saying it three times
++local function notify(text)
++    local stamp  = (os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/borders-lua-notified"
++    local now    = os.time()
++    local recent = {}
++    for time, said in (read(stamp) or ""):gmatch("(%d+) ([^\n]*)\n") do
++        if now - tonumber(time) < 10 then
++            if said == text then
++                return
++            end
++            recent[#recent + 1] = time .. " " .. said .. "\n"
++        end
++    end
++    local fh = io.open(stamp, "wb")
++    if fh then
++        fh:write(table.concat(recent) .. now .. " " .. text .. "\n")
++        fh:close()
++    end
++    hl.notification.create({ text = "borders.lua: " .. text, duration = 8000, icon = "error" })
++end
++
++-- data-name="value" from the svg's own <svg> tag
++local function attribute(svg, name)
++    local tag = svg:match("<svg[^>]*>") or ""
++    local pattern = "%s" .. name:gsub("%-", "%%-") .. "%s*=%s*"
++    return tag:match(pattern .. '"([^"]*)"') or tag:match(pattern .. "'([^']*)'")
++end
++
++local function whole(value, fallback)
++    local n = tonumber(value)
++    return n and math.floor(n + 0.5) or fallback
++end
++
++-- fills {{colors.<role>.default.hex}} (or .hex_stripped) with the wallpaper's colours from colors.lua
++local function colour(svg)
++    local colors  = dofile(home .. "/.config/hypr/colors.lua")
++    local unknown = {}
++    local filled  = svg:gsub("{{%s*colors%.([%w_]+)%.([%w_]+)%.([%w_]+)%s*}}", function(role, mode, format)
++        local value = colors[role]
++        local rgb   = type(value) == "string" and (value:match("^#(%x%x%x%x%x%x)") or value:match("%((%x%x%x%x%x%x)"))
++        if not rgb or mode == "light" or (format ~= "hex" and format ~= "hex_stripped") then
++            unknown[#unknown + 1] = role .. "." .. mode .. "." .. format
++            return nil -- leaves the token as it was
++        end
++        return format == "hex" and "#" .. rgb or rgb
++    end)
++    return filled, unknown
++end
++
++-- writes `text` to `path` unless it's there already, swapping the new file in so it's never seen half written
++local function write(path, text)
++    if read(path) == text then
++        return
++    end
++    local fh = io.open(path .. ".tmp", "wb")
++    if not fh then
++        os.execute("mkdir -p '" .. out .. "'")
++        fh = assert(io.open(path .. ".tmp", "wb"))
++    end
++    fh:write(text)
++    fh:close()
++    assert(os.rename(path .. ".tmp", path))
++end
++
++local function frame()
++    local source = frames .. "/" .. style .. ".svg"
++    local svg    = read(source)
++    if not svg then
++        error("there's no frame called " .. style .. " (" .. source .. ")", 0)
++    end
++
++    local path = source
++    if svg:find("{{", 1, true) then
++        local filled, unknown = colour(svg)
++        if #unknown > 0 then
++            notify(style .. ".svg uses colours colors.lua doesn't have: " .. table.concat(unknown, ", "))
++        end
++        path = out .. "/" .. style .. ".svg"
++        write(path, filled)
++    end
++
++    local edges = attribute(svg, "data-edges") or defaults.edges
++    if edges ~= "stretch" and edges ~= "repeat" then
++        notify(style .. '.svg: data-edges should be "stretch" or "repeat", not "' .. edges .. '"')
++        edges = defaults.edges
++    end
++
++    return {
++        border_size_1 = whole(attribute(svg, "data-border-size"), defaults.border_size),
++        svg_1         = path,
++        svg_slice_1   = whole(attribute(svg, "data-slice"), defaults.slice),
++        svg_corner_1  = whole(attribute(svg, "data-corner"), defaults.corner),
++        svg_edges_1   = edges,
++    }
++end
++
++local ok, settings = pcall(frame)
++if not ok then
++    -- never take the rest of hyprland.lua down with it: say what's wrong and draw nothing
++    notify(tostring(settings))
++    settings = { add_borders = 0 }
++end
++
++settings.add_borders    = settings.add_borders or 1
++settings.inactive_alpha = 0.45 -- dims the frame on windows without focus
++
++hl.config({ plugin = { borders_plus_plus_svg = settings } })
+diff -ruN a/dotfiles-defaults/hypr/hyprland.lua b/dotfiles-defaults/hypr/hyprland.lua
+--- a/dotfiles-defaults/hypr/hyprland.lua	2026-12-07 00:40:04.321984414 -0800
++++ b/dotfiles-defaults/hypr/hyprland.lua	2026-12-07 12:08:57.081934748 -0800
+@@ -18,7 +18,7 @@
+     hl.exec_cmd("kdeconnect-indicator")
+     hl.exec_cmd("wl-paste --watch cliphist store")
+     -- THP off for Quickshell: see the wrapper's header
+-    hl.exec_cmd(os.getenv("HOME") .. "/.config/quickshell/scripts/qs-nothp qs")
++    hl.exec_cmd(os.getenv("HOME") .. "/.config/quickshell/dhrruvsharma/scripts/qs-nothp qs -c dhrruvsharma")
+ end)
+ 
+ -------------------------------
+@@ -168,9 +168,9 @@
+ hl.bind("ALT + C", hl.dsp.exec_cmd("code"))
+ 
+ -- Screenshots (Print)
+-hl.bind("Print",         hl.dsp.exec_cmd("~/.config/quickshell/scripts/screenshot save output"))
+-hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.config/quickshell/scripts/screenshot save area"))
+-hl.bind("CTRL + Print",  hl.dsp.exec_cmd("~/.config/quickshell/scripts/screenshot copy area"))
++hl.bind("Print",         hl.dsp.exec_cmd("~/.config/quickshell/dhrruvsharma/scripts/screenshot save output"))
++hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.config/quickshell/dhrruvsharma/scripts/screenshot save area"))
++hl.bind("CTRL + Print",  hl.dsp.exec_cmd("~/.config/quickshell/dhrruvsharma/scripts/screenshot copy area"))
+ 
+ -- Screen recording (wf-recorder)
+ hl.bind("ALT + R", hl.dsp.exec_cmd([[wf-recorder -o $(hyprctl -j activeworkspace | jq -r '.monitor') -f "$HOME/recordings/record_$(date +%Y-%m-%d_%H-%M-%S).mp4" &]]))
+diff -ruN a/dotfiles-defaults/hypr/quickshell.lua b/dotfiles-defaults/hypr/quickshell.lua
+--- a/dotfiles-defaults/hypr/quickshell.lua	1969-12-31 16:00:00.000000000 -0800
++++ b/dotfiles-defaults/hypr/quickshell.lua	2026-12-07 12:08:57.081973868 -0800
+@@ -0,0 +1,102 @@
++-- Quickshell integration, loaded from hyprland.lua via require("quickshell").
++-- Holds only what the shell needs: keybinds, blur, animations and scale.
++-- ~/.config/quickshell/dhrruvsharma/scripts/gen-ipc-commands.py reads the binds here to
++-- label the notes drawer's "IPC Toggle" entries with their keys.
++
++---------------
++---- SCALE ----
++---------------
++
++-- Panels are sized for scale 1. This catch-all rule only applies to monitors
++-- without a rule of their own.
++hl.monitor({
++    output   = "",
++    mode     = "preferred",
++    position = "auto",
++    scale    = "1",
++})
++
++
++----------------------------
++---- BLUR AND ANIMATIONS ----
++----------------------------
++
++hl.config({
++    decoration = {
++        blur = {
++            enabled           = true,
++            size              = 12,
++            passes            = 4,
++            ignore_opacity    = true,
++            new_optimizations = true,
++            vibrancy          = 0.4,
++        },
++    },
++
++    animations = {
++        enabled = true,
++    },
++})
++
++hl.curve("easeOutQuint",   { type = "bezier", points = { {0.23, 1},    {0.32, 1} } })
++hl.curve("easeInOutCubic", { type = "bezier", points = { {0.65, 0.05}, {0.36, 1} } })
++hl.curve("linear",         { type = "bezier", points = { {0, 0},       {1, 1} } })
++hl.curve("almostLinear",   { type = "bezier", points = { {0.5, 0.5},   {0.75, 1.0} } })
++hl.curve("quick",          { type = "bezier", points = { {0.15, 0},    {0.1, 1} } })
++hl.curve("bounceCurve",    { type = "bezier", points = { {0.6, 1.5},   {0.8, 1} } })
++
++hl.animation({ leaf = "global",        enabled = true, speed = 10,   bezier = "default" })
++hl.animation({ leaf = "border",        enabled = true, speed = 5.39, bezier = "easeOutQuint" })
++hl.animation({ leaf = "windows",       enabled = true, speed = 4.79, bezier = "bounceCurve" })
++hl.animation({ leaf = "windowsIn",     enabled = true, speed = 4.5,  bezier = "bounceCurve", style = "slide 10%" })
++hl.animation({ leaf = "windowsOut",    enabled = true, speed = 4.5,  bezier = "linear",      style = "popin 87%" })
++hl.animation({ leaf = "fadeIn",        enabled = true, speed = 1.73, bezier = "almostLinear" })
++hl.animation({ leaf = "fadeOut",       enabled = true, speed = 1.46, bezier = "almostLinear" })
++hl.animation({ leaf = "fade",          enabled = true, speed = 3.03, bezier = "quick" })
++hl.animation({ leaf = "layers",        enabled = true, speed = 3.81, bezier = "easeOutQuint" })
++hl.animation({ leaf = "layersIn",      enabled = true, speed = 4,    bezier = "easeOutQuint", style = "fade" })
++hl.animation({ leaf = "layersOut",     enabled = true, speed = 1.5,  bezier = "linear",       style = "fade" })
++hl.animation({ leaf = "fadeLayersIn",  enabled = true, speed = 1.79, bezier = "almostLinear" })
++hl.animation({ leaf = "fadeLayersOut", enabled = true, speed = 1.39, bezier = "almostLinear" })
++hl.animation({ leaf = "workspaces",    enabled = true, speed = 0.5,  bezier = "bounceCurve",  style = "slidefadevert" })
++hl.animation({ leaf = "workspacesIn",  enabled = true, speed = 4.5,  bezier = "bounceCurve",  style = "slidefadevert" })
++hl.animation({ leaf = "workspacesOut", enabled = true, speed = 4.5,  bezier = "bounceCurve",  style = "slidefadevert" })
++
++-- The shell's panel surface grows from a pixel to the whole screen when a
++-- panel opens (and shrinks back once it has closed), and its OSD gets a
++-- surface each time it shows. Both animate themselves; Hyprland's layer
++-- animation on top drew the panels growing out of the top-left corner.
++-- The desktop widgets, cava and the workspace disc grow to full screen
++-- while dragged and shrink back on release; animated, they slid in from
++-- the corner after every drop. The edge line's surface does the same each
++-- time it opens out or is picked up. The panorama's surface grows over
++-- the screen for a workspace switch and shrinks back to a pixel after.
++hl.layer_rule({
++    name    = "quickshell-panels-no-anim",
++    match   = { namespace = "^quickshell:(panels|osd|widget|cava|workspacedisc|edgeline|panorama)$" },
++    no_anim = true,
++})
++
++
++------------------
++---- KEYBINDS ----
++------------------
++
++local mainMod = "SUPER"
++
++hl.bind(mainMod .. " + R",         hl.dsp.exec_cmd("qs ipc call launcherWindow toggle"))
++hl.bind(mainMod .. " + A",         hl.dsp.exec_cmd("qs ipc call avatarPicker toggle"))
++hl.bind(mainMod .. " + P",         hl.dsp.exec_cmd("qs ipc call powerMenu toggle"))
++hl.bind(mainMod .. " + N",         hl.dsp.exec_cmd("qs ipc call notepad toggle"))
++hl.bind(mainMod .. " + W",         hl.dsp.exec_cmd("qs ipc call wallpaper toggle"))
++hl.bind(mainMod .. " + T",         hl.dsp.exec_cmd("qs ipc call cavaWidget edit"))
++hl.bind(mainMod .. " + space",     hl.dsp.exec_cmd("qs ipc call pet toggle"))
++hl.bind(mainMod .. " + I",         hl.dsp.exec_cmd("qs ipc call customizer toggle"))
++hl.bind(mainMod .. " + grave",     hl.dsp.exec_cmd("qs ipc call edgeLine toggle"))
++hl.bind(mainMod .. " + SHIFT + grave", hl.dsp.exec_cmd("qs ipc call edgeLine minimal"))
++hl.bind("ALT + TAB",               hl.dsp.exec_cmd("qs ipc call expose toggle"))
++hl.bind("ALT + SHIFT + N",         hl.dsp.exec_cmd("qs ipc call networkPanel changeVisible"))
++hl.bind("ALT + SHIFT + C",         hl.dsp.exec_cmd("qs ipc call controlCenter changeVisible"))
++hl.bind("ALT + H",                 hl.dsp.exec_cmd("quickshell -p ~/.config/quickshell/dhrruvsharma/Lock.qml"))
++hl.bind("ALT + SHIFT + H",         hl.dsp.exec_cmd("qs ipc call lockscreen toggle"))
++hl.bind("ALT + SHIFT + W",         hl.dsp.exec_cmd("qs ipc call widgets toggle"))
+diff -ruN a/dotfiles-defaults/hypr/window-shaders.lua b/dotfiles-defaults/hypr/window-shaders.lua
+--- a/dotfiles-defaults/hypr/window-shaders.lua	1969-12-31 16:00:00.000000000 -0800
++++ b/dotfiles-defaults/hypr/window-shaders.lua	2026-12-07 12:08:57.082005398 -0800
+@@ -0,0 +1,55 @@
++-- Shaders played as windows open and close, from ~/window-shaders. Loaded from hyprland.lua via
++-- require("window-shaders").
++--
++-- Shader names: files in ~/.config/hypr/window-shaders, then the bundled ones in ~/window-shaders/shaders:
++--   fade      fades and grows into place          dissolve  burns away into noise, glowing edge
++--   fire      burn line with flames                pixelate  blocks that wink out
++--   glitch    torn channels, jumping slices        tv        CRT switching off
++--   vortex    drains into a whirlpool              ripple    rings, closing in on the middle
++--   genie     pours into a point at the bottom     flip      card turning away in perspective
++--   melt      drips off downwards                  snap      crumbles to glowing dust
++--   aperture  camera iris closing                  blinds    slats turning shut
++-- Change `open` / `close` below to any of these names; saving applies it.
++-- A window rule tag picks another for one app: ws-open-<name>, ws-close-<name>, or ws-none.
++-- `hyprctl windowshaders` shows what's set, compile errors and recent decisions.
++
++local home = os.getenv("HOME")
++
++-- loads once, later reloads leave the already loaded plugin alone
++hl.plugin.load(home .. "/window-shaders/window-shaders.so")
++
++-- The config runs once more after the plugin loads. Until then (or for good, if it can't load, say after a
++-- Hyprland update before it's rebuilt with `make`) its options would be unknown keys.
++local function loaded()
++    for _, plugin in ipairs(hl.get_loaded_plugins()) do
++        if plugin.name == "window-shaders" then
++            return true
++        end
++    end
++    return false
++end
++
++if not loaded() then
++    return
++end
++
++local colors = require("colors")
++
++hl.config({
++    plugin = {
++        window_shaders = {
++            open  = "genie",
++            close = "genie",
++
++            -- windows next to a closing one keep their place until its effect is over, then slide into the space
++            hold_layout = true,
++
++            -- 0 = each shader's own length
++            open_duration  = 0,
++            close_duration = 0,
++
++            -- glow / edge colour, follows the wallpaper through matugen
++            color = colors.primary,
++        },
++    },
++})
+diff -ruN a/hypr/quickshell.lua b/hypr/quickshell.lua
+--- a/hypr/quickshell.lua	2026-12-07 00:40:04.322059204 -0800
++++ b/hypr/quickshell.lua	2026-12-07 12:08:57.082021868 -0800
+@@ -1,6 +1,6 @@
+ -- Quickshell integration, loaded from hyprland.lua via require("quickshell").
+ -- Holds only what the shell needs: keybinds, blur, animations and scale.
+--- ~/.config/quickshell/scripts/gen-ipc-commands.py reads the binds here to
++-- ~/.config/quickshell/dhrruvsharma/scripts/gen-ipc-commands.py reads the binds here to
+ -- label the notes drawer's "IPC Toggle" entries with their keys.
+ 
+ ---------------
+@@ -97,6 +97,6 @@
+ hl.bind("ALT + TAB",               hl.dsp.exec_cmd("qs ipc call expose toggle"))
+ hl.bind("ALT + SHIFT + N",         hl.dsp.exec_cmd("qs ipc call networkPanel changeVisible"))
+ hl.bind("ALT + SHIFT + C",         hl.dsp.exec_cmd("qs ipc call controlCenter changeVisible"))
+-hl.bind("ALT + H",                 hl.dsp.exec_cmd("quickshell -p ~/.config/quickshell/Lock.qml"))
++hl.bind("ALT + H",                 hl.dsp.exec_cmd("quickshell -p ~/.config/quickshell/dhrruvsharma/Lock.qml"))
+ hl.bind("ALT + SHIFT + H",         hl.dsp.exec_cmd("qs ipc call lockscreen toggle"))
+ hl.bind("ALT + SHIFT + W",         hl.dsp.exec_cmd("qs ipc call widgets toggle"))
+diff -ruN a/quickshell/colors/Colors.qml b/quickshell/colors/Colors.qml
+--- a/quickshell/colors/Colors.qml	2026-12-07 00:40:04.335466318 -0800
++++ b/quickshell/colors/Colors.qml	2026-12-07 12:08:57.082065168 -0800
+@@ -93,7 +93,7 @@
+     // File viewer – watches for changes and triggers a debounced reload
+     FileView {
+         id: colorsFile
+-        path: Quickshell.env("HOME") + "/.config/quickshell/colors/Colors.json"
++        path: Quickshell.env("HOME") + "/.config/quickshell/dhrruvsharma/colors/Colors.json"
+         watchChanges: true
+         onFileChanged: reloadTimer.restart()
+     }
+diff -ruN a/quickshell/install.sh b/quickshell/install.sh
+--- a/quickshell/install.sh	2026-12-07 12:08:10.396479854 -0800
++++ b/quickshell/install.sh	2026-12-07 12:08:57.082103019 -0800
+@@ -211,7 +211,7 @@
+         cp "$TARGET/scripts/matugen/quickshell.json.hbs" "$mg_dir/templates/"
+     fi
+     register_matugen_template quickshell \
+-        "~/.config/matugen/templates/quickshell.json.hbs" "~/.config/quickshell/colors/Colors.json"
++        "~/.config/matugen/templates/quickshell.json.hbs" "~/.config/quickshell/dhrruvsharma/colors/Colors.json"
+ }
+ 
+ # The shell's runtime state (bar layout, desktop theme, widgets, colours, …)
+@@ -564,7 +564,7 @@
+   3. Put a wallpaper in ~/Pictures/wallpapers and run: setwall <file>
+      This sets the wallpaper and generates colours with matugen.
+   4. After adding IPC handlers or Hyprland binds, refresh the notes drawer's
+-     "IPC Toggle" list with: ~/.config/quickshell/scripts/gen-ipc-commands.py
++     "IPC Toggle" list with: ~/.config/quickshell/dhrruvsharma/scripts/gen-ipc-commands.py
+   5. Change the GitHub widget's user later with:
+        qs ipc call github setUser <name>     (empty string disables it)
+ EOF
+diff -ruN a/quickshell/LockPreview.qml b/quickshell/LockPreview.qml
+--- a/quickshell/LockPreview.qml	2026-12-07 00:40:04.335097395 -0800
++++ b/quickshell/LockPreview.qml	2026-12-07 12:08:57.082137419 -0800
+@@ -6,7 +6,7 @@
+ import qs.services as Services
+ 
+ // Full-screen demo of a lock theme, launched by the theme picker:
+-//   QS_LOCK_THEME=xianxia quickshell -p ~/.config/quickshell/LockPreview.qml
++//   QS_LOCK_THEME=xianxia quickshell -p ~/.config/quickshell/dhrruvsharma/LockPreview.qml
+ //
+ // This never locks the session: the theme runs in an overlay window with a
+ // LockContext in preview mode (PAM is never touched, nothing is saved). Any
+diff -ruN a/quickshell/Lock.qml b/quickshell/Lock.qml
+--- a/quickshell/Lock.qml	2026-12-07 00:40:04.335097395 -0800
++++ b/quickshell/Lock.qml	2026-12-07 12:08:57.082154989 -0800
+@@ -6,7 +6,7 @@
+ import qs.services as Services
+ 
+ // Lock screen, run as its own instance:
+-//   quickshell -p ~/.config/quickshell/Lock.qml
++//   quickshell -p ~/.config/quickshell/dhrruvsharma/Lock.qml
+ //
+ // 1. Grabs every screen first (ScreenCapture), so each lock surface can start
+ //    on a frame identical to the desktop.
+diff -ruN a/quickshell/modules/clipboard/ClipboardManager.qml b/quickshell/modules/clipboard/ClipboardManager.qml
+--- a/quickshell/modules/clipboard/ClipboardManager.qml	2026-12-07 12:08:32.947103436 -0800
++++ b/quickshell/modules/clipboard/ClipboardManager.qml	2026-12-07 12:09:04.225458140 -0800
+@@ -29,7 +29,7 @@
+     // emoji sat in memory behind the closed panel.
+     FileView {
+         id: emojiFile
+-        path: root.currentTab === 1 ? Quickshell.env("HOME") + "/.config/quickshell/files/emoji.json" : ""
++        path: root.currentTab === 1 ? Quickshell.env("HOME") + "/.config/quickshell/dhrruvsharma/files/emoji.json" : ""
+         blockLoading: true
+     }
+ 
+diff -ruN a/quickshell/modules/control/ControlCenter.qml b/quickshell/modules/control/ControlCenter.qml
+--- a/quickshell/modules/control/ControlCenter.qml	2026-12-07 00:40:04.337406241 -0800
++++ b/quickshell/modules/control/ControlCenter.qml	2026-12-07 12:08:57.082236149 -0800
+@@ -51,7 +51,7 @@
+         Quickshell.execDetached(["sh", "-c", "sleep 0.35; " + command]);
+     }
+ 
+-    readonly property string lockCommand: "exec quickshell -p \"$HOME/.config/quickshell/Lock.qml\""
++    readonly property string lockCommand: "exec quickshell -p \"$HOME/.config/quickshell/dhrruvsharma/Lock.qml\""
+ 
+     function lock() {
+         closeThen(lockCommand);
+diff -ruN a/quickshell/modules/keybinds/KeyData.qml b/quickshell/modules/keybinds/KeyData.qml
+--- a/quickshell/modules/keybinds/KeyData.qml	2026-12-07 00:40:04.339844138 -0800
++++ b/quickshell/modules/keybinds/KeyData.qml	2026-12-07 12:08:57.082260509 -0800
+@@ -350,7 +350,7 @@
+         { label: "Next track", icon: "skip_next", cmd: "playerctl next" },
+         { label: "Previous", icon: "skip_previous", cmd: "playerctl previous" },
+         { label: "Screenshot area", icon: "screenshot_region", cmd: "grimblast copy area" },
+-        { label: "Lock", icon: "lock", cmd: "quickshell -p ~/.config/quickshell/Lock.qml" }
++        { label: "Lock", icon: "lock", cmd: "quickshell -p ~/.config/quickshell/dhrruvsharma/Lock.qml" }
+     ]
+ 
+     // The options the editor offers, by Hyprland's name.
+diff -ruN a/quickshell/modules/lockthemes/LockThemesPanel.qml b/quickshell/modules/lockthemes/LockThemesPanel.qml
+--- a/quickshell/modules/lockthemes/LockThemesPanel.qml	2026-12-07 00:40:04.341845412 -0800
++++ b/quickshell/modules/lockthemes/LockThemesPanel.qml	2026-12-07 12:08:57.082293070 -0800
+@@ -75,11 +75,11 @@
+ 
+     function preview(id) {
+         if (Services.LockScreen.has(id))
+-            launch("QS_LOCK_THEME=" + id + " exec quickshell -p \"$HOME/.config/quickshell/LockPreview.qml\"");
++            launch("QS_LOCK_THEME=" + id + " exec quickshell -p \"$HOME/.config/quickshell/dhrruvsharma/LockPreview.qml\"");
+     }
+ 
+     function lockNow() {
+-        launch("exec quickshell -p \"$HOME/.config/quickshell/Lock.qml\"");
++        launch("exec quickshell -p \"$HOME/.config/quickshell/dhrruvsharma/Lock.qml\"");
+     }
+ 
+     // ── Scrim ─────────────────────────────────────────────────────────────────
+diff -ruN a/quickshell/modules/power/PowerMenu.qml b/quickshell/modules/power/PowerMenu.qml
+--- a/quickshell/modules/power/PowerMenu.qml	2026-12-07 00:40:04.342732758 -0800
++++ b/quickshell/modules/power/PowerMenu.qml	2026-12-07 12:08:57.082329600 -0800
+@@ -257,7 +257,7 @@
+         unriteAnim.restart();
+     }
+ 
+-    readonly property string lockCommand: "exec quickshell -p \"$HOME/.config/quickshell/Lock.qml\""
++    readonly property string lockCommand: "exec quickshell -p \"$HOME/.config/quickshell/dhrruvsharma/Lock.qml\""
+ 
+     function _ritesDone() {
+         if (phase !== "rite")
+diff -ruN a/quickshell/modules/wallpaper/wp-script.sh b/quickshell/modules/wallpaper/wp-script.sh
+--- a/quickshell/modules/wallpaper/wp-script.sh	2026-12-07 00:40:04.343563994 -0800
++++ b/quickshell/modules/wallpaper/wp-script.sh	2026-12-07 12:08:57.082352520 -0800
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env bash
+ 
+ # CONFIG
+-QML_PATH="$HOME/.config/quickshell/modules/wallpaper/Wallpaper.qml"
++QML_PATH="$HOME/.config/quickshell/dhrruvsharma/modules/wallpaper/Wallpaper.qml"
+ SRC_DIR="$HOME/Pictures/wallpapers"
+ 
+ # 1. Kill if running
+diff -ruN a/quickshell/scripts/setwall b/quickshell/scripts/setwall
+--- a/quickshell/scripts/setwall	2026-12-07 00:40:04.344766912 -0800
++++ b/quickshell/scripts/setwall	2026-12-07 12:08:57.082367650 -0800
+@@ -33,4 +33,4 @@
+     exit 0
+ fi
+ 
+-exec "$HOME/.config/quickshell/scripts/wallpaper-apply" "$WALL"
++exec "$HOME/.config/quickshell/dhrruvsharma/scripts/wallpaper-apply" "$WALL"
+diff -ruN a/quickshell/scripts/wallpaper-apply b/quickshell/scripts/wallpaper-apply
+--- a/quickshell/scripts/wallpaper-apply	2026-12-07 00:40:04.344997654 -0800
++++ b/quickshell/scripts/wallpaper-apply	2026-12-07 12:08:57.082382990 -0800
+@@ -9,7 +9,7 @@
+ #                                        the lock screens and Themes panel read
+ #   and the colour scheme, from matugen on that still (when it's installed),
+ #   light or dark, of the kind and contrast set in the customizer's book
+-#   (~/.config/quickshell/palette.json, services/Scheme.qml).
++#   (~/.config/quickshell/dhrruvsharma/palette.json, services/Scheme.qml).
+ #
+ # services/WallpaperEngine.qml runs it; scripts/setwall too without the shell.
+ 
+@@ -24,7 +24,7 @@
+ # animations (the picker's) their frames.
+ command -v matugen >/dev/null || exit 0
+ opts=()
+-scheme=$HOME/.config/quickshell/palette.json
++scheme=$HOME/.config/quickshell/dhrruvsharma/palette.json
+ if [[ -f $scheme ]] && command -v jq >/dev/null; then
+     mode=$(jq -r '.mode // empty' "$scheme" 2>/dev/null)
+     type=$(jq -r '.scheme // empty' "$scheme" 2>/dev/null)
+diff -ruN a/quickshell/scripts/wallpaper-palettes.py b/quickshell/scripts/wallpaper-palettes.py
+--- a/quickshell/scripts/wallpaper-palettes.py	2026-12-07 00:40:04.344997654 -0800
++++ b/quickshell/scripts/wallpaper-palettes.py	2026-12-07 12:08:57.082399890 -0800
+@@ -37,7 +37,7 @@
+     customizer's book (services/Scheme.qml), so a card shows what the
+     wallpaper would really give."""
+     try:
+-        with open(os.path.expanduser("~/.config/quickshell/palette.json")) as f:
++        with open(os.path.expanduser("~/.config/quickshell/dhrruvsharma/palette.json")) as f:
+             p = json.load(f)
+     except (OSError, ValueError):
+         return []
+diff -ruN a/quickshell/services/BarSettings.qml b/quickshell/services/BarSettings.qml
+--- a/quickshell/services/BarSettings.qml	2026-12-07 00:40:04.345102215 -0800
++++ b/quickshell/services/BarSettings.qml	2026-12-07 12:08:57.082424070 -0800
+@@ -18,7 +18,7 @@
+ // them, readable on whatever the containers are, unless it's picked too.
+ // Transparency fades the containers, never the text.
+ //
+-// Settings: ~/.config/quickshell/barsettings.json.
++// Settings: ~/.config/quickshell/dhrruvsharma/barsettings.json.
+ Singleton {
+     id: root
+ 
+@@ -426,7 +426,7 @@
+ 
+     FileView {
+         id: settingsFile
+-        path: Quickshell.env("HOME") + "/.config/quickshell/barsettings.json"
++        path: Quickshell.env("HOME") + "/.config/quickshell/dhrruvsharma/barsettings.json"
+         // Read before the bar's first frame, so it never shows the default
+         // look first.
+         blockLoading: true
+diff -ruN a/quickshell/services/CavaWidget.qml b/quickshell/services/CavaWidget.qml
+--- a/quickshell/services/CavaWidget.qml	2026-12-07 00:40:04.345102215 -0800
++++ b/quickshell/services/CavaWidget.qml	2026-12-07 12:08:57.082448320 -0800
+@@ -118,7 +118,7 @@
+ 
+     FileView {
+         id: file
+-        path: Quickshell.env("HOME") + "/.config/quickshell/cavawidget.json"
++        path: Quickshell.env("HOME") + "/.config/quickshell/dhrruvsharma/cavawidget.json"
+         watchChanges: true
+         adapter: adapter
+         onFileChanged: reloadTimer.restart()
+diff -ruN a/quickshell/services/DesktopTheme.qml b/quickshell/services/DesktopTheme.qml
+--- a/quickshell/services/DesktopTheme.qml	2026-12-07 00:40:04.345102215 -0800
++++ b/quickshell/services/DesktopTheme.qml	2026-12-07 12:08:57.082478051 -0800
+@@ -889,7 +889,7 @@
+ 
+     FileView {
+         id: settingsFile
+-        path: Quickshell.env("HOME") + "/.config/quickshell/desktoptheme.json"
++        path: Quickshell.env("HOME") + "/.config/quickshell/dhrruvsharma/desktoptheme.json"
+         watchChanges: true
+         printErrors: false
+         onFileChanged: reloadTimer.restart()
+diff -ruN a/quickshell/services/DesktopWidgets.qml b/quickshell/services/DesktopWidgets.qml
+--- a/quickshell/services/DesktopWidgets.qml	2026-12-07 00:40:04.345102215 -0800
++++ b/quickshell/services/DesktopWidgets.qml	2026-12-07 12:08:57.082509651 -0800
+@@ -10,7 +10,7 @@
+ // keep their place across resolutions. The visualizer keeps its own settings
+ // (services/CavaWidget.qml); here it is only listed and switched.
+ //
+-// Settings: ~/.config/quickshell/desktopwidgets.json.
++// Settings: ~/.config/quickshell/dhrruvsharma/desktopwidgets.json.
+ Singleton {
+     id: root
+ 
+@@ -107,7 +107,7 @@
+ 
+     FileView {
+         id: settingsFile
+-        path: Quickshell.env("HOME") + "/.config/quickshell/desktopwidgets.json"
++        path: Quickshell.env("HOME") + "/.config/quickshell/dhrruvsharma/desktopwidgets.json"
+         watchChanges: true
+         printErrors: false
+         onFileChanged: reload()
+diff -ruN a/quickshell/services/Dns.qml b/quickshell/services/Dns.qml
+--- a/quickshell/services/Dns.qml	2026-12-07 00:40:04.345102215 -0800
++++ b/quickshell/services/Dns.qml	2026-12-07 12:08:57.082534651 -0800
+@@ -22,7 +22,7 @@
+ // that stops answering later (`health`, checked when the connection changes
+ // and every ten minutes).
+ //
+-// Names given to servers of your own: ~/.config/quickshell/dns.json.
++// Names given to servers of your own: ~/.config/quickshell/dhrruvsharma/dns.json.
+ Singleton {
+     id: root
+ 
+@@ -693,7 +693,7 @@
+     }
+ 
+     FileView {
+-        path: Quickshell.env("HOME") + "/.config/quickshell/dns.json"
++        path: Quickshell.env("HOME") + "/.config/quickshell/dhrruvsharma/dns.json"
+         blockLoading: true
+         printErrors: false
+         onAdapterUpdated: writeAdapter()
+diff -ruN a/quickshell/services/EdgeLine.qml b/quickshell/services/EdgeLine.qml
+--- a/quickshell/services/EdgeLine.qml	2026-12-07 00:40:04.345102215 -0800
++++ b/quickshell/services/EdgeLine.qml	2026-12-07 12:08:57.082568251 -0800
+@@ -22,7 +22,7 @@
+ // disc, the desktop widgets and the visualizer) and leaves the line to do
+ // all of it.
+ //
+-// Settings: ~/.config/quickshell/edgeline.json.
++// Settings: ~/.config/quickshell/dhrruvsharma/edgeline.json.
+ Singleton {
+     id: root
+ 
+@@ -614,7 +614,7 @@
+ 
+     FileView {
+         id: settingsFile
+-        path: Quickshell.env("HOME") + "/.config/quickshell/edgeline.json"
++        path: Quickshell.env("HOME") + "/.config/quickshell/dhrruvsharma/edgeline.json"
+         blockLoading: true
+         watchChanges: true
+         printErrors: false
+diff -ruN a/quickshell/services/IpcCommands.qml b/quickshell/services/IpcCommands.qml
+--- a/quickshell/services/IpcCommands.qml	2026-12-07 12:08:03.503821408 -0800
++++ b/quickshell/services/IpcCommands.qml	2026-12-07 12:08:57.082597591 -0800
+@@ -15,7 +15,7 @@
+ // couldn't run is kept per command (`runs`); a failure is also said in a
+ // notification while the edge line is folded.
+ //
+-// Pinned commands: ~/.config/quickshell/edgecommands.json.
++// Pinned commands: ~/.config/quickshell/dhrruvsharma/edgecommands.json.
+ Singleton {
+     id: root
+ 
+@@ -383,7 +383,7 @@
+     }
+ 
+     FileView {
+-        path: Quickshell.env("HOME") + "/.config/quickshell/edgecommands.json"
++        path: Quickshell.env("HOME") + "/.config/quickshell/dhrruvsharma/edgecommands.json"
+         blockLoading: true
+         printErrors: false
+         onAdapterUpdated: writeAdapter()
+diff -ruN a/quickshell/services/LockScreen.qml b/quickshell/services/LockScreen.qml
+--- a/quickshell/services/LockScreen.qml	2026-12-07 00:40:04.345102215 -0800
++++ b/quickshell/services/LockScreen.qml	2026-12-07 12:08:57.082619881 -0800
+@@ -247,7 +247,7 @@
+ 
+     FileView {
+         id: settingsFile
+-        path: Quickshell.env("HOME") + "/.config/quickshell/lockscreen.json"
++        path: Quickshell.env("HOME") + "/.config/quickshell/dhrruvsharma/lockscreen.json"
+         watchChanges: true
+         printErrors: false
+         onFileChanged: reloadTimer.restart()
+diff -ruN a/quickshell/services/NightLight.qml b/quickshell/services/NightLight.qml
+--- a/quickshell/services/NightLight.qml	2026-12-07 00:40:04.345102215 -0800
++++ b/quickshell/services/NightLight.qml	2026-12-07 12:08:57.082639282 -0800
+@@ -154,7 +154,7 @@
+ 
+     FileView {
+         id: stateFile
+-        path: Quickshell.env("HOME") + "/.config/quickshell/nightlight.json"
++        path: Quickshell.env("HOME") + "/.config/quickshell/dhrruvsharma/nightlight.json"
+         watchChanges: true
+         printErrors: false
+         onFileChanged: reload()
+diff -ruN a/quickshell/services/Notification.qml b/quickshell/services/Notification.qml
+--- a/quickshell/services/Notification.qml	2026-12-07 00:40:04.345102215 -0800
++++ b/quickshell/services/Notification.qml	2026-12-07 12:08:57.082658672 -0800
+@@ -323,7 +323,7 @@
+ 
+     FileView {
+         id: stateFile
+-        path: Quickshell.env("HOME") + "/.config/quickshell/notifications.json"
++        path: Quickshell.env("HOME") + "/.config/quickshell/dhrruvsharma/notifications.json"
+         watchChanges: true
+         printErrors: false
+         onFileChanged: reload()
+diff -ruN a/quickshell/services/Opening.qml b/quickshell/services/Opening.qml
+--- a/quickshell/services/Opening.qml	2026-12-07 00:40:04.345102215 -0800
++++ b/quickshell/services/Opening.qml	2026-12-07 12:08:57.082679732 -0800
+@@ -22,7 +22,7 @@
+ // Triggers report hover and clicks here, panels their hover and presses;
+ // shell.qml carries out `requested` and reports back what's open.
+ //
+-// Settings: ~/.config/quickshell/opening.json.
++// Settings: ~/.config/quickshell/dhrruvsharma/opening.json.
+ Singleton {
+     id: root
+ 
+@@ -234,7 +234,7 @@
+ 
+     FileView {
+         id: settingsFile
+-        path: Quickshell.env("HOME") + "/.config/quickshell/opening.json"
++        path: Quickshell.env("HOME") + "/.config/quickshell/dhrruvsharma/opening.json"
+         blockLoading: true
+         watchChanges: true
+         printErrors: false
+diff -ruN a/quickshell/services/Panorama.qml b/quickshell/services/Panorama.qml
+--- a/quickshell/services/Panorama.qml	2026-12-07 00:40:04.345102215 -0800
++++ b/quickshell/services/Panorama.qml	2026-12-07 12:08:57.082705722 -0800
+@@ -13,7 +13,7 @@
+ // The pictures are taken and drawn by modules/panorama (one surface per
+ // screen); this file holds the settings and the Hyprland side.
+ //
+-// Settings: ~/.config/quickshell/panorama.json, written by the customizer's
++// Settings: ~/.config/quickshell/dhrruvsharma/panorama.json, written by the customizer's
+ // book (chapter X) and live-reloaded when edited by hand:
+ //   switching    how a switch looks: "panorama" (the strip), "hyprland"
+ //                (Hyprland's own animation, as hyprland.lua has it) or "off"
+@@ -564,7 +564,7 @@
+ 
+     FileView {
+         id: settingsFile
+-        path: Quickshell.env("HOME") + "/.config/quickshell/panorama.json"
++        path: Quickshell.env("HOME") + "/.config/quickshell/dhrruvsharma/panorama.json"
+         blockLoading: true
+         watchChanges: true
+         printErrors: false
+diff -ruN a/quickshell/services/Scheme.qml b/quickshell/services/Scheme.qml
+--- a/quickshell/services/Scheme.qml	2026-12-07 00:40:04.345102215 -0800
++++ b/quickshell/services/Scheme.qml	2026-12-07 12:08:57.082731592 -0800
+@@ -13,7 +13,7 @@
+ // `previews` holds what each kind of scheme would make of the wallpaper (a
+ // dry run of matugen for each, read when the book asks), for its plate.
+ //
+-// Settings: ~/.config/quickshell/palette.json.
++// Settings: ~/.config/quickshell/dhrruvsharma/palette.json.
+ Singleton {
+     id: root
+ 
+@@ -131,7 +131,7 @@
+     // ── Settings file ────────────────────────────────────────────────────────
+     FileView {
+         id: settingsFile
+-        path: Quickshell.env("HOME") + "/.config/quickshell/palette.json"
++        path: Quickshell.env("HOME") + "/.config/quickshell/dhrruvsharma/palette.json"
+         watchChanges: true
+         printErrors: false
+         onFileChanged: reload()
+diff -ruN a/quickshell/services/ScreenRecord.qml b/quickshell/services/ScreenRecord.qml
+--- a/quickshell/services/ScreenRecord.qml	2026-12-07 00:40:04.345102215 -0800
++++ b/quickshell/services/ScreenRecord.qml	2026-12-07 12:08:57.082750222 -0800
+@@ -18,7 +18,7 @@
+ // shell's to answer (services/Notification hands it here): a click or Play
+ // opens the video, Show in folder its folder.
+ //
+-// The choice of sound: ~/.config/quickshell/screenrecord.json.
++// The choice of sound: ~/.config/quickshell/dhrruvsharma/screenrecord.json.
+ Singleton {
+     id: root
+ 
+@@ -188,7 +188,7 @@
+     }
+ 
+     FileView {
+-        path: Quickshell.env("HOME") + "/.config/quickshell/screenrecord.json"
++        path: Quickshell.env("HOME") + "/.config/quickshell/dhrruvsharma/screenrecord.json"
+         blockLoading: true
+         printErrors: false
+         onAdapterUpdated: writeAdapter()
+diff -ruN a/quickshell/services/WindowLook.qml b/quickshell/services/WindowLook.qml
+--- a/quickshell/services/WindowLook.qml	2026-12-07 00:40:04.345102215 -0800
++++ b/quickshell/services/WindowLook.qml	2026-12-07 12:08:57.082770262 -0800
+@@ -16,7 +16,7 @@
+ // here after a reload. Letting one go back to the theme's or the config's
+ // takes a reload (which DesktopTheme answers by applying itself again).
+ //
+-// Settings: ~/.config/quickshell/windowlook.json ({ "decoration.rounding":
++// Settings: ~/.config/quickshell/dhrruvsharma/windowlook.json ({ "decoration.rounding":
+ // 12, … }).
+ Singleton {
+     id: root
+@@ -277,7 +277,7 @@
+ 
+     FileView {
+         id: settingsFile
+-        path: Quickshell.env("HOME") + "/.config/quickshell/windowlook.json"
++        path: Quickshell.env("HOME") + "/.config/quickshell/dhrruvsharma/windowlook.json"
+         watchChanges: true
+         printErrors: false
+         onFileChanged: {
+diff -ruN a/quickshell/services/WorkspaceDiscService.qml b/quickshell/services/WorkspaceDiscService.qml
+--- a/quickshell/services/WorkspaceDiscService.qml	2026-12-07 00:40:04.345102215 -0800
++++ b/quickshell/services/WorkspaceDiscService.qml	2026-12-07 12:08:57.082792882 -0800
+@@ -15,7 +15,7 @@
+ 
+ // Settings for the workspace disc, stored in its own dedicated JSON file
+ // (not the shared settings.json) so the feature owns its data. Edit
+-// ~/.config/quickshell/config/workspacedisc.json and it live-reloads; the
++// ~/.config/quickshell/dhrruvsharma/config/workspacedisc.json and it live-reloads; the
+ // corner is also set by dragging the disc (setCorner()), and the rest in the
+ // customizer's book (set()).
+ //
+@@ -26,7 +26,7 @@
+ Singleton {
+     id: root
+ 
+-    readonly property string _configPath: Quickshell.env("HOME") + "/.config/quickshell/config/workspacedisc.json"
++    readonly property string _configPath: Quickshell.env("HOME") + "/.config/quickshell/dhrruvsharma/config/workspacedisc.json"
+ 
+     // Geometry / behaviour
+     readonly property int workSpaceAmount:    settingsData.workSpaceAmount     // fixed chamber count when not expressive

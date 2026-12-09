@@ -1,0 +1,52 @@
+diff -ruN a/scripts/google_lens.sh b/scripts/google_lens.sh
+--- a/scripts/google_lens.sh	2026-12-07 00:40:24.632965513 -0800
++++ b/scripts/google_lens.sh	2026-12-07 20:38:36.865044129 -0800
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env bash
+-# Upload image to uguu.se and open in Google Lens
++# Upload image to litterbox.catbox.moe (kept 1 h) and open in Google Lens
+ # Usage: google_lens.sh [image_path] (default /tmp/image.png)
+ 
+ set -euo pipefail
+@@ -21,7 +21,7 @@
+ fi
+ 
+ # Check dependencies
+-for cmd in curl jq xdg-open notify-send; do
++for cmd in curl xdg-open notify-send; do
+ 	if ! command -v "$cmd" &>/dev/null; then
+ 		echo "ERROR: Missing required command: $cmd" >&2
+ 		exit 1
+@@ -31,12 +31,14 @@
+ # Notify user that processing has started
+ notify-send -u normal "Google Lens" "Uploading image for analysis..."
+ 
+-# Upload to uguu.se with error handling
+-echo "Uploading image to uguu.se..." >&2
++# Upload to litterbox.catbox.moe with error handling
++# shell-hub: uguu.se no longer resolves. Litterbox keeps the image for 1 h and answers with its URL
++# as plain text.
++echo "Uploading image to litterbox.catbox.moe..." >&2
+ 
+ # Temporarily disable set -e to handle curl errors gracefully
+ set +e
+-uploadResponse=$(curl -sS -f -F "files[]=@$IMAGE_PATH" 'https://uguu.se/upload' 2>&1)
++uploadResponse=$(curl -sS -f -F "reqtype=fileupload" -F "time=1h" -F "fileToUpload=@$IMAGE_PATH" 'https://litterbox.catbox.moe/resources/internals/api.php' 2>&1)
+ curlExit=$?
+ set -e
+ 
+@@ -47,11 +49,10 @@
+ 	exit 1
+ fi
+ 
+-# Parse response
+-imageLink=$(echo "$uploadResponse" | jq -r '.files[0].url' 2>&1)
+-jqExit=$?
++# Parse response (litterbox answers with the URL as plain text)
++imageLink=${uploadResponse//[[:space:]]/}
+ 
+-if [[ $jqExit -ne 0 ]] || [[ -z "$imageLink" ]] || [[ "$imageLink" == "null" ]]; then
++if [[ ! $imageLink =~ ^https://[A-Za-z0-9.-]+/[A-Za-z0-9._-]+$ ]]; then
+ 	notify-send -u critical "Google Lens" "Failed to parse upload response" >&2
+ 	echo "ERROR: Failed to parse upload response" >&2
+ 	echo "Response: $uploadResponse" >&2

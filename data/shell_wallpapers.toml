@@ -1,0 +1,216 @@
+# How shell-hub shows each shell's own picture and builds its colors from
+# the global accent (shellhub/wallpaper.py, the Global page). Each command
+# is the shell's own way (what its picker or CLI does), run through sh after
+# the shell has started (retried until it succeeds) and by the global
+# wallpaper changer.
+#
+#   set         show {path}
+#   accent      build the shell's colors from {hex} ("#rrggbb"), after `set`
+#   accent_off  back to colors from the wallpaper, when `set` alone doesn't
+#   check       after a switch: succeeds when {path} is really showing (a few
+#               seconds after `set`; `set` runs again if not)
+#   none        why shell-hub doesn't set this shell's picture
+#   shows       where the picture it shows can be read when shell-hub doesn't
+#               set it ("noctalia": Noctalia v5's state file), for the Niri overview
+#   no_accent   why the accent doesn't reach this shell's colors
+#   replaces_picture / replaces_accent / replaces_changer
+#               the shell's own settings (feature keys) these replace: shown
+#               in red on its pages while the global one is in use
+#
+# {path} and {hex} are shell-quoted; {shellhub} is shell-hub's own command
+# (`json-set FILE KEY VALUE ...` writes JSON keys, following store links);
+# {helpers} is shellhub/wallpaper_helpers/ (scripts for shells with no command).
+# Researched 2026-12-08 from each shell's staged source.
+
+[almenscorner]
+set = "ILLOGICAL_IMPULSE_VIRTUAL_ENV=$HOME/.local/state/quickshell/.venv $HOME/.config/quickshell/ii/scripts/colors/switchwall.sh --image {path}"
+accent = "ILLOGICAL_IMPULSE_VIRTUAL_ENV=$HOME/.local/state/quickshell/.venv $HOME/.config/quickshell/ii/scripts/colors/switchwall.sh --noswitch --color {hex}"
+replaces_picture = ["background.wallpaperPath"]
+replaces_accent = ["appearance.palette.accentColor"]
+
+[end-4]
+set = "ILLOGICAL_IMPULSE_VIRTUAL_ENV=$HOME/.local/state/quickshell/.venv $HOME/.config/quickshell/ii/scripts/colors/switchwall.sh --image {path}"
+accent = "ILLOGICAL_IMPULSE_VIRTUAL_ENV=$HOME/.local/state/quickshell/.venv $HOME/.config/quickshell/ii/scripts/colors/switchwall.sh --noswitch --color {hex}"
+replaces_picture = ["background.wallpaperPath"]
+replaces_accent = ["appearance.palette.accentColor"]
+
+[end4-pc]
+set = "ILLOGICAL_IMPULSE_VIRTUAL_ENV=$HOME/.local/state/quickshell/.venv $HOME/.config/quickshell/end4-pC/scripts/colors/switchwall.sh --image {path}"
+accent = "ILLOGICAL_IMPULSE_VIRTUAL_ENV=$HOME/.local/state/quickshell/.venv $HOME/.config/quickshell/end4-pC/scripts/colors/switchwall.sh --noswitch --color {hex}"
+replaces_picture = ["background.wallpaperPath"]
+replaces_accent = ["appearance.palette.accentColor"]
+
+[infinityx]
+set = "ILLOGICAL_IMPULSE_VIRTUAL_ENV=$HOME/.local/state/quickshell/.venv $HOME/.config/quickshell/infinityx/scripts/colors/switchwall.sh --image {path}"
+accent = "ILLOGICAL_IMPULSE_VIRTUAL_ENV=$HOME/.local/state/quickshell/.venv $HOME/.config/quickshell/infinityx/scripts/colors/switchwall.sh --noswitch --color {hex}"
+replaces_picture = ["background.wallpaperPath"]
+replaces_accent = ["appearance.palette.accentColor"]
+
+[ambxst]
+# its own `ambxst wallpaper`, with a link in its example folder instead of the copy it would make
+set = "{helpers}/ambxst.sh {path}"
+check = "grep -qF -- \"shell-hub-$(basename {path})\" $HOME/.cache/ambxst/wallpapers.json || grep -qF -- {path} $HOME/.cache/ambxst/wallpapers.json"
+no_accent = "builds its colors only from its wallpaper (matugen)"
+
+[ancient]
+set = "qs -c ancient ipc call wallpaper set {path}"
+no_accent = "fixed colors written into its theme file; nothing generates them"
+replaces_picture = ["defaultWallpaper"]
+
+[ano-shell]
+# its picker's way: a still also stops the video wallpaper (ano-shell
+# wallpaper -f alone leaves the video playing over it), a video plays
+set = "qs -c ano-shell ipc call wallpaper set {path}"
+accent = """python3 -c 'import sys;from ano_shell.scheme import get_scheme;from ano_shell.material.generator import gen_scheme,hex_to_hct;from ano_shell.theme import apply_colours;s=get_scheme();s._name="dynamic";s._colours=gen_scheme(s,hex_to_hct(sys.argv[1].lstrip("#")));s.save();apply_colours(s.colours,s.mode)' {hex}"""
+
+[anserin]
+# the real path: anserin starts quickshell with it (realpath), and ipc finds instances by path
+set = "quickshell -p \"$(realpath $HOME/.local/share/anserin/src/quickshell/Shell.qml)\" ipc call wallpaper setWallpaper all {path} ''"
+accent = "cd $HOME/.local/share/anserin/src/assets/matugen && matugen color hex {hex} -c config.toml -m dark -t scheme-tonal-spot --source-color-index 0 -q"
+
+[archeclipse]
+# walleclipse isn't installed, so shell-hub's fallback (awww) draws it ([daemons] wallpaper = false)
+set = "awww img {path}"
+check = "awww query | grep -qF -- {path}"
+no_accent = "its color tool (coloreclipse) isn't installed"
+
+[ax-shell]
+set = "ln -sfn {path} $HOME/.current.wall && awww img {path} -t outer --transition-duration 1.5 --transition-step 255 --transition-fps 60"
+check = "awww query | grep -qF -- {path}"
+accent = "matugen color hex {hex} -t scheme-tonal-spot -q && fabric-cli exec ax-shell 'app.set_css()'"
+
+[caelestia]
+set = "caelestia wallpaper -f {path}"
+accent = """python3 -c 'import sys;from caelestia.utils.scheme import get_scheme;from caelestia.utils.material.generator import gen_scheme,hex_to_hct;from caelestia.utils.theme import apply_colours;s=get_scheme();s._name="dynamic";s._colours=gen_scheme(s,hex_to_hct(sys.argv[1].lstrip("#")));s.save();apply_colours(s.colours,s.mode)' {hex}"""
+
+[cykler-caelestia]
+set = "caelestia wallpaper -f {path}"
+accent = """python3 -c 'import sys;from caelestia.utils.scheme import get_scheme;from caelestia.utils.material.generator import gen_scheme,hex_to_hct;from caelestia.utils.theme import apply_colours;s=get_scheme();s._name="dynamic";s._colours=gen_scheme(s,hex_to_hct(sys.argv[1].lstrip("#")));s.save();apply_colours(s.colours,s.mode)' {hex}"""
+
+[midnight-shell]
+set = "$HOME/.local/share/shell-hub/venvs/midnight-cli/bin/caelestia wallpaper -f {path}"
+accent = """$HOME/.local/share/shell-hub/venvs/midnight-cli/bin/python -c 'import sys;from caelestia.utils.scheme import get_scheme;from caelestia.utils.material.generator import gen_scheme,hex_to_hct;from caelestia.utils.theme import apply_colours;s=get_scheme();s._name="dynamic";s._colours=gen_scheme(s,hex_to_hct(sys.argv[1].lstrip("#")));s.save();apply_colours(s.colours,s.mode)' {hex}"""
+
+[colorshell]
+set = "awww img {path}"
+check = "awww query | grep -qF -- {path}"
+no_accent = "its colors come from pywal or a fixed set of eight values, not one color"
+
+[darkshadow]
+# login-random off: it would pick another picture at every login
+set = "$HOME/.local/share/darkshadow/bin/rice-walls login-random off; $HOME/.local/share/darkshadow/bin/rice-walls set {path}"
+no_accent = "takes only its own list of named colors"
+
+[dhrruvsharma]
+set = "qs -c dhrruvsharma ipc call wallpaper set {path}"
+no_accent = "its color template isn't staged, so its colors never change"
+
+[dux]
+set = "DMS_SHELL_DIR=$HOME/.config/quickshell/dux $HOME/.local/bin/dms ipc call wallpaper set {path}"
+accent = "{shellhub} json-set $HOME/.config/dms/settings.json currentThemeName dynamic matugenSeedColor {hex}"
+accent_off = "{shellhub} json-set $HOME/.config/dms/settings.json matugenSeedColor ''"
+
+[gdots]
+set = "awww img {path} && PATH=$HOME/.local/share/gdots/bin:$HOME/.local/bin:$PATH wal -n -i {path} --backend colorthief -a 92 --cols16 darken -o after-wal"
+check = "awww query | grep -qF -- {path}"
+no_accent = "pywal can't start from one color"
+
+[hyde]
+set = "PATH=$HOME/.local/bin:$PATH hyde-shell wallpaper.sh --global --set {path}"
+no_accent = "its colors come from its theme files (wallbash)"
+
+[hyprdesk]
+set = "$HOME/.local/bin/hyprdesk config set wallpaper {path} && $HOME/.local/bin/hyprdesk reload"
+accent = "$HOME/.local/bin/hyprdesk config set theme.accent {hex} && $HOME/.local/bin/hyprdesk reload"
+accent_off = "$HOME/.local/bin/hyprdesk config set theme.accent '#a69cff' && $HOME/.local/bin/hyprdesk reload"
+
+[impasto]
+set = "qs -c impasto ipc call wallpaper set {path}"
+no_accent = "rebuilds its colors from the wallpaper at every start"
+
+[kooldots]
+set = "awww img --resize crop {path} && $HOME/.config/hypr/scripts/WallustSwww.sh {path}"
+check = "awww query | grep -qF -- {path}"
+no_accent = "wallust can't start from one color"
+
+[kooldots-niri]
+none = "Noctalia keeps its own wallpapers (and its changer), in settings you look after yourself"
+shows = "noctalia"
+no_accent = "Noctalia's own color settings"
+
+[noctalia]
+none = "Noctalia keeps its own wallpapers (and its changer), in settings you look after yourself"
+shows = "noctalia"
+no_accent = "Noctalia's own color settings"
+
+[lierb]
+# not its Super+W script: that one resizes the picture in place
+set = "awww img {path} && $HOME/.local/bin/wal -q -n -s -t -e -i {path}; pkill -SIGUSR2 -x waybar; true"
+check = "awww query | grep -qF -- {path}"
+no_accent = "pywal can't start from one color"
+
+[linuxmobile]
+set = "awww img {path}"
+check = "awww query | grep -qF -- {path}"
+no_accent = "fixed colors written into its CSS files"
+
+[lyne]
+set = "$HOME/.config/quickshell/lyne/scripts/wallpaper-set.sh {path} && {shellhub} json-set $HOME/.config/quickshell/state.json wallpaper.current {path}"
+no_accent = "its themes are preset files"
+
+[matt-ftw]
+set = "awww img {path}"
+check = "awww query | grep -qF -- {path}"
+no_accent = "Noctalia v4's colors are a named scheme"
+replaces_changer = ["wallpaper.automationEnabled", "wallpaper.randomIntervalSec"]
+
+[maximal]
+set = "$HOME/.config/hypr/rices/maximal/scripts/wallpaper.sh {path}"
+no_accent = "its album-art colors replace any accent while music plays"
+
+[ml4w]
+set = "$HOME/.config/ml4w/scripts/ml4w-wallpaper {path}"
+accent = "matugen color hex {hex} -m dark --source-color-index 0 -q && qs -c ml4w ipc call theme-manager reload; swaync-client -rs; true"
+
+[omarchy]
+set = "env OMARCHY_PATH=$HOME/.local/share/omarchy PATH=$HOME/.local/share/omarchy/bin:$PATH omarchy-shell background set {path}"
+no_accent = "its colors are theme files"
+
+[panacea]
+set = "$HOME/.config/hypr/scripts/switch_theme.sh {path}"
+no_accent = "a fixed monochrome theme"
+
+[pentad]
+set = "$HOME/.local/share/pentad/scripts/pentad wallpaper set {path} --development"
+accent = "{shellhub} json-set $HOME/.config/pentad/wallpaper.json accentFromWallpaper false && {shellhub} json-set $HOME/.config/pentad/theme.json accent {hex} palette pentad"
+accent_off = "{shellhub} json-set $HOME/.config/pentad/wallpaper.json accentFromWallpaper true"
+
+[pocket]
+set = "PATH=$HOME/.local/bin:$PATH $HOME/.config/hypr/set-wallpaper.sh {path}"
+no_accent = "pywal can't start from one color"
+
+[r7rainz]
+set = "qs -c noctalia-shell ipc call wallpaper set {path} all"
+# Noctalia v4 takes a set before its wallpaper record has loaded, then the record replaces it
+check = "qs -c noctalia-shell ipc call wallpaper get all | grep -qF -- {path}"
+no_accent = "Noctalia v4's colors are a named scheme"
+replaces_changer = ["wallpaper.automationEnabled", "wallpaper.randomIntervalSec"]
+
+[ryoku]
+set = "$HOME/.local/bin/ryogami wallpaper set {path} --screen '*'"
+accent = "{shellhub} json-set $HOME/.config/ryoku/ryogami.json theme.policy fixed theme.staticTheme custom theme.customColors {hex}"
+accent_off = "{shellhub} json-set $HOME/.config/ryoku/ryogami.json theme.policy wallpaper"
+
+[shiori]
+set = "qs -c shiori ipc call wallpaper set {path}"
+no_accent = "pywal can't start from one color"
+
+[x-shell]
+none = "draws its own pattern, never a picture"
+no_accent = "only its five preset accents"
+
+[zenith]
+# its own picker's steps, run inside it (Fabric's D-Bus Execute)
+set = "{helpers}/zenith.py {path}"
+check = "pgrep -af swaybg | grep -qF -- {path}"
+no_accent = "needs a custom theme folder"

@@ -1,0 +1,60 @@
+id = "maximal"
+name = "maximal-shell"
+group = "shell"
+parent = ""
+upstream = "GGcoder11mf/maximal-shell"
+commit = "f024b362b55b0eb66a2e866b46646ade7d0a5353"
+license = "NONE"
+toolkit = "quickshell (QML) + Caelestia QML plugin (C++ Qt plugin: Caelestia.Services audio visualizer/lyrics)"
+description = "Music-focused Quickshell rice with its own Hyprland Lua config. No license upstream: local use only, do not redistribute."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Music-first desktop with a visualizer and lyrics"
+notes = """
+- Upstream expects to be cloned to ~/.config/hypr/rices/maximal (init.lua requires "rices.maximal.*", start.sh hard-codes the path). Since the profile owns hypr, the whole repo is staged to hypr/rices/maximal and a patch-added .shellhub-hypr/hyprland.lua (which just dofiles rices/maximal/init.lua) is the Hyprland entry. Upstream's rice-switcher snippet and `rice` script are not used.
+- Needs the Caelestia QML plugin (Caelestia.Services) at /usr/lib64/qt6/qml/Caelestia: COPR celestelove/caelestia (caelestia-shell). Without it the music visualizer/lyrics fail to load.
+- Generated files (generated/colors.json, qtengine.json) are written into the staged tree at run time by scripts/start.sh and wallpaper.sh. start.sh builds a first palette from ~/Pictures/Wallpapers / caelestia's current wallpaper with matugen; with no wallpaper there is no palette.
+- start.sh also kills `qs -c caelestia`, mako, swaybg and runs hypridle -c rices/maximal/hypridle.conf (idle = true here). Polkit: the polkit-gnome line is patched out; the switcher's hyprpolkitagent fallback runs.
+- hyprlock (lock) is external, with its themed config from the repo; the shell itself does not lock. The rice sets QT_QPA_PLATFORMTHEME=qtengine (needs COPR qtengine; harmless warning without).
+- No [[settings]]: binds live in keybinds.lua as code (b(...) calls), look.lua/theme.lua are plain hl.config calls, not a data table the lua_table adapter can edit.
+- Own wallpaper picker works from ~/Pictures/Wallpapers (the user's, not taken). foot.ini/fish extras are not installed: the user keeps their foot/fish.
+"""
+# per-monitor-workspaces.patch: bar lists this monitor's workspaces labeled by name, wheel m+-1; overview shows this monitor's workspaces; workspace OSD, window title and switcher show the name (shell-hub's per-monitor workspace numbering)
+patches = ["maximal/fedora-entry.patch", "maximal/per-monitor-workspaces.patch"]
+
+[[files]]
+from = "."
+to = "hypr/rices/maximal"
+
+[hypr]
+from = ".shellhub-hypr"
+format = "lua"
+entry = "hyprland.lua"
+common = true
+
+[run]
+start = ["$HOME/.config/hypr/rices/maximal/scripts/start.sh"]
+# stop: wallpaper.sh --reapply was still running after the switch (live test 2026-12-07)
+stop = ["qs -p .*/rices/maximal/shell", "hypridle -c .*/rices/maximal", "^wl-paste --type (text|image) --watch cliphist store", "^mpris-proxy$", "rices/maximal/scripts/wallpaper.sh"]
+# start.sh starts the shell, hypridle, clipboard watchers and mpris-proxy
+# (each only if not running yet), then exits; gnome-keyring is the session's.
+oneshot = ["$HOME/.config/hypr/rices/maximal/scripts/start.sh"]
+
+[daemons]
+notifications = true
+polkit = false
+idle = true
+wallpaper = true
+clipboard = true
+osd = true
+lock = false
+bar = true
+
+[deps]
+dnf = ["ffmpeg", "foot", "gnome-keyring", "google-rubik-fonts", "mate-polkit", "material-symbols-fonts", "matugen", "satty", "tesseract", "wf-recorder", "ImageMagick", "bluez", "cliphist", "curl", "fuzzel", "grim", "hypridle", "hyprland", "hyprlock", "hyprpicker", "jq", "kf6-qqc2-desktop-style", "libqalculate", "pipewire-utils", "playerctl", "pulseaudio-utils", "python3", "qt6-qt5compat", "qt6-qtdeclarative", "qt6-qtmultimedia", "qt6-qtsvg", "quickshell", "slurp", "wireplumber", "wl-clipboard", "xdg-desktop-portal-hyprland"]
+copr = [{ repo = "celestelove/caelestia", packages = ["caelestia-shell", "qtengine"] }]
+local = [
+  { name = "JetBrainsMono Nerd Font", method = "tarball to ~/.local/share/fonts; fc-cache", url = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz", notes = "no nerd font pkg in Fedora repos" },
+  { name = "sweet-cursors", method = "copy Sweet-cursors dir to ~/.local/share/icons", url = "https://github.com/EliverLara/Sweet/tree/master/kde/cursors", notes = "start.sh sets hyprctl setcursor sweet-cursors; only cosmetic" },
+  { name = "polkit-gnome-authentication-agent-1", method = "not in Fedora 45; either use hyprpolkitagent/mate-polkit (patch start.sh path) or run quickshell-less polkit", url = "https://gitlab.gnome.org/Archive/policykit-gnome", notes = "start.sh hardcodes /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1; on Fedora that file does not exist, so no agent starts (harmless: fails silently). The hub should just not start a second agent." }
+]
+missing = ["polkit-gnome"]

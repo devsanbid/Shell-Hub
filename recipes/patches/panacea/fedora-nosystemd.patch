@@ -1,0 +1,102 @@
+diff -ruN a/hypr/lua/keybindings.lua b/hypr/lua/keybindings.lua
+--- a/hypr/lua/keybindings.lua	2026-12-07 04:03:46.872807467 -0800
++++ b/hypr/lua/keybindings.lua	2026-12-07 04:03:46.873660773 -0800
+@@ -17,7 +17,7 @@
+ 
+ -- Абсолютный путь по той же причине, что и у programs.bar: «~» доживает до
+ -- qs как есть, если команду запускают не через шелл.
+-local QS = "qs -c " .. os.getenv("HOME") .. "/.config/panacea ipc call pill "
++local QS = "qs -p " .. os.getenv("HOME") .. "/.config/panacea ipc call pill "
+ 
+ 
+ -- ---------------------------------------------------------------- пилюля
+diff -ruN a/panacea/scripts/brightness.sh b/panacea/scripts/brightness.sh
+--- a/panacea/scripts/brightness.sh	2026-12-07 04:03:46.866656916 -0800
++++ b/panacea/scripts/brightness.sh	2026-12-07 04:03:46.867471952 -0800
+@@ -196,7 +196,7 @@
+ 
+     # Уровень рисует пилюля: яркость идёт мимо Pipewire, и сама она об
+     # изменении не узнает — поэтому говорим ей об этом.
+-    qs -c "$HOME/.config/panacea" ipc call pill brightness "$pct" >/dev/null 2>&1
++    qs -p "$HOME/.config/panacea" ipc call pill brightness "$pct" >/dev/null 2>&1
+ }
+ 
+ case "${1:-}" in
+diff -ruN a/panacea/scripts/capture.sh b/panacea/scripts/capture.sh
+--- a/panacea/scripts/capture.sh	2026-12-07 04:03:46.864636413 -0800
++++ b/panacea/scripts/capture.sh	2026-12-07 04:03:46.865434618 -0800
+@@ -14,7 +14,7 @@
+         ;;
+     off)
+         hyprctl dispatch 'hl.dsp.submap("reset")' >/dev/null
+-        qs -c "$HOME/.config/panacea" ipc call pill cancelCapture 2>/dev/null
++        qs -p "$HOME/.config/panacea" ipc call pill cancelCapture 2>/dev/null
+         ;;
+     *)
+         echo "usage: capture.sh on|off" >&2
+diff -ruN a/panacea/scripts/shot.sh b/panacea/scripts/shot.sh
+--- a/panacea/scripts/shot.sh	2026-12-07 04:03:46.870808124 -0800
++++ b/panacea/scripts/shot.sh	2026-12-07 04:03:46.871591309 -0800
+@@ -29,7 +29,7 @@
+ SHOT=""
+ FROZEN=0
+ 
+-ipc() { qs -c "$CFG" ipc call pill "$@" >/dev/null 2>&1; }
++ipc() { qs -p "$CFG" ipc call pill "$@" >/dev/null 2>&1; }
+ 
+ # Снять слой обязательно: иначе при отмене или падении на экране навсегда
+ # останется висеть картинка, неотличимая от зависшего компьютера.
+diff -ruN a/panacea/scripts/smart_close.sh b/panacea/scripts/smart_close.sh
+--- a/panacea/scripts/smart_close.sh	2026-12-07 04:03:46.862547408 -0800
++++ b/panacea/scripts/smart_close.sh	2026-12-07 04:03:46.863364494 -0800
+@@ -13,7 +13,7 @@
+ fi
+ 
+ if [ "$PREF" = 1 ]; then
+-    OUT=$(qs -c "$HOME/.config/panacea" ipc call pill smartClose 2>/dev/null)
++    OUT=$(qs -p "$HOME/.config/panacea" ipc call pill smartClose 2>/dev/null)
+     if [ "$OUT" = "closed_overlay" ]; then
+         exit 0
+     fi
+diff -ruN a/panacea/scripts/start.sh b/panacea/scripts/start.sh
+--- a/panacea/scripts/start.sh	2026-12-07 04:03:46.860372944 -0800
++++ b/panacea/scripts/start.sh	2026-12-07 04:03:46.861284430 -0800
+@@ -4,7 +4,7 @@
+ conf="${XDG_CONFIG_HOME:-$HOME/.config}/panacea"
+ cache="${XDG_CACHE_HOME:-$HOME/.cache}/panacea"
+ # Keep the shell independent of the terminal or updater that launched it.
+-if [ "${PANACEA_SERVICE_PROCESS:-0}" != "1" ] && command -v systemctl >/dev/null 2>&1 && [ -f "$conf/panacea-shell.service" ]; then
++if [ "${PANACEA_SERVICE_PROCESS:-1}" != "1" ] && command -v systemctl >/dev/null 2>&1 && [ -f "$conf/panacea-shell.service" ]; then
+     units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+     mkdir -p "$units"
+     if ! cmp -s "$conf/panacea-shell.service" "$units/panacea-shell.service"; then
+@@ -14,7 +14,7 @@
+     systemctl --user import-environment WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP >/dev/null 2>&1 || true
+     if systemctl --user start panacea-shell.service; then exit 0; fi
+ fi
+-plugin=/usr/lib/qt6/qml/QtWebEngine/qmldir
++plugin=/usr/lib64/qt6/qml/QtWebEngine/qmldir
+ source_file="$conf/scripts/webengine-argv.cpp"
+ lib="$cache/webengine-argv.so"
+ compat="${XDG_DATA_HOME:-$HOME/.local/share}/panacea/compat-lib"
+@@ -34,7 +34,7 @@
+     if [ ! -s "$lib" ] || [ "$source_file" -nt "$lib" ]; then
+         g++ -shared -fPIC "$source_file" -o "$lib.tmp" $(pkg-config --cflags --libs Qt6Core) -ldl >/dev/null 2>&1 && mv -f "$lib.tmp" "$lib"
+     fi
+-    webplugin=/usr/lib/qt6/qml/QtWebEngine/libqtwebenginequickplugin.so
++    webplugin=/usr/lib64/qt6/qml/QtWebEngine/libqtwebenginequickplugin.so
+     search_path="${LD_LIBRARY_PATH:-}"
+     [ -d "$compat" ] && search_path="$compat${search_path:+:$search_path}"
+     if [ -s "$lib" ] && [ -f "$webplugin" ] && ! LD_LIBRARY_PATH="$search_path" ldd "$webplugin" 2>/dev/null | grep -q "not found"; then
+diff -ruN a/panacea/scripts/voxtype.sh b/panacea/scripts/voxtype.sh
+--- a/panacea/scripts/voxtype.sh	2026-12-07 04:03:46.868733340 -0800
++++ b/panacea/scripts/voxtype.sh	2026-12-07 04:03:46.869546055 -0800
+@@ -17,7 +17,7 @@
+ export PATH
+ 
+ CFG="$HOME/.config/panacea"
+-ipc() { qs -c "$CFG" ipc call pill "$@" >/dev/null 2>&1; }
++ipc() { qs -p "$CFG" ipc call pill "$@" >/dev/null 2>&1; }
+ 
+ find_vox() {
+     local p

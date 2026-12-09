@@ -1,0 +1,192 @@
+diff -ruN a/quickshell/modules/wallpaper/Wallpaper.qml b/quickshell/modules/wallpaper/Wallpaper.qml
+--- a/quickshell/modules/wallpaper/Wallpaper.qml	2026-12-07 00:40:04.343563994 -0800
++++ b/quickshell/modules/wallpaper/Wallpaper.qml	2026-12-07 04:11:44.703215247 -0800
+@@ -1641,7 +1641,7 @@
+         Gap {}
+ 
+         Repeater {
+-            model: [["General", 0], ["Anime", 1], ["People", 2]]
++            model: [["General", 0], ["People", 2]]
+ 
+             Chip {
+                 required property var modelData
+@@ -1650,6 +1650,7 @@
+                 onClicked: {
+                     const c = SettingsConfig.wallhavenCategories.split("");
+                     c[modelData[1]] = c[modelData[1]] === "1" ? "0" : "1";
++                    c[1] = "0";
+                     if (c.includes("1"))
+                         SettingsConfig.wallhavenCategories = c.join("");
+                 }
+diff -ruN a/quickshell/scripts/keybinds.py b/quickshell/scripts/keybinds.py
+--- a/quickshell/scripts/keybinds.py	2026-12-07 00:40:04.344428210 -0800
++++ b/quickshell/scripts/keybinds.py	2026-12-07 04:11:44.703315278 -0800
+@@ -318,7 +318,6 @@
+     "aikiraChat": ("Aikira chat", "forum"),
+     "mangaReader": ("Manga reader", "menu_book"),
+     "novelReader": ("Novel reader", "auto_stories"),
+-    "animePlayer": ("Anime player", "movie"),
+     "updatesPanel": ("Updates", "system_update"),
+     "visBottom": ("Visualizer", "equalizer"),
+     "desktopTheme": ("Desktop theme", "palette"),
+diff -ruN a/quickshell/services/Pet.qml b/quickshell/services/Pet.qml
+--- a/quickshell/services/Pet.qml	2026-12-07 00:40:04.345102215 -0800
++++ b/quickshell/services/Pet.qml	2026-12-07 04:12:12.634318913 -0800
+@@ -16,7 +16,7 @@
+ // `qs ipc call pet say <text>` from a script.
+ //
+ // Pats, meals and play build friendship and set its mood; none of it nags.
+-// Everything it remembers lives in ~/.config/quickshell/pet.json.
++// Everything it remembers lives in ~/.config/quickshell/dhrruvsharma/pet.json.
+ Singleton {
+     id: root
+ 
+@@ -255,7 +255,7 @@
+         const table = [["wallpaper", "wallpaper"], ["clipboard", "content_paste"], ["notepad", "sticky_note_2"], ["power", "power_settings_new"],
+             ["lock", "lock"], ["theme", "palette"], ["network", "wifi"], ["media", "music_note"], ["calendar", "calendar_month"],
+             ["launcher", "apps"], ["expose", "view_carousel"], ["cava", "graphic_eq"], ["github", "code"], ["update", "system_update"],
+-            ["widget", "widgets"], ["manga", "menu_book"], ["novel", "auto_stories"], ["anime", "movie"], ["chat", "chat"],
++            ["widget", "widgets"], ["manga", "menu_book"], ["novel", "auto_stories"], ["chat", "chat"],
+             ["avatar", "face"], ["control", "tune"], ["clock", "schedule"], ["system", "monitor_heart"], ["bar", "view_agenda"],
+             ["pet", "pets"]];
+         for (const [k, icon] of table)
+@@ -867,7 +867,7 @@
+ 
+     FileView {
+         id: petFile
+-        path: Quickshell.env("HOME") + "/.config/quickshell/pet.json"
++        path: Quickshell.env("HOME") + "/.config/quickshell/dhrruvsharma/pet.json"
+         watchChanges: true
+         printErrors: false
+         onFileChanged: reload()
+diff -ruN a/quickshell/services/Wallhaven.qml b/quickshell/services/Wallhaven.qml
+--- a/quickshell/services/Wallhaven.qml	2026-12-07 00:40:04.345102215 -0800
++++ b/quickshell/services/Wallhaven.qml	2026-12-07 04:11:44.703268857 -0800
+@@ -59,7 +59,8 @@
+ 
+     function buildWallhavenUrl(page) {
+         const p = []
+-        p.push("categories=" + SettingsConfig.wallhavenCategories)
++        // the anime category (middle bit) is never requested
++        p.push("categories=" + SettingsConfig.wallhavenCategories[0] + "0" + SettingsConfig.wallhavenCategories[2])
+         p.push("purity="     + SettingsConfig.wallhavenPurity)
+         p.push("sorting="    + SettingsConfig.wallhavenSorting)
+         p.push("order="      + SettingsConfig.wallhavenOrder)
+diff -ruN a/quickshell/settings/SettingsConfig.qml b/quickshell/settings/SettingsConfig.qml
+--- a/quickshell/settings/SettingsConfig.qml	2026-12-07 00:40:04.345102215 -0800
++++ b/quickshell/settings/SettingsConfig.qml	2026-12-07 04:11:44.703246497 -0800
+@@ -93 +93 @@
+-            property string wallhavenCategories: "111"
++            property string wallhavenCategories: "101"
+diff -ruN a/quickshell/shell.qml b/quickshell/shell.qml
+--- a/quickshell/shell.qml	2026-12-07 00:40:04.347899011 -0800
++++ b/quickshell/shell.qml	2026-12-07 04:11:44.703067996 -0800
+@@ -17,7 +17,6 @@
+ import qs.modules.wallpaper
+ import qs.modules.manga
+ import qs.modules.novel
+-import qs.modules.anime
+ import qs.modules.workspacedisc
+ import qs.modules.expose
+ import qs.modules.cava
+@@ -414,8 +413,7 @@
+     MinimizedDock {
+         side: "left"
+         entries: [
+-            { item: mangaLoader.item, icon: "󰗚", restore: () => root.restoreReader(mangaLoader) },
+-            { item: animeLoader.item, icon: "󰻏", restore: () => root.restoreReader(animeLoader) }
++            { item: mangaLoader.item, icon: "󰗚", restore: () => root.restoreReader(mangaLoader) }
+         ]
+     }
+ 
+@@ -449,7 +447,6 @@
+             || chatLoader.active
+             || (mangaLoader.item !== null && mangaLoader.item.visible)
+             || (novelLoader.item !== null && novelLoader.item.visible)
+-            || (animeLoader.item !== null && animeLoader.item.visible)
+             || aikiraLoader.active
+             || clipboardLoader.active
+             || (notepadLoader.item !== null && notepadLoader.item.visible)
+@@ -612,19 +609,6 @@
+             }
+             Loader {
+                 active: false
+-                id: animeLoader
+-                anchors {
+-                    left: parent.left
+-                    top: parent.top
+-                    bottom: parent.bottom
+-                }
+-                sourceComponent: AnimePanel{
+-                    id: animePlayer
+-                }
+-            }
+-
+-            Loader {
+-                active: false
+                 id: aikiraLoader
+                 anchors.centerIn: parent
+                 sourceComponent: Aikira {
+@@ -723,9 +707,6 @@
+             Region{
+                 item: novelLoader.item && novelLoader.item.visible ? novelLoader.item : null
+             }
+-            Region{
+-                item: animeLoader.item && animeLoader.item.visible ? animeLoader.item : null
+-            }
+             Region {
+                 item: aikiraLoader.active ? aikiraLoader : null
+             }
+@@ -795,7 +776,6 @@
+         || chatLoader.active
+         || (mangaLoader.item !== null && mangaLoader.item.visible)
+         || (novelLoader.item !== null && novelLoader.item.visible)
+-        || (animeLoader.item !== null && animeLoader.item.visible)
+         || aikiraLoader.active
+         || (clipboardLoader.item !== null && clipboardLoader.item.visible)
+         || (notepadLoader.item !== null && notepadLoader.item.visible)
+@@ -906,22 +886,6 @@
+     }
+ 
+     Timer {
+-        id: closeAnimeTimer
+-        interval: 600
+-        // unless it was reopened or minimized in the meantime
+-        onTriggered: if (!animeLoader.item?.visible && !animeLoader.item?.minimized) animeLoader.active = false
+-    }
+-
+-    Connections {
+-        target: animeLoader.item
+-        function onVisibleChanged() {
+-            if (animeLoader.item && !animeLoader.item.visible && !animeLoader.item.minimized) {
+-                closeAnimeTimer.start()
+-            }
+-        }
+-    }
+-
+-    Timer {
+         id: closeNetworkTimer
+         interval: 600
+         // unless it was opened again in the meantime
+@@ -1025,21 +989,6 @@
+             }
+         }
+     }
+-
+-    IpcHandler {
+-        target: "animePlayer"
+-
+-        function toggle(): void {
+-            if (!animeLoader.active) {
+-                animeLoader.active = true
+-                animeLoader.item.visible = true
+-            } else if (animeLoader.item.visible) {
+-                animeLoader.item.visible = false
+-            } else {
+-                root.restoreReader(animeLoader)
+-            }
+-        }
+-    }
+ 
+     IpcHandler {
+         target: "networkPanel"

@@ -1,0 +1,102 @@
+--- a/modules/background/Background.qml
++++ b/modules/background/Background.qml
+@@ -111,44 +111,6 @@
+             visible: desktopLyrics.lyricsReady && nowPlaying.showLyrics
+         }
+ 
+-        AnimatedImage {
+-            id: danceMascot
+-            readonly property var mascots: [
+-                Qt.resolvedUrl("../../assets/shigurepls.webp"),
+-                Qt.resolvedUrl("../../assets/konatapls.gif")
+-            ]
+-            property int mascotIdx: Math.floor(Math.random() * mascots.length)
+-
+-            function pickNext(): void {
+-                if (mascots.length <= 1)
+-                    return;
+-                mascotIdx = (mascotIdx + 1 + Math.floor(Math.random() * (mascots.length - 1))) % mascots.length;
+-            }
+-
+-            width: 140
+-            height: 108
+-            anchors.right: nowPlaying.right
+-            y: nowPlaying.y + nowPlaying.headerDividerY - height
+-            visible: nowPlaying.hasPlayer && nowPlaying.trackTitle !== "Aucune lecture"
+-            playing: visible && nowPlaying.isPlaying
+-            asynchronous: true
+-            source: mascots[mascotIdx]
+-            fillMode: AnimatedImage.PreserveAspectFit
+-            horizontalAlignment: Image.AlignRight
+-            verticalAlignment: Image.AlignBottom
+-            z: 2
+-
+-            Connections {
+-                target: nowPlaying
+-                function onTrackKeyChanged(): void {
+-                    danceMascot.pickNext();
+-                }
+-                function onShowLyricsChanged(): void {
+-                    danceMascot.pickNext();
+-                }
+-            }
+-        }
+-
+         DesktopNowPlaying {
+             id: nowPlaying
+             x: 110
+--- a/modules/background/DepthClock.qml
++++ b/modules/background/DepthClock.qml
+@@ -18,9 +18,9 @@
+     property bool clockEnabled: true
+     property bool depthEffectEnabled: true
+     property string depthMode: "auto"     // "auto", "random", "fixed"
+-    property string clockStyle: "ios"     // "ios", "cyberpunk", "minimal", "kanji", "neon"
++    property string clockStyle: "ios"     // "ios", "cyberpunk", "minimal", "neon"
+     property string clockSize: "standard" // "mini", "compact", "standard", "large", "huge"
+-    property string aiModel: "birefnet-general" // "birefnet-general", "bria-rmbg", "isnet-anime", "isnet-general-use", "u2net", "silueta"
++    property string aiModel: "birefnet-general" // "birefnet-general", "bria-rmbg", "isnet-general-use", "u2net", "silueta"
+ 
+     // Cutout state
+     readonly property string wallHash: root.wallpaperPath ? Qt.md5(root.wallpaperPath + "_" + root.aiModel) : ""
+@@ -344,7 +344,6 @@
+                 switch (root.clockStyle) {
+                     case "cyberpunk": return cyberpunkStyle;
+                     case "minimal":   return minimalStyle;
+-                    case "kanji":     return kanjiStyle;
+                     case "neon":      return neonStyle;
+                     case "ios":
+                     default:          return iosStyle;
+@@ -433,32 +432,6 @@
+                 }
+             }
+         }
+-
+-        // ==========================================
+-        // STYLE 4 : KANJI ANIME
+-        // ==========================================
+-        Component {
+-            id: kanjiStyle
+-
+-            Column {
+-                spacing: Math.round(root.height * 0.006)
+-
+-                StyledText {
+-                    anchors.horizontalCenter: parent.horizontalCenter
+-                    text: `令和 • ${Time.date.toLocaleDateString(Qt.locale("ja_JP"), "M月d日 (ddd)")}`
+-                    font: Tokens.font.clock.size(Math.round(root.height * root.sizeScale * 0.15)).weight(Font.Bold).build()
+-                    color: Colours.palette.m3secondary
+-                    opacity: 0.95
+-                }
+-
+-                StyledText {
+-                    anchors.horizontalCenter: parent.horizontalCenter
+-                    text: `${Time.hourStr}:${Time.minuteStr}`
+-                    font: Tokens.font.clock.size(Math.round(root.height * root.sizeScale)).weight(Font.ExtraBold).build()
+-                    color: Colours.palette.m3primary
+-                }
+-            }
+-        }
+ 
+         // ==========================================
+         // STYLE 5 : NEON SYNTHWAVE

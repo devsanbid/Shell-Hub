@@ -1,0 +1,12 @@
+diff -ruN a/home/.config/quickshell/services/PolkitService.qml b/home/.config/quickshell/services/PolkitService.qml
+--- a/home/.config/quickshell/services/PolkitService.qml	2026-12-07 00:40:58.893935174 -0800
++++ b/home/.config/quickshell/services/PolkitService.qml	2026-12-07 04:05:48.460519639 -0800
+@@ -38,7 +38,7 @@
+     // It has been answered, either way; the island closes.
+     signal settled()
+ 
+-    readonly property string fallback: "/usr/lib/polkit-kde-authentication-agent-1"
++    readonly property string fallback: "/usr/libexec/kf6/polkit-kde-authentication-agent-1"
+     readonly property int tries: 3
+     property int tried: 0
+ 

@@ -1,0 +1,39 @@
+diff -ruN a/.config/hypr/hyprland.conf b/.config/hypr/hyprland.conf
+--- a/.config/hypr/hyprland.conf	2026-12-07 04:05:06.939298599 -0800
++++ b/.config/hypr/hyprland.conf	2026-12-07 04:05:06.940230445 -0800
+@@ -7,7 +7,7 @@
+ 
+ 
+ # -- execute at launch --
+-exec-once = swww-daemon
++exec-once = awww-daemon
+ exec-once = waybar
+ exec-once = hypridle
+ 
+@@ -104,7 +104,7 @@
+ bind = $mainMod SHIFT, B, exec, ~/.config/waybar/launch.sh
+ bind = $mainMod, B, exec, killall -SIGUSR1 waybar 
+ 
+-# wallpaper/swww
++# wallpaper/awww
+ bind = $mainMod, W, exec, ~/.config/hypr/scripts/wallpaper.sh
+ 
+ # wlogout
+diff -ruN a/.config/hypr/scripts/wallpaper.sh b/.config/hypr/scripts/wallpaper.sh
+--- a/.config/hypr/scripts/wallpaper.sh	2026-12-07 04:05:06.941666965 -0800
++++ b/.config/hypr/scripts/wallpaper.sh	2026-12-07 04:05:06.942482160 -0800
+@@ -46,12 +46,12 @@
+ # (cava needs to manually be restarted)
+ ln -sf "$HOME/.cache/wal/cava-colors" "$HOME/.config/cava/config"
+ 
+-# switch to new wallpaper with swww
++# switch to new wallpaper with awww
+ transition_type="grow"
+ #transition_type="wipe"
+ # transition_type="random"
+ 
+-swww img $wallpaper \
++awww img $wallpaper \
+     --transition-type=$transition_type \
+     --transition-pos top-right
+ 

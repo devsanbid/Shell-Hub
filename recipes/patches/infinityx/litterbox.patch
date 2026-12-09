@@ -1,0 +1,89 @@
+diff -ruN a/hypr/hyprland/scripts/snip_to_search.sh b/hypr/hyprland/scripts/snip_to_search.sh
+--- a/hypr/hyprland/scripts/snip_to_search.sh	2026-12-07 00:40:01.683088842 -0800
++++ b/hypr/hyprland/scripts/snip_to_search.sh	2026-12-07 20:38:36.709640024 -0800
+@@ -1,5 +1,12 @@
+ #!/usr/bin/env bash
+ grim -g "$(slurp)" /tmp/image.png
+-imageLink=$(curl -sF files[]=@/tmp/image.png 'https://uguu.se/upload' | jq -r '.files[0].url')
+-xdg-open "https://lens.google.com/uploadbyurl?url=${imageLink}"
++# shell-hub: uguu.se no longer resolves. litterbox.catbox.moe keeps the image for 1 h and answers
++# with its URL as plain text.
++imageLink=$(curl -sF reqtype=fileupload -F time=1h -F fileToUpload=@/tmp/image.png 'https://litterbox.catbox.moe/resources/internals/api.php')
++imageLink=${imageLink//[[:space:]]/}
+ rm /tmp/image.png
++if [[ $imageLink =~ ^https://[A-Za-z0-9.-]+/[A-Za-z0-9._-]+$ ]]; then
++    xdg-open "https://lens.google.com/uploadbyurl?url=${imageLink}"
++else
++    notify-send "Google Lens" "Image upload failed"
++fi
+diff -ruN a/hypr/README.md b/hypr/README.md
+--- a/hypr/README.md	2026-12-07 00:40:01.682448208 -0800
++++ b/hypr/README.md	2026-12-07 20:38:36.709660424 -0800
+@@ -38,7 +38,7 @@
+ ## Notes on scripts
+ 
+ - `hyprland/scripts/snip_to_search.sh` (bind `Super+Shift+A` when the shell is not running)
+-  **uploads the screenshot you select to the third-party host uguu.se** and opens the resulting
++  **uploads the screenshot you select to the third-party host litterbox.catbox.moe (kept 1 hour)** and opens the resulting
+   link in Google Lens. See `../docs/installation.md`, "Known limitations".
+ - `hyprland/scripts/ai/*` need a running `ollama` (optional).
+ - `hyprland/scripts/ai/license_show-loaded-ollama-models.txt` is the Apache-2.0 licence text of the upstream script next to it.
+diff -ruN a/shell/docs/settings/infinity-suite.md b/shell/docs/settings/infinity-suite.md
+--- a/shell/docs/settings/infinity-suite.md	2026-12-07 20:38:36.692092222 -0800
++++ b/shell/docs/settings/infinity-suite.md	2026-12-07 20:38:36.709776035 -0800
+@@ -487,7 +487,7 @@
+ | Wallpaper selector > Use system file picker | Uses the system file picker instead of the built-in selector. | `false` | `wallpaperSelector.useSystemFileDialog` |
+ 
+ 
+-Region selector actions use external tools: `grim` (capture), `magick` (ImageMagick, cropping), `wl-copy` (wl-clipboard), `tesseract` (text recognition), `swappy` or `satty` (annotation, see `regionSelector.annotation.useSatty`), `wf-recorder` (screen recording), and `curl` with `jq` for image search. **Image search uploads the cropped picture to a public file host (`uguu.se`) and opens the search engine with its address.** Do not use it on private content. A missing tool disables only that action. See the [tour](../tour.md#region-selector-and-screenshots).
++Region selector actions use external tools: `grim` (capture), `magick` (ImageMagick, cropping), `wl-copy` (wl-clipboard), `tesseract` (text recognition), `swappy` or `satty` (annotation, see `regionSelector.annotation.useSatty`), `wf-recorder` (screen recording), and `curl` for image search. **Image search uploads the cropped picture to a public file host (`litterbox.catbox.moe`, kept 1 hour) and opens the search engine with its address.** Do not use it on private content. A missing tool disables only that action. See the [tour](../tour.md#region-selector-and-screenshots).
+ 
+ ## Navigation
+ 
+diff -ruN a/shell/docs/tour.md b/shell/docs/tour.md
+--- a/shell/docs/tour.md	2026-12-07 20:38:36.692187603 -0800
++++ b/shell/docs/tour.md	2026-12-07 20:38:36.709694274 -0800
+@@ -187,7 +187,7 @@
+ | Results | Screenshot: copied to the clipboard, and saved when `screenSnip.savePath` is set. Search: the cropped picture is **uploaded to a public file host and opened in the search engine** (see below). OCR: recognised text copied. Record: saved in `screenRecord.savePath`. |
+ | Configured in | [Tools > Region selector](settings/infinity-suite.md#tools-overlays-and-tools); save paths in [Services](settings/infinity-suite.md#services) |
+ 
+-Tools used: `grim`, `magick`, `wl-copy`, `tesseract`, `swappy` or `satty`, `wf-recorder`, `curl`, `jq`. Image search uploads to `uguu.se`; do not use it for private content.
++Tools used: `grim`, `magick`, `wl-copy`, `tesseract`, `swappy` or `satty`, `wf-recorder`, `curl`, `jq`. Image search uploads to `litterbox.catbox.moe` (kept 1 hour); do not use it for private content.
+ 
+ ## Screen translator
+ 
+diff -ruN a/shell/modules/common/models/gCloud/GCloudVision.qml b/shell/modules/common/models/gCloud/GCloudVision.qml
+--- a/shell/modules/common/models/gCloud/GCloudVision.qml	2026-12-07 00:40:01.693566385 -0800
++++ b/shell/modules/common/models/gCloud/GCloudVision.qml	2026-12-07 20:38:36.709623423 -0800
+@@ -12,7 +12,7 @@
+ 
+     readonly property string imageBase64FilePath: `${Directories.screenshotTemp}/vision_base64.txt`
+     readonly property string payloadFilePath: `${Directories.screenshotTemp}/vision_payload.json`
+-    property string uploadEndpoint: "https://uguu.se/upload"
++    property string uploadEndpoint: "https://litterbox.catbox.moe/resources/internals/api.php" // shell-hub: was uguu.se (gone); not used here
+ 
+     property bool tokenReady: GoogleCloud.tokenReady
+     property bool onlineImageReady: false
+diff -ruN a/shell/modules/common/utils/ScreenshotAction.qml b/shell/modules/common/utils/ScreenshotAction.qml
+--- a/shell/modules/common/utils/ScreenshotAction.qml	2026-12-07 00:40:01.693827067 -0800
++++ b/shell/modules/common/utils/ScreenshotAction.qml	2026-12-07 20:38:36.709601523 -0800
+@@ -23,7 +23,9 @@
+     }
+ 
+     property string imageSearchEngineBaseUrl: Config.options.search.imageSearch.imageSearchEngineBaseUrl
+-    property string fileUploadApiEndpoint: "https://uguu.se/upload"
++    // shell-hub: uguu.se no longer resolves. litterbox.catbox.moe keeps the upload for 1 h and
++    // answers with its URL as plain text.
++    property string fileUploadApiEndpoint: "https://litterbox.catbox.moe/resources/internals/api.php"
+ 
+     function getCommand(x, y, width, height, screenshotPath, action, saveDir = "") {
+         // Set command for action
+@@ -38,7 +40,7 @@
+         const cleanup = `rm '${StringUtils.shellSingleQuoteEscape(screenshotPath)}'`
+         const slurpRegion = `${rx},${ry} ${rw}x${rh}`
+         const uploadAndGetUrl = (filePath) => {
+-            return `curl -sF files[]=@'${StringUtils.shellSingleQuoteEscape(filePath)}' ${root.fileUploadApiEndpoint} | jq -r '.files[0].url'`
++            return `curl -sF reqtype=fileupload -F time=1h -F fileToUpload=@'${StringUtils.shellSingleQuoteEscape(filePath)}' ${root.fileUploadApiEndpoint}`
+         }
+         const annotationCommand = `${Config.options.regionSelector.annotation.useSatty ? "satty" : "swappy"} -f -`;
+         switch (action) {

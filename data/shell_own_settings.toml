@@ -1,0 +1,280 @@
+# Each shell's own settings window, menus and panels: the settings center's
+# "Shell's own settings" button (sidebar, under the active shell, and Home)
+# opens them. The first entry is the main one; the rest are in its menu.
+#
+#   label     shown in the menu
+#   cmd       run through sh inside Hyprland (like a keybind), so it gets the
+#             session's environment (omarchy's OMARCHY_PATH and so on)
+#   running   true = it talks to the running shell, so it's only offered
+#             while that shell is the active one
+#
+# Shells with no settings window list their closest tools. Researched
+# 2026-12-08 from each shell's staged source (build/niri-survey/<id>.md,
+# "Own settings").
+
+[almenscorner]
+open = [
+  { label = "Settings app", cmd = "qs -p $HOME/.config/quickshell/ii/settings.qml", running = false },
+  { label = "Quick toggles (right sidebar)", cmd = "qs -c ii ipc call sidebarRight toggle", running = true },
+  { label = "Left sidebar", cmd = "qs -c ii ipc call sidebarLeft toggle", running = true },
+]
+
+[ambxst]
+open = [
+  { label = "Settings", cmd = "ambxst run config", running = true },
+  { label = "Dashboard", cmd = "ambxst run dashboard", running = true },
+  { label = "Tools", cmd = "ambxst run tools", running = true },
+]
+
+[ancient]
+# no settings window (its settings are ~/.config/ancient-shell/config.json)
+open = [
+  { label = "Control center", cmd = "qs -c ancient ipc call shell control", running = true },
+  { label = "Dashboard", cmd = "qs -c ancient ipc call shell dashboard", running = true },
+]
+
+[ano-shell]
+open = [
+  { label = "Settings (Nexus)", cmd = "qs -c ano-shell ipc call nexus open", running = true },
+  { label = "Dashboard", cmd = "qs -c ano-shell ipc call drawers toggle dashboard", running = true },
+]
+
+[anserin]
+# `anserin msg` starts Anserin's daemon if it isn't running, so only while active
+open = [
+  { label = "Settings (guide)", cmd = "$HOME/.local/share/anserin/bin/anserin msg toggle guide", running = true },
+  { label = "Control center", cmd = "$HOME/.local/share/anserin/bin/anserin msg toggle controlcenter", running = true },
+  { label = "System panel", cmd = "$HOME/.local/share/anserin/bin/anserin msg toggle system", running = true },
+]
+
+[archeclipse]
+open = [
+  { label = "Settings", cmd = "qs -p $HOME/.config/quickshell/archeclipse ipc call bar showWidget SettingsWidget \"$(hyprctl activeworkspace -j | jq -r .monitor)\"", running = true },
+  { label = "Quick settings", cmd = "qs -p $HOME/.config/quickshell/archeclipse ipc call bar toggleControl", running = true },
+  { label = "Left panel", cmd = "qs -p $HOME/.config/quickshell/archeclipse ipc call bar toggleLeftPanel \"$(hyprctl activeworkspace -j | jq -r .monitor)\"", running = true },
+]
+
+[ax-shell]
+open = [
+  { label = "Settings", cmd = "export GI_TYPELIB_PATH=$HOME/.local/lib64/girepository-1.0 LD_LIBRARY_PATH=$HOME/.local/lib64:$LD_LIBRARY_PATH PATH=$HOME/.local/bin:$PATH; exec python3 $HOME/.config/Ax-Shell/config/config.py", running = false },
+  { label = "Dashboard", cmd = "$HOME/.local/bin/fabric-cli exec ax-shell 'notch.open_notch(\"dashboard\")'", running = true },
+  { label = "Toolbox", cmd = "$HOME/.local/bin/fabric-cli exec ax-shell 'notch.open_notch(\"tools\")'", running = true },
+  { label = "Wallpapers", cmd = "$HOME/.local/bin/fabric-cli exec ax-shell 'notch.open_notch(\"wallpapers\")'", running = true },
+]
+
+[caelestia]
+open = [
+  { label = "Settings (Nexus)", cmd = "caelestia shell nexus open", running = true },
+  { label = "Dashboard", cmd = "caelestia shell drawers toggle dashboard", running = true },
+  { label = "Utilities", cmd = "caelestia shell drawers toggle utilities", running = true },
+]
+
+[colorshell]
+# no settings window (its options are ~/.config/colorshell/config.json)
+open = [
+  { label = "Control center", cmd = "colorshell toggle -w control-center", running = true },
+  { label = "Notifications and calendar", cmd = "colorshell toggle -w center-window", running = true },
+  { label = "App runner", cmd = "colorshell runner", running = true },
+]
+
+[cykler-caelestia]
+open = [
+  { label = "Settings (Nexus)", cmd = "caelestia shell nexus open", running = true },
+  { label = "Dashboard", cmd = "caelestia shell drawers toggle dashboard", running = true },
+  { label = "Utilities", cmd = "caelestia shell drawers toggle utilities", running = true },
+]
+
+[darkshadow]
+open = [
+  { label = "Settings", cmd = "$HOME/.local/share/darkshadow/bin/rice-settings", running = false },
+  { label = "Control center", cmd = "$HOME/.local/share/darkshadow/bin/rice-cc open", running = true },
+  { label = "Quick switches", cmd = "$HOME/.local/share/darkshadow/bin/rice-dashboard open control", running = true },
+  { label = "Wallpaper picker", cmd = "$HOME/.local/share/darkshadow/bin/rice-dashboard wallpaper", running = true },
+]
+
+[dhrruvsharma]
+open = [
+  { label = "Customizer", cmd = "qs -c dhrruvsharma ipc call customizer toggle", running = true },
+  { label = "Control center", cmd = "qs -c dhrruvsharma ipc call controlCenter changeVisible", running = true },
+]
+
+[dux]
+open = [
+  { label = "Settings", cmd = "$HOME/.local/bin/dms ipc call settings focusOrToggle", running = true },
+  { label = "Control center", cmd = "$HOME/.local/bin/dms ipc call control-center toggle", running = true },
+  { label = "Dashboard", cmd = "$HOME/.local/bin/dms ipc call dash toggle \"\"", running = true },
+]
+
+[end-4]
+open = [
+  { label = "Settings app", cmd = "qs -p $HOME/.config/quickshell/ii/settings.qml", running = false },
+  { label = "Quick toggles (right sidebar)", cmd = "qs -c ii ipc call sidebarRight toggle", running = true },
+  { label = "Left sidebar", cmd = "qs -c ii ipc call sidebarLeft toggle", running = true },
+]
+
+[end4-pc]
+open = [
+  { label = "Settings", cmd = "qs -c end4-pC ipc call settings toggle", running = true },
+  { label = "Quick toggles (right sidebar)", cmd = "qs -c end4-pC ipc call sidebarRight toggle", running = true },
+  { label = "Left sidebar", cmd = "qs -c end4-pC ipc call sidebarLeft toggle", running = true },
+]
+
+[gdots]
+# no settings window
+open = [
+  { label = "Power menu", cmd = "$HOME/.local/share/gdots/bin/powermenu", running = false },
+]
+
+[hyde]
+# rofi menus
+open = [
+  { label = "Theme", cmd = "hyde-shell theme.select", running = false },
+  { label = "Wallpaper", cmd = "hyde-shell wallpaper -GS", running = false },
+  { label = "Wallbash mode", cmd = "hyde-shell wallbashtoggle -m", running = false },
+  { label = "Animations", cmd = "hyde-shell animations --select", running = false },
+  { label = "Lock screen layout", cmd = "hyde-shell hyprlock --select", running = false },
+]
+
+[hyprdesk]
+open = [
+  { label = "Settings", cmd = "$HOME/.local/bin/hyprdesk settings", running = true },
+  { label = "Desktop mode", cmd = "$HOME/.local/bin/hyprdesk toggle", running = true },
+]
+
+[impasto]
+open = [
+  { label = "Settings", cmd = "hyprctl dispatch 'hl.dsp.global(\"quickshell:settings\")'", running = true },
+  { label = "Quick settings", cmd = "qs -c impasto ipc call panel open controls", running = true },
+  { label = "Launcher", cmd = "qs -c impasto ipc call panel open launcher", running = true },
+]
+
+[infinityx]
+open = [
+  { label = "Settings app", cmd = "qs -p $HOME/.config/quickshell/infinityx/settings.qml", running = false },
+  { label = "Start menu", cmd = "qs -c infinityx ipc call startMenu toggle", running = true },
+  { label = "Quick toggles (right sidebar)", cmd = "qs -c infinityx ipc call sidebarRight toggle", running = true },
+]
+
+[kooldots]
+# rofi menus
+open = [
+  { label = "Quick settings", cmd = "$HOME/.config/hypr/scripts/Kool_Quick_Settings.sh", running = true },
+  { label = "Waybar layout", cmd = "$HOME/.config/hypr/scripts/WaybarLayout.sh", running = true },
+  { label = "Waybar style", cmd = "$HOME/.config/hypr/scripts/WaybarStyles.sh", running = true },
+  { label = "Animations", cmd = "$HOME/.config/hypr/scripts/Animations.sh", running = true },
+  { label = "Wallpaper", cmd = "$HOME/.config/hypr/scripts/WallpaperSelect.sh", running = true },
+]
+
+[kooldots-niri]
+open = [
+  { label = "Noctalia settings", cmd = "noctalia msg settings-toggle", running = true },
+  { label = "Control center", cmd = "noctalia msg panel-toggle control-center", running = true },
+  { label = "KoolDots quick settings", cmd = "$HOME/.config/hypr/scripts/Kool_Quick_Settings.sh", running = true },
+]
+
+[lierb]
+# no settings window
+open = [
+  { label = "Power menu", cmd = "wlogout -b 2", running = false },
+]
+
+# linuxmobile: nothing to open (no settings window; its theme script reads a
+# file upstream never ships)
+
+[lyne]
+open = [
+  { label = "Settings", cmd = "qs -c lyne ipc call settings toggle", running = true },
+  { label = "Dashboard", cmd = "qs -c lyne ipc call dashboard toggle \"\"", running = true },
+  { label = "Quick settings", cmd = "qs -c lyne ipc call quicksettings toggle \"\"", running = true },
+]
+
+[matt-ftw]
+open = [
+  { label = "Settings", cmd = "qs -c noctalia-shell ipc call settings toggle", running = true },
+  { label = "Control center", cmd = "qs -c noctalia-shell ipc call controlCenter toggle", running = true },
+]
+
+[maximal]
+open = [
+  { label = "Control center", cmd = "qs -p $HOME/.config/hypr/rices/maximal/shell ipc call state toggle control", running = true },
+  { label = "Dashboard", cmd = "qs -p $HOME/.config/hypr/rices/maximal/shell ipc call state toggle dashboard", running = true },
+  { label = "Launcher", cmd = "qs -p $HOME/.config/hypr/rices/maximal/shell ipc call state toggle launcher", running = true },
+]
+
+[midnight-shell]
+open = [
+  { label = "Settings (Nexus)", cmd = "caelestia shell nexus open", running = true },
+  { label = "Dashboard", cmd = "caelestia shell drawers toggle dashboard", running = true },
+  { label = "Utilities", cmd = "caelestia shell drawers toggle utilities", running = true },
+]
+
+[ml4w]
+open = [
+  { label = "Sidebar (quick settings)", cmd = "qs -c ml4w ipc call sidebar toggle", running = true },
+  { label = "Welcome app", cmd = "qs -c ml4w ipc call welcome toggle", running = true },
+]
+
+[noctalia]
+open = [
+  { label = "Settings", cmd = "noctalia msg settings-toggle", running = true },
+  { label = "Control center", cmd = "noctalia msg panel-toggle control-center", running = true },
+]
+
+[omarchy]
+open = [
+  { label = "Omarchy menu", cmd = "env OMARCHY_PATH=$HOME/.local/share/omarchy PATH=$HOME/.local/share/omarchy/bin:$PATH omarchy-menu toggle root", running = true },
+  { label = "Setup", cmd = "env OMARCHY_PATH=$HOME/.local/share/omarchy PATH=$HOME/.local/share/omarchy/bin:$PATH omarchy-menu toggle setup", running = true },
+  { label = "Appearance", cmd = "env OMARCHY_PATH=$HOME/.local/share/omarchy PATH=$HOME/.local/share/omarchy/bin:$PATH omarchy-menu toggle appearance", running = true },
+]
+
+[panacea]
+open = [
+  { label = "Settings", cmd = "qs -p $HOME/.config/panacea ipc call pill settings", running = true },
+  { label = "Control center", cmd = "qs -p $HOME/.config/panacea ipc call pill controls", running = true },
+  { label = "Launcher", cmd = "qs -p $HOME/.config/panacea ipc call pill launcher", running = true },
+]
+
+[pentad]
+open = [
+  { label = "Settings", cmd = "qs ipc --path $HOME/.local/share/pentad/dist/quickshell call pentad request settings '{}'", running = true },
+  { label = "Control center", cmd = "$HOME/.local/share/pentad/scripts/pentad panel right toggle --development", running = true },
+  { label = "Tools", cmd = "$HOME/.local/share/pentad/scripts/pentad panel left toggle --development", running = true },
+]
+
+[pocket]
+open = [
+  { label = "Settings", cmd = "qs -c pocket ipc call notch settings", running = true },
+  { label = "Control center", cmd = "qs -c pocket ipc call notch control", running = true },
+  { label = "Command menu", cmd = "qs -c pocket ipc call notch open cmd", running = true },
+]
+
+[r7rainz]
+open = [
+  { label = "Settings", cmd = "qs -c noctalia-shell ipc call settings toggle", running = true },
+  { label = "Control center", cmd = "qs -c noctalia-shell ipc call controlCenter toggle", running = true },
+]
+
+[ryoku]
+open = [
+  { label = "Ryoku Hub", cmd = "ryoku-shell hub open", running = true },
+  { label = "Quick settings", cmd = "ryoku-shell quicksettings", running = true },
+]
+
+[shiori]
+open = [
+  { label = "Settings", cmd = "qs -c shiori ipc call settings toggle", running = true },
+]
+
+[x-shell]
+open = [
+  { label = "Settings", cmd = "qs -c x-shell ipc call deck open settings", running = true },
+  { label = "Dashboard", cmd = "qs -c x-shell ipc call dashboard toggle", running = true },
+  { label = "Summon", cmd = "qs -c x-shell ipc call summon toggle", running = true },
+]
+
+[zenith]
+open = [
+  { label = "Settings", cmd = "cd $HOME/.local/share/zenith-shell && export GI_TYPELIB_PATH=$HOME/.local/lib64/girepository-1.0 LD_LIBRARY_PATH=$HOME/.local/lib64:$LD_LIBRARY_PATH PATH=$HOME/.local/bin:$PATH && exec python3 -m settings", running = false },
+  { label = "Launcher and dashboard", cmd = "$HOME/.local/bin/fabric-cli exec zenith \"pill.open()\"", running = true },
+  { label = "Power menu", cmd = "$HOME/.local/bin/fabric-cli exec zenith \"pill.toggle_power_menu()\"", running = true },
+]

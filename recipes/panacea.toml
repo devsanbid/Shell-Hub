@@ -1,0 +1,91 @@
+id = "panacea"
+name = "Panacea"
+group = "shell"
+parent = ""
+upstream = "EnsixD/Panacea"
+commit = "1a132d310aacbc0af94b3ad827d3b34c0a144bce"
+license = "MIT"
+toolkit = "quickshell (QML) with QtWebEngine + Qt Multimedia; island/pill UI"
+description = "Panacea: no bar, one control surface (an island/pill). Own notifications, polkit, lock, OSD, clipboard UI and wallpaper carousel."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "No bar: one island that does everything"
+notes = """
+- Owns ~/.config/panacea (not quickshell/panacea): the scripts, the pill and settings.json all hard-code that path. Upstream's installer symlinks quickshell/panacea to it; the patch switches every `qs -c <abs path>` to `qs -p <abs path>` instead, so no second path is needed. settings.json is therefore edited in the staged copy while the profile is inactive.
+- No systemd: start.sh normally installs and starts panacea-shell.service in ~/.config/systemd/user. patches/panacea/fedora-nosystemd.patch makes PANACEA_SERVICE_PROCESS default to 1 so start.sh skips that branch and just `exec qs -p ~/.config/panacea`. Also /usr/lib64 for QtWebEngine.
+- Panacea's own updater (scripts/update.sh: git clone of EnsixD/Panacea + its install.sh over ~/.config, a GitHub version check at start and every 6 h) is switched off by no-updater.patch: `update.sh check|apply` only say "Updates come through shell-hub: shell-hub stage panacea", the timers are gone and Settings > System shows that line instead of the Check/Update buttons. terminal-shell.py still calls pacman/yay (not ported).
+- Password vault: the clipboard watcher that offers to save password-like copied text into the vault (vaultCapture) is off by default via vault-capture-off.patch, and its `wl-paste --watch` process only runs while it is on. The vault page itself (featVault) stays. Switch: Settings > Launcher in Panacea, or Clipboard in the settings center.
+- Idle: no idle daemon of its own, so the switcher's hypridle fallback runs (daemons.idle = false).
+- Hypr config autostarts hyprpaper, hyprsunset, udiskie, `foot --server` and cliphist watchers; it expects foot/footclient and yazi installed. The user keeps their own foot/fish/kitty configs, so footclient will use defaults.
+- Generated, user-local files (lua/binds_data.lua, monitors_data.lua, input_data.lua) are produced by the panel's settings via scripts/gen*.sh; all pcall-required, so absent is fine.
+- Russian comments/UI strings upstream; keyboard layouts default to us,ru in settings.json, but the shell-hub common layer sets input last.
+- Optional extras not taken: voxtype, SDDM/GRUB themes, mpvpaper live wallpapers.
+"""
+patches = [
+  "panacea/fedora-nosystemd.patch",
+  # password-vault clipboard watcher off by default (vaultCapture false; switch it on in
+  # Settings > Launcher or the settings center)
+  "panacea/vault-capture-off.patch",
+  # per-monitor-workspaces.patch: island lists its own monitor's workspaces, vertical island and settings preview show the name, Super+Tab overview lists this monitor's workspaces with digits by name (shell-hub's per-monitor workspace numbering)
+  "panacea/per-monitor-workspaces.patch",
+]
+
+[anime]
+# Not anime itself: the self-updater would reinstall the unpatched upstream over the profile.
+patches = ["panacea/no-updater.patch"]
+note = "self-updater off (scripts/update.sh check/apply, the 45 s and 6 h update-check timers, the Check/Update buttons in Settings > System): updates come through shell-hub re-staging"
+
+[[files]]
+from = "panacea"
+to = "panacea"
+
+[hypr]
+from = "hypr"
+format = "lua"
+entry = "hyprland.lua"
+common = true
+
+[run]
+start = ["$HOME/.config/panacea/scripts/start.sh"]
+stop = ["qs -p .*/\\.config/panacea", "panacea/scripts/start.sh"]
+# start.sh sets up the environment and ends with `exec qs -p "$conf"`
+[run.spawns]
+"$HOME/.config/panacea/scripts/start.sh" = "qs -p $HOME/.config/panacea"
+
+[daemons]
+notifications = true
+polkit = true
+idle = false
+wallpaper = true      # hyprpaper started by its hypr config + own carousel
+clipboard = true      # wl-paste | cliphist store in its autostart
+osd = true
+lock = true
+bar = true
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/panacea/settings.json"
+# keys shell.qml has but upstream settings.json lacks until the shell first writes it
+defaults = "recipes/data/panacea.defaults.json"
+
+[[features]]
+setting = "vaultCapture"
+section = "Clipboard"
+title = "Offer to save copied passwords"
+help = "Watches the clipboard and offers to save password-like text into Panacea's encrypted vault. Off by default in shell-hub (vault-capture-off.patch); Panacea's own switch is Settings > Launcher > Offer to save passwords from the clipboard."
+kind = "toggle"
+
+[[features]]
+id = "panacea-update"
+section = "Other"
+title = "Built-in updater is off"
+help = "Panacea's updater (scripts/update.sh) is switched off: updates come through shell-hub (shell-hub stage panacea), which keeps the profile's patches."
+
+[deps]
+dnf = ["eza", "ffmpeg", "fish", "foot", "iwd", "mpvpaper", "papirus-icon-theme", "power-profiles-daemon", "python3-secretstorage", "tesseract", "tesseract-langpack-rus", "udiskie", "wf-recorder", "wlsunset", "wtype", "bat", "bluez", "brightnessctl", "cava", "cliphist", "curl", "ddcutil", "fastfetch", "file", "git", "glib2", "google-noto-emoji-fonts", "google-noto-fonts-common", "google-noto-sans-cjk-fonts", "grim", "gvfs", "gvfs-mtp", "hypridle", "hyprland", "hyprpaper", "hyprsunset", "jetbrains-mono-fonts", "jq", "openssl", "os-prober", "pciutils", "playerctl", "python3", "python3-cryptography", "qt6-qtdeclarative", "qt6-qtmultimedia", "qt6-qtsvg", "qt6-qtwayland", "qt6-qtwebengine", "quickshell", "slurp", "swaylock", "tesseract-langpack-eng", "udisks2", "unzip", "upower", "util-linux", "wireplumber", "wl-clipboard", "xdg-utils", "yazi", "zoxide"]
+copr = [{ repo = "solopasha/hyprland", packages = [] }]
+local = [
+  { name = "JetBrainsMono Nerd Font", method = "download tarball to ~/.local/share/fonts/JetBrainsMono; fc-cache -f", url = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz", notes = "no nerd-font package in Fedora repos; jetbrains-mono-fonts is NOT a substitute for glyphs" },
+  { name = "Bibata cursor", method = "extract release tarball to ~/.local/share/icons", url = "https://github.com/ful1e5/Bibata_Cursor/releases", notes = "optional; installer uses Bibata-Modern-Classic" },
+  { name = "voxtype", method = "cargo install / GitHub release binary to ~/.local/bin", url = "https://github.com/peteonrails/voxtype", notes = "optional voice-to-text (right Alt). Not in Fedora." }
+]
+missing = ["voxtype"]

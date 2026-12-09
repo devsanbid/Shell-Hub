@@ -1,0 +1,42 @@
+# noctalia-greeter: greetd login screen. SYSTEM component (replaces the display manager):
+# never staged or switched; shell-hub only documents/installs it.
+id = "noctalia-greeter"
+name = "noctalia-greeter"
+group = "addon"
+parent = "noctalia"
+upstream = "noctalia-dev/noctalia-greeter"
+commit = "0561e79ee702c628e4facb1b510c8b851da4ca4b"
+license = "MIT"
+toolkit = "C++20 (own Wayland client + GLES renderer, NOT Qt/QML) + C wlroots 0.20 compositor; meson; runs under greetd"
+description = "greetd login screen matching Noctalia (system display-manager replacement; optional wallpaper/palette sync from Noctalia v5)"
+status = "draft"
+tagline = "Login screen that matches Noctalia"
+notes = """
+SYSTEM ADD-ON, DO NOT STAGE. It replaces the display manager: this PC currently uses GDM
+(`systemctl is-enabled gdm` = enabled, sddm absent), greetd and noctalia-greeter are not
+installed. Installing means: dnf install greetd + noctalia-greeter-git (COPR
+lionheartp/Hyprland, a dev snapshot) or a meson build into /usr (greetd runs as another
+user, so ~/.local does not work), `sudo noctalia-greeter-apply-appearance --setup-system`,
+set /etc/greetd/config.toml `command = /usr/bin/noctalia-greeter-session`, then swap
+`systemctl disable gdm && systemctl enable greetd` (keep a TTY open for the first try;
+upstream docs/user/installation.md has a safe handoff section). Needs root: the main
+session / the user does this by hand, shell-hub only reports the state. Sync with the
+running Noctalia is `noctalia msg greeter-sync`. No anime content (grepped).
+"""
+
+[addon]
+attach = "noctalia"
+system = true
+
+[app]
+install = "copr:lionheartp/Hyprland:noctalia-greeter-git"
+run = "noctalia msg greeter-sync"
+
+[deps]
+dnf = ["greetd", "dbus", "polkit", "xorg-x11-xinit"]
+copr = [{ repo = "lionheartp/Hyprland", packages = ["noctalia-greeter-git"] }]
+local = [
+  { name = "noctalia-greeter (source)", method = "meson setup build-release --prefix=/usr --buildtype=release && just build-release && sudo meson install -C build-release; then `sudo noctalia-greeter-apply-appearance --setup-system`", url = "https://github.com/noctalia-dev/noctalia-greeter", notes = "Fedora build deps are in upstream docs/user/building-from-source.md and all resolve in Fedora 45 (wlroots-devel is 0.20.2 = the required wlroots-0.20; libEGL-devel/mesa-libGLES-devel map to mesa-libEGL-devel/libglvnd-devel). Must install system-wide (greetd runs as another user) so ~/.local is not suitable; prefix /usr or /usr/local." },
+  { name = "Terra repository (alternative, third-party, not a COPR)", method = "sudo dnf install --nogpgcheck --repofrompath \"terra,https://repos.fyralabs.com/terra$releasever\" terra-release && sudo dnf install noctalia-greeter", url = "https://terrapkg.com", notes = "Upstream docs: tagged releases for Fedora 44+. Not verified for f45 here." }
+]
+missing = []

@@ -1,0 +1,53 @@
+# Apps that can draw the wallpaper in every shell, in place of each shell's
+# own (the Global page's Wallpapers card, "Drawn by"; global.lua
+# wallpaper.engine). While one draws, shell-hub's per-shell pictures and its
+# changer step aside (their settings are kept for when the shells draw
+# again), and the global accent still reaches each shell after a switch.
+# shellhub/wallpaper.py reads this; global_apply.lua starts the one in use at
+# each Hyprland start through `shell-hub wallpaper start-engine`.
+#
+#   title, by, license, repo   shown on the card and in the README credits
+#   sub          one line on what it draws
+#   needs        commands it needs (missing: the card shows `install`)
+#   install      how to install it (the installer's extra of the same id does it)
+#   start, stop  run through sh to start / stop it
+#   picker       opens its own picker
+#   config       its settings file under $XDG_CONFIG_HOME (JSON; dotted keys
+#                are nested objects)
+#   [<id>.always]  set in that file each time it starts (downloads and
+#                  automatic picture changes off)
+#   [<id>.first]   set only when missing; "{folder}" is the wallpaper
+#                  folder, and a path that doesn't exist is left out
+
+[skwd-wall]
+title = "skwd-wall"
+by = "liixini"
+license = "MIT"
+repo = "https://github.com/liixini/skwd-wall"
+sub = "Pictures and videos (it plays them), with its own picker and transitions"
+needs = ["skwd-wall-v2", "skwd-walld"]
+install = "sudo dnf copr enable piixini/skwd-wall-v2 && sudo dnf install skwd-wall-v2"
+# its user service (not enabled: started here, so it only runs in Hyprland);
+# it waits for the Wayland session itself (--wait-for-session)
+start = "systemctl --user start skwd-walld.service"
+stop = "systemctl --user stop skwd-walld.service"
+picker = "skwd-wall-v2"
+config = "skwd-wall-v2/config.json"
+
+[skwd-wall.always]
+# no online sources: Wallhaven's Anime category and Steam Workshop's Anime
+# and Girls ones are on by default (the download button only hides when
+# both sources are off)
+"features.wallhaven" = false
+"features.steam" = false
+"filterBar.show.download" = false
+"wallhaven.defaults.anime" = false
+# never rewrite the pictures: the optimizer turns PNG/JPEG into WebP and
+# moves the originals away; auto-recolor saves a copy next to each new one
+"performance.autoOptimizeImages" = false
+"performance.autoDeleteImageTrash" = false
+"effects.autoRecolor" = false
+
+[skwd-wall.first]
+"paths.wallpaper" = "{folder}"
+"paths.videoWallpaper" = "{folder}/Live"

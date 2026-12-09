@@ -1,0 +1,65 @@
+id = "lierb"
+name = "LierB dotfiles"
+group = "rice"
+parent = ""
+upstream = "LierB/dotfiles"
+commit = "d8c87da7bb43da2c1517d5c4be03a1b4bf1d9424"
+license = "NONE"
+toolkit = "Waybar + wofi + wlogout + hyprlock/hypridle (classic dotfiles, no shell framework); pywal for colors"
+description = "pywal rice: waybar, wofi, wlogout, hypridle (no license: local use only)"
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Simple Waybar and wofi in pywal colors"
+notes = """No license upstream, so local use only. Takes hypr (hyprland.conf converted to Lua by conf2lua), waybar, wofi, wlogout and wal/templates. Not taken: kitty, cava, btop, fastfetch, neofetch, zathura configs and .zshrc (user keeps theirs). swww-to-awww.patch changes swww-daemon/swww img to awww. Colors come from pywal (`wal`, pip install pywal16 into ~/.local, not in Fedora) via hypr/scripts/wallpaper.sh (SUPER+W): until it has been run once ~/.cache/wal does not exist and the waybar/wlogout CSS imports fail; upstream wallpapers were removed, so put images into ~/wallpapers first. Uses grimblast (not packaged on Fedora; add as a local script or swap for grim+slurp). The hard-coded monitor eDP-1 line is harmless on a desktop."""
+
+# per-monitor-workspaces.patch: waybar workspaces per output, labeled {name}, no persistent 1..5 (shell-hub's per-monitor workspace numbering)
+patches = ["lierb/swww-to-awww.patch", "lierb/per-monitor-workspaces.patch"]
+
+[[files]]
+from = ".config/waybar"
+to = "waybar"
+
+[[files]]
+from = ".config/wofi"
+to = "wofi"
+
+[[files]]
+from = ".config/wlogout"
+to = "wlogout"
+
+[[files]]
+from = ".config/wal"
+to = "wal"
+
+[hypr]
+format = "conf"
+from = ".config/hypr"
+entry = "hyprland.conf"
+common = true
+
+[run]
+# The colors come from pywal16 (pipx venv in ~/.local, `wal`). Until a wallpaper has been
+# picked nothing exists in ~/.cache/wal and the CSS imports fail (the bar didn't start in the
+# live test of 2026-12-07), so the first start makes a scheme: the last one (`wal -R`) or
+# the built-in base16-nord theme. Picking a wallpaper replaces it.
+start = ["awww-daemon", "sh -c 'c=\"$HOME/.cache/wal\"; w=\"$HOME/.local/bin/wal\"; if [ ! -f \"$c/colors-wlogout.css\" ] && [ -x \"$w\" ]; then if [ -f \"$c/colors.json\" ]; then \"$w\" -R -n -s -t -e -q; else \"$w\" --theme base16-nord -n -s -t -e -q; fi; fi; exec waybar'", "hypridle"]
+stop = ["^awww-daemon", "^waybar", "^hypridle"]
+
+[daemons]
+notifications = false
+polkit = false
+idle = true
+wallpaper = true
+clipboard = false
+osd = false
+lock = false
+bar = true
+
+[deps]
+dnf = ["grimblast", "zathura", "zsh-autosuggestions", "zsh-syntax-highlighting", "ImageMagick", "NetworkManager", "awww", "blueman", "btop", "cava", "fastfetch", "hypridle", "hyprland", "hyprlock", "jetbrains-mono-fonts", "kitty", "network-manager-applet", "nm-connection-editor", "pavucontrol", "waybar", "wlogout", "wofi", "zoxide", "zsh"]
+copr = [{ repo = "sdegler/hyprland", packages = ["grimblast"] }]
+local = [
+  { name = "pywal (wal)", method = "pip install --user pywal16 (maintained fork providing `wal`) or pywal", url = "https://github.com/eylles/pywal16", notes = "Fedora has no python3-pywal package; needed by wallpaper.sh and shell/kitty/waybar colors via ~/.cache/wal" },
+  { name = "oh-my-zsh", method = "sh -c \"$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)\" (installs to ~/.oh-my-zsh)", url = "https://ohmyz.sh", notes = ".zshrc sources $ZSH/oh-my-zsh.sh" },
+  { name = "zsh-autocomplete / fast-syntax-highlighting", method = "git clone into ~/.oh-my-zsh/custom/plugins", url = "https://github.com/marlonrichert/zsh-autocomplete and https://github.com/zdharma-continuum/fast-syntax-highlighting", notes = "referenced in .zshrc plugins list" }
+]
+missing = ["neofetch", "tty-clock, snake, 2048.c"]

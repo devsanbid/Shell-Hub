@@ -1,0 +1,263 @@
+--- a/modules/bar/components/workspaces/ActiveIndicator.qml
++++ b/modules/bar/components/workspaces/ActiveIndicator.qml
+@@ -10,16 +10,12 @@
+     id: root
+ 
+     required property int activeWsId
++    required property var wsIds
+     required property Repeater workspaces
+     required property Item mask
+     required property bool fullscreen
+ 
+-    readonly property int currentWsIdx: {
+-        let i = activeWsId - 1;
+-        while (i < 0)
+-            i += Config.bar.workspaces.shown;
+-        return i % Config.bar.workspaces.shown;
+-    }
++    readonly property int currentWsIdx: Math.max(0, wsIds.indexOf(activeWsId))
+ 
+     readonly property bool isHorizontal: Config.bar.position === "top" || Config.bar.position === "bottom"
+ 
+--- a/modules/bar/components/workspaces/OccupiedBg.qml
++++ b/modules/bar/components/workspaces/OccupiedBg.qml
+@@ -11,21 +11,20 @@
+ 
+     required property Repeater workspaces
+     required property var occupied
+-    required property int groupOffset
++    required property var wsIds
+ 
+     property list<var> pills: []
+ 
++    onWsIdsChanged: occupiedChanged()
+     onOccupiedChanged: {
+         if (!occupied)
+             return;
+         let count = 0;
+-        const start = groupOffset;
+-        const end = start + Config.bar.workspaces.shown;
+-        for (const [ws, occ] of Object.entries(occupied)) {
+-            if (ws > start && ws <= end && occ) {
+-                const isFirstInGroup = Number(ws) === start + 1;
+-                const isLastInGroup = Number(ws) === end;
+-                if (isFirstInGroup || !occupied[ws - 1]) {
++        // shell-hub: runs of neighbours in this monitor's list, not of consecutive ids
++        for (let i = 0; i < wsIds.length; i++) {
++            const ws = wsIds[i];
++            if (occupied[ws]) {
++                if (i === 0 || !occupied[wsIds[i - 1]]) {
+                     if (pills[count])
+                         pills[count].start = ws;
+                     else
+@@ -34,7 +33,7 @@
+                         }));
+                     count++;
+                 }
+-                if ((isLastInGroup || !occupied[ws + 1]) && pills[count - 1])
++                if ((i === wsIds.length - 1 || !occupied[wsIds[i + 1]]) && pills[count - 1])
+                     pills[count - 1].end = ws;
+             }
+         }
+@@ -57,10 +56,7 @@
+             readonly property bool isHorizontal: Config.bar.position === "top" || Config.bar.position === "bottom"
+ 
+             function getWsIdx(ws: int): int {
+-                let i = ws - 1;
+-                while (i < 0)
+-                    i += Config.bar.workspaces.shown;
+-                return i % Config.bar.workspaces.shown;
++                return root.wsIds.indexOf(ws);
+             }
+ 
+             anchors.horizontalCenter: isHorizontal ? undefined : root.horizontalCenter
+--- a/modules/bar/components/workspaces/Workspace.qml
++++ b/modules/bar/components/workspaces/Workspace.qml
+@@ -15,7 +15,7 @@
+     required property int index
+     required property int activeWsId
+     required property var occupied
+-    required property int groupOffset
++    required property int modelData
+ 
+     readonly property bool isWorkspace: true // Flag for finding workspace children
+     readonly property bool isHorizontal: Config.bar.position === "top" || Config.bar.position === "bottom"
+@@ -23,7 +23,7 @@
+     // Unanimated prop for others to use as reference
+     readonly property int size: isHorizontal ? (implicitWidth + (hasWindows ? Tokens.padding.extraSmall : 0)) : (implicitHeight + (hasWindows ? Tokens.padding.extraSmall : 0))
+ 
+-    readonly property int ws: groupOffset + index + 1
++    readonly property int ws: modelData
+     readonly property bool isOccupied: occupied[ws] ?? false
+     readonly property bool hasWindows: isOccupied && Config.bar.workspaces.showWindows && (Config.bar.workspaces.maxWindowIcons > 0)
+     readonly property bool focused: activeWsId === ws
+@@ -69,7 +69,7 @@
+             animate: true
+             text: {
+                 const ws = Hypr.workspaces.values.find(w => w.id === root.ws);
+-                const wsName = !ws || ws.name == root.ws ? root.ws : ws.name[0];
++                const wsName = !ws ? root.ws : ws.name;
+                 let displayName = wsName.toString();
+                 if (Config.bar.workspaces.capitalisation === BarWorkspaceCapitalisation.Upper) {
+                     displayName = displayName.toUpperCase();
+--- a/modules/bar/components/workspaces/Workspaces.qml
++++ b/modules/bar/components/workspaces/Workspaces.qml
+@@ -23,7 +23,8 @@
+             occ[ws.id] = ws.lastIpcObject.windows > 0;
+         return occ;
+     }
+-    readonly property int groupOffset: Math.floor((activeWsId - 1) / Config.bar.workspaces.shown) * Config.bar.workspaces.shown
++    // shell-hub: this monitor's own workspaces that exist (have windows or are on screen), by id
++    readonly property var wsIds: Hypr.workspaces.values.filter(w => w.id > 0 && w.monitor === Hypr.monitorFor(root.screen)).map(w => w.id).sort((a, b) => a - b)
+ 
+     property real blur: onSpecial ? 1 : 0
+ 
+@@ -58,7 +59,7 @@
+             sourceComponent: OccupiedBg {
+                 workspaces: workspaces
+                 occupied: root.occupied
+-                groupOffset: root.groupOffset
++                wsIds: root.wsIds
+             }
+         }
+ 
+@@ -75,12 +76,13 @@
+             Repeater {
+                 id: workspaces
+ 
+-                model: Config.bar.workspaces.shown
++                model: ScriptModel {
++                    values: root.wsIds
++                }
+ 
+                 Workspace {
+                     activeWsId: root.activeWsId
+                     occupied: root.occupied
+-                    groupOffset: root.groupOffset
+                 }
+             }
+         }
+@@ -93,6 +95,7 @@
+ 
+             sourceComponent: ActiveIndicator {
+                 activeWsId: root.activeWsId
++                wsIds: root.wsIds
+                 workspaces: workspaces
+                 mask: layout
+                 fullscreen: root.fullscreen
+--- a/modules/bar/Bar.qml
++++ b/modules/bar/Bar.qml
+@@ -177,8 +177,9 @@
+             const specialWs = mon?.lastIpcObject.specialWorkspace.name;
+             if (specialWs?.length > 0)
+                 Hypr.dispatch(Hypr.usingLua ? `hl.dsp.workspace.toggle_special("${specialWs.slice(8)}")` : `togglespecialworkspace ${specialWs.slice(8)}`);
+-            else if (angleDelta.y < 0 || mon.activeWorkspace?.id > 1)
+-                Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ workspace = "r${angleDelta.y > 0 ? "-" : "+"}1" })` : `workspace r${angleDelta.y > 0 ? "-" : "+"}1`);
++            else if (angleDelta.y < 0 || Hypr.workspaces.values.some(w => w.id > 0 && w.monitor === mon && w.id < (mon?.activeWorkspace?.id ?? 0)))
++                // shell-hub: m (this monitor's existing workspaces), not r (r+1 makes id + 1); up stops at its first one
++                Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ workspace = "m${angleDelta.y > 0 ? "-" : "+"}1" })` : `workspace m${angleDelta.y > 0 ? "-" : "+"}1`);
+         } else if ((isHorizontal ? pos < screen.width / 2 : pos < screen.height / 2) && Config.bar.scrollActions.volume) {
+             // Volume scroll on top half
+             if (angleDelta.y > 0)
+--- a/modules/windowinfo/Buttons.qml
++++ b/modules/windowinfo/Buttons.qml
+@@ -88,11 +88,13 @@
+         }
+ 
+         Repeater {
+-            model: 10
++            // shell-hub: the workspaces of the window's monitor, by id, each labeled by its name
++            // (ids like 111 or 211 are the workspace engine's, not workspace numbers)
++            model: Hypr.workspaces.values.filter(w => w.id > 0 && w.monitor === (root.client?.workspace?.monitor ?? Hypr.focusedMonitor)).sort((a, b) => a.id - b.id)
+ 
+             WButton {
+-                required property int index
+-                readonly property int wsId: Math.floor((Hypr.activeWsId - 1) / 10) * 10 + index + 1
++                required property var modelData
++                readonly property int wsId: modelData.id
+                 readonly property bool isCurrent: root.client?.workspace.id === wsId
+ 
+                 onClicked: {
+@@ -101,7 +103,7 @@
+ 
+                 color: isCurrent ? Colours.tPalette.m3surfaceContainerHighest : Colours.palette.m3tertiaryContainer
+                 textColor: isCurrent ? Colours.palette.m3onSurface : Colours.palette.m3onTertiaryContainer
+-                text: wsId
++                text: String(modelData.name || wsId).replace(/\uFEFF/g, "")
+                 disabled: isCurrent
+             }
+         }
+--- a/modules/windowinfo/Details.qml
++++ b/modules/windowinfo/Details.qml
+@@ -68,7 +68,8 @@
+     Detail {
+         icon: "workspaces"
+         // TRANSLATORS: %1 = workspace name, %2 = workspace id
+-        text: Tr.tr("Workspace: %1 (%2)").arg(root.client?.workspace.name ?? -1).arg(root.client?.workspace.id ?? -1)
++        // shell-hub: the name only; the id (111, 211 ...) is the workspace engine's
++        text: Tr.tr("Workspace: %1").arg(String(root.client?.workspace.name ?? -1).replace(/\uFEFF/g, ""))
+         color: Colours.palette.m3secondary
+     }
+ 
+--- a/modules/drawers/WorkspaceOverview.qml
++++ b/modules/drawers/WorkspaceOverview.qml
+@@ -33,6 +33,29 @@
+     visible: offsetScale < 0.999
+     opacity: 1 - offsetScale
+ 
++    // shell-hub: ids like 111 or 211 are the workspace engine's (monitor slot * 100 + row * 10
++    // + column), not 1..10. The list is this screen's workspaces in id order, plus one empty one
++    // to go to or drop a window on: the engine's next row after the last one with windows
++    // (S*100 + (row + 1)*10 + 1), or with plain ids the lowest free id.
++    readonly property var wsIds: {
++        const mine = Hyprland.workspaces.values.filter(w => w.id > 0 && w.monitor === Hypr.monitorFor(root.screen));
++        const ids = mine.map(w => w.id);
++        let free = 0;
++        if (Math.max(0, ...ids) >= 100) {
++            const last = Math.max(0, ...mine.filter(w => w.toplevels.values.length > 0).map(w => w.id));
++            if (last >= 100 && last % 100 < 90)
++                free = Math.floor(last / 10) * 10 + 11;
++        } else if (ids.length > 0) {
++            const used = Hyprland.workspaces.values.map(w => w.id);
++            free = 1;
++            while (used.includes(free))
++                free++;
++        }
++        if (free > 0 && !ids.includes(free))
++            ids.push(free);
++        return ids.sort((a, b) => a - b);
++    }
++
+     Behavior on offsetScale { Anim {} }
+ 
+     Item {
+@@ -57,12 +80,17 @@
+                 clip: true
+                 spacing: Tokens.spacing.medium
+ 
+-                model: 10
++                model: ScriptModel {
++                    values: root.wsIds
++                }
+ 
+                 delegate: Item {
+                     id: wsDelegate
+-                    required property int index
+-                    readonly property int workspaceId: index + 1
++                    required property int modelData
++                    readonly property int workspaceId: modelData
++                    // shell-hub: shown as its name without the U+FEFF marks; one not made yet gets
++                    // the name the engine will give it (its row)
++                    readonly property string wsName: String(Hyprland.workspaces.values.find(w => w.id === workspaceId)?.name ?? "").replace(/\uFEFF/g, "") || String(workspaceId >= 100 ? Math.floor(workspaceId % 100 / 10) : workspaceId)
+                     // Fallback to Hyprland.activeWorkspace if monitor activeWorkspace is not ready yet
+                     readonly property int activeWsId: Hypr.monitorFor(root.screen)?.activeWorkspace?.id ?? Hyprland.activeWorkspace?.id ?? 1
+                     readonly property bool isActive: activeWsId === workspaceId
+@@ -432,7 +460,7 @@
+                     StyledText {
+                         id: wsIdText
+                         visible: windowRepeater.count === 0
+-                        text: workspaceId.toString()
++                        text: wsDelegate.wsName
+                         font: Tokens.font.title.large
+                         color: isActive ? Colours.palette.m3primary : Colours.palette.m3onSurfaceVariant
+                         anchors.right: parent.right

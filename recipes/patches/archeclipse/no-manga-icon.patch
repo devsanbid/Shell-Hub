@@ -1,0 +1,11 @@
+diff -ruN a/.config/quickshell/archeclipse/theme/Icons.qml b/.config/quickshell/archeclipse/theme/Icons.qml
+--- a/.config/quickshell/archeclipse/theme/Icons.qml	2026-12-07 12:53:31.587070002 -0800
++++ b/.config/quickshell/archeclipse/theme/Icons.qml	2026-12-07 12:53:31.587397594 -0800
+@@ -240,7 +240,6 @@
+     readonly property string vscode: "\u{F0A1E}"
+     readonly property string lazygit: "\u{F02A2}"
+     readonly property string ethereum: "\u{ED58}"
+-    readonly property string manga: "\u{EAA4}"
+     readonly property string chatbot: "\u{EE0D}"
+     readonly property string puzzle: "\uF12E"
+ 

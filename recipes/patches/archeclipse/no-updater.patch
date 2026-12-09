@@ -1,0 +1,106 @@
+diff -ruN a/.config/hypr/config/scripts/updates_check.lua b/.config/hypr/config/scripts/updates_check.lua
+--- a/.config/hypr/config/scripts/updates_check.lua	2026-12-07 00:40:09.791644954 -0800
++++ b/.config/hypr/config/scripts/updates_check.lua	2026-12-07 12:34:30.324525634 -0800
+@@ -1,5 +1,9 @@
+ #!/usr/bin/env lua
+ 
++-- shell-hub: updates come through shell-hub (shell-hub stage archeclipse), so no git fetch and no
++-- "Pull Changes" notification that would run maintenance/update.py.
++do return end
++
+ local home = os.getenv("HOME") or ""
+ 
+ local function capture(command)
+diff -ruN a/.config/hypr/maintenance/install.py b/.config/hypr/maintenance/install.py
+--- a/.config/hypr/maintenance/install.py	2026-12-07 12:34:03.443568571 -0800
++++ b/.config/hypr/maintenance/install.py	2026-12-07 12:34:30.324463023 -0800
+@@ -159,6 +159,12 @@
+ 
+ 
+ def main() -> None:
++    # shell-hub: this copy is staged by shell-hub, which re-applies its patches (the anime removal among
++    # them). Installing would download ArchEclipse from GitHub over it, so it only says where updates come from.
++    print("Updates come through shell-hub: shell-hub stage archeclipse")
++    subprocess.run(["notify-send", "-a", "ArchEclipse", "ArchEclipse", "Updates come through shell-hub: shell-hub stage archeclipse"], check=False,
++                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
++    raise SystemExit(0)
+     conf_dir = Path.home() / "ArchEclipse"
+ 
+     try:
+diff -ruN a/.config/hypr/maintenance/update.py b/.config/hypr/maintenance/update.py
+--- a/.config/hypr/maintenance/update.py	2026-12-07 00:40:09.791817785 -0800
++++ b/.config/hypr/maintenance/update.py	2026-12-07 12:34:30.324503924 -0800
+@@ -190,6 +190,12 @@
+ 
+ 
+ def main() -> None:
++    # shell-hub: this copy is staged by shell-hub, which re-applies its patches (the anime removal among
++    # them). Updating would download ArchEclipse from GitHub over it, so it only says where updates come from.
++    print("Updates come through shell-hub: shell-hub stage archeclipse")
++    subprocess.run(["notify-send", "-a", "ArchEclipse", "ArchEclipse", "Updates come through shell-hub: shell-hub stage archeclipse"], check=False,
++                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
++    raise SystemExit(0)
+     maintenance_dir = Path.home() / ".config/hypr/maintenance"
+     if not maintenance_dir.exists():
+         print(f"Required local maintenance scripts not found in {maintenance_dir}.")
+diff -ruN a/.config/quickshell/archeclipse/widgets/leftPanel/GeneralTab.qml b/.config/quickshell/archeclipse/widgets/leftPanel/GeneralTab.qml
+--- a/.config/quickshell/archeclipse/widgets/leftPanel/GeneralTab.qml	2026-12-07 00:40:09.795779803 -0800
++++ b/.config/quickshell/archeclipse/widgets/leftPanel/GeneralTab.qml	2026-12-07 12:34:30.324706035 -0800
+@@ -75,19 +75,14 @@
+ 
+     // --- Update launcher (via the Hyprland dispatcher;
+     // bare `hyprctl dispatch exec` fails against the Lua registry) --
++    // shell-hub: updates come through shell-hub (it re-applies the anime removal), not git
+     function runUpdate() {
+-        try {
+-            Hyprland.dispatch("hl.dsp.exec_cmd('foot zsh -ic \"clear; archeclipse\"')");
+-            root.isUpdating = false;
+-            root.updateStatus = "Update started";
+-        } catch (e) {
+-            root.isUpdating = false;
+-            root.updateStatus = "Update failed";
+-            Notifications.notify({
+-                summary: "Launch Error",
+-                body: "Could not open foot with archeclipse."
+-            });
+-        }
++        root.isUpdating = false;
++        root.updateStatus = "Updates come through shell-hub: shell-hub stage archeclipse";
++        Notifications.notify({
++            summary: "ArchEclipse",
++            body: root.updateStatus
++        });
+     }
+     function doUpdate() {
+         root.isUpdating = true;
+@@ -132,17 +127,13 @@
+ 
+     // --- Init ---
+     Component.onCompleted: {
+-        root.isCheckingVersion = true;
+-        localHashProc.running = true;
++        // shell-hub: no version check against GitHub (updates come through shell-hub)
+         metaProc.running = true;
+         contributorsProc.running = true;
+     }
+ 
+     function checkVersions() {
+-        root.isCheckingVersion = true;
+-        root.currentVersion = "";
+-        root.remoteVersion = "";
+-        localHashProc.running = true;
++        root.updateStatus = "Updates come through shell-hub: shell-hub stage archeclipse";
+     }
+ 
+     // --- UI ---
+@@ -394,8 +385,9 @@
+                 }
+             }
+ 
+-            // ── Update footer ──
++            // ── Update footer ── (hidden: updates come through shell-hub)
+             Card {
++                visible: false
+                 width: parent.width
+                 height: updateCol.implicitHeight + Theme.pad * 2
+                 contentSpacing: Theme.spacing

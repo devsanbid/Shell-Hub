@@ -1,0 +1,135 @@
+# KoolDots (JaKooLit's Hyprland dots, plain upstream). Hyprland config is Lua.
+id = "kooldots"
+name = "KoolDots"
+group = "shell"
+parent = ""
+upstream = "LinuxBeginnings/Hyprland-Dots"
+commit = "170b69b846b1cd92ebc6d81c17393e17bed8d416"
+license = "GPL-3.0"
+toolkit = "Waybar + rofi + swaync + Quickshell (overview, qs-hyprview) + legacy AGS v1 (overview only) + wallust"
+description = "JaKooLit's Hyprland dots (Lua), waybar, swaync, rofi. Plain upstream; your tweaked variant is kooldots-niri."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "JaKooLit's KoolDots: Waybar, rofi and swaync"
+# dots-tui(-ubuntu-2404): a 17 MB PyInstaller build of KoolDots' installer/upgrader (no source in the repo, nothing
+# calls it); it git-pulls the dots, asks for sudo and clones Wallpaper-Bank, so it is not staged.
+delete = ["config/hypr/scripts/dots-tui", "config/hypr/scripts/dots-tui-ubuntu-2404"]
+notes = """
+Owns hypr (everything KoolDots keeps there: waybar/, rofi/, wallust/, scripts/)
+plus quickshell/overview and quickshell/qs-hyprview, which its startup runs.
+quickshell/qs-hyprview is also owned by kooldots-niri; the switcher moves it.
+NOT owned (you keep yours): swaync/, waybar-weather/, wlogout/, kitty, ghostty,
+starship, Kvantum, qt5ct/qt6ct, systemd/user, ags (legacy overview only).
+Without upstream's systemd/user drop-ins hyprpolkitagent/waybar start without
+KoolDots' unit tweaks; Polkit.sh and WaybarStartup.sh fall back to direct launch.
+The upstream tree has no Arch/yay calls in the startup path; no Fedora patch needed.
+Open: not run live yet; status stays draft until the main session tests a switch.
+"""
+
+# per-monitor-workspaces.patch: waybar workspaces per output, sorted by id, no persistent 1..5, icons for U+FEFF-marked names, overview cells are this monitor's workspaces by name (shell-hub's per-monitor workspace numbering)
+patches = ["kooldots/per-monitor-workspaces.patch"]
+
+[[files]]
+from = "config/quickshell/overview"
+to = "quickshell/overview"
+
+[[files]]
+from = "config/quickshell/qs-hyprview"
+to = "quickshell/qs-hyprview"
+
+[hypr]
+format = "lua"
+from = "config/hypr"
+entry = "hyprland.lua"
+common = true   # keeps your monitors, keyboard and cursor from the common layer
+
+[run]
+# `hyprctl reload` does not rerun KoolDots' login startup, so the switcher
+# starts what lua/startup.lua would.
+start = [
+  "$HOME/.config/hypr/scripts/WallpaperDaemon.sh",
+  "$HOME/.config/hypr/scripts/WaybarStartup.sh",
+  "$HOME/.config/hypr/scripts/Polkit.sh",
+  "nm-applet",
+  "systemctl --user start swaync.service || swaync",
+  "qs --log-rules qt.qpa.wayland.textinput.warning=false -c overview",
+  "qs --log-rules qt.qpa.wayland.textinput.warning=false -p $HOME/.config/quickshell/qs-hyprview",
+  "$HOME/.config/hypr/scripts/HypridleStartup.sh",
+  "$HOME/.config/hypr/scripts/LuaConfigWatch.sh",
+  "$HOME/.config/hypr/scripts/ClipboardWatcher.sh",
+]
+stop = [
+  "^waybar",
+  "^swaync$",
+  "^nm-applet",
+  "qs .*-c overview",
+  "^qs .*quickshell/qs-hyprview",
+  "^hypridle$",
+  "^awww-daemon",
+  "hypr/scripts/LuaConfigWatch.sh",
+  "hypr/scripts/ClipboardWatcher.sh",
+  "hypr/scripts/WaybarStartup.sh",
+  # playerctld was left running (live test 2026-12-07)
+  "playerctld",
+]
+# WallpaperDaemon.sh starts awww-daemon, Polkit.sh the systemd hyprpolkitagent
+# (or nothing if an agent runs), HypridleStartup.sh hypridle; all three exit.
+oneshot = [
+  "$HOME/.config/hypr/scripts/WallpaperDaemon.sh",
+  "$HOME/.config/hypr/scripts/Polkit.sh",
+  "$HOME/.config/hypr/scripts/HypridleStartup.sh",
+]
+
+[daemons]
+notifications = true   # swaync
+polkit = false         # Polkit.sh only starts/defers to hyprpolkitagent (systemd unit / fallback)
+idle = true            # HypridleStartup.sh
+wallpaper = true       # WallpaperDaemon.sh (awww)
+clipboard = true       # ClipboardWatcher.sh
+osd = false
+lock = true            # hyprlock
+bar = true             # waybar
+
+# shell-hub's common layer (monitors, input, cursor).
+[anime]
+# Not anime itself: no 'Update Available' prompt that sends you to KoolDots' own upgrade (copy.sh).
+patches = ["kooldots/no-updater.patch"]
+note = "KooLsDotsUpdate.sh (waybar custom module on-click: a GitHub version check with an 'Update Available' prompt) only says 'Updates come through shell-hub: shell-hub stage kooldots'. The real KoolDots upgrader, copy.sh (git pull + Wallpaper-Bank git clone into ~/Pictures/wallpapers), is at the repo root and is never staged or run. Left as is: hypr/scripts/Distro_update.sh (dnf system update), build-awww.sh and install-uv.sh (fetch program code only)."
+
+[[settings]]
+adapter = "lua_table"
+file = "~/.config/shell-hub/common/common_options.lua"
+repo = "common"
+sections = { enabled = "Monitors & input", start_fallback_daemons = "Daemons", shell_hub = "Other" }
+
+[[features]]
+id = "kooldots-config"
+section = "Other"
+title = "KoolDots settings"
+help = "KoolDots keeps its options in hl.config(...) Lua (hypr/UserConfigs/user_settings.lua), not plain data; edit that file or use its own rofi menus (Super+? keybind index)."
+
+
+# Symlinks KoolDots' installer makes (waybar layout and style choice, rofi wallpaper).
+[[links]]
+path = "hypr/waybar/config"
+target = "$HOME/.config/hypr/waybar/configs/TOP-Default-old-v4"
+
+[[links]]
+path = "hypr/waybar/style.css"
+target = "$HOME/.config/hypr/waybar/style/Colored-Translucent.css"
+
+[[links]]
+path = "hypr/rofi/.current_wallpaper"
+target = "$HOME/.config/hypr/wallpaper_effects/.wallpaper_current"
+
+
+[deps]
+dnf = ["ImageMagick", "SwayNotificationCenter", "adobe-source-code-pro-fonts", "awww", "bc", "brightnessctl", "btop", "cava", "cliphist", "curl", "ddcutil", "fastfetch", "findutils", "fira-code-fonts", "fontawesome-fonts-all", "gawk", "git", "gjs", "gnome-system-monitor", "google-droid-sans-fonts", "google-noto-color-emoji-fonts", "google-noto-emoji-fonts", "google-noto-sans-cjk-fonts", "grim", "gtk-layer-shell", "gvfs", "gvfs-mtp", "hypridle", "hyprland", "hyprlock", "hyprpolkitagent", "hyprsunset", "inxi", "jetbrains-mono-fonts", "jq", "kitty", "kvantum", "kvantum-qt5", "loupe", "lua", "mousepad", "mpv", "mpv-mpris", "nano", "network-manager-applet", "nvtop", "nwg-displays", "nwg-look", "openssl", "pamixer", "pavucontrol", "pipewire-alsa", "pipewire-utils", "pipx", "playerctl", "pulseaudio-utils", "python3-pip", "python3-pyquery", "python3-requests", "qalculate-gtk", "qt5-qtdeclarative", "qt5-qtquickcontrols2", "qt5ct", "qt6-qtdeclarative", "qt6-qtsvg", "qt6ct", "quickshell", "rofi", "rsync", "slurp", "socat", "swappy", "unzip", "util-linux", "uv", "uwsm", "wallust", "waybar", "wget2", "wl-clipboard", "wlogout", "xdg-user-dirs", "xdg-utils", "xfce-polkit", "yad", "yazi"]
+copr = [{ repo = "sdegler/hyprland", packages = ["cliphist", "hypridle", "hyprland", "hyprlock", "hyprpolkitagent", "hyprsunset", "uwsm"] }, { repo = "erikreider/SwayNotificationCenter", packages = ["SwayNotificationCenter"] }, { repo = "errornointernet/packages", packages = ["misc"] }, { repo = "errornointernet/quickshell", packages = ["quickshell"] }, { repo = "tofik/nwg-shell", packages = ["nwg-displays", "nwg-look"] }, { repo = "scottames/awww", packages = ["awww"] }, { repo = "alternateved/eza", packages = ["bottom", "eza", "ghostty", "lazydocker", "lazygit", "starship", "stylua", "wezterm", "yazi"] }]
+local = [
+  { name = "AGS v1.9.0 (legacy, overview only)", method = "git clone https://github.com/LinuxBeginnings/ags_v1.9.0; npm install; meson setup build; sudo meson install (could use --prefix ~/.local)", url = "https://github.com/LinuxBeginnings/ags_v1.9.0", notes = "Needs cmake typescript nodejs-npm meson gjs-devel gobject-introspection-devel gtk3-devel gtk-layer-shell upower NetworkManager pam-devel" },
+  { name = "nwg-dock-hyprland", method = "git clone --recursive; go build; install to ~/.local/bin", url = "https://github.com/nwg-piotr/nwg-dock-hyprland", notes = "installer builds it from source (no Fedora package)" },
+  { name = "Nerd fonts: JetBrainsMono, FantasqueSansMono; Victor Mono", method = "installer downloads into ~/.local/share/fonts", url = "https://github.com/ryanoasis/nerd-fonts", notes = "JetBrainsMono Nerd required by waybar" },
+  { name = "GTK themes/icons", method = "git clone https://github.com/LinuxBeginnings/GTK-themes-icons into ~/.local/share/themes|icons", url = "https://github.com/LinuxBeginnings/GTK-themes-icons", notes = "installer does it" },
+  { name = "oh-my-zsh + zsh plugins", method = "installer clones to ~/.oh-my-zsh", url = "https://ohmyz.sh", notes = "optional" }
+]
+missing = []

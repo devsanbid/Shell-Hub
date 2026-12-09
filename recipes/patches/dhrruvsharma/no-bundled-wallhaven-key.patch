@@ -1,0 +1,25 @@
+The upstream settings default carries the author's own Wallhaven API key.
+Every reader of SettingsConfig.wallhavenApiKey now gets a new adapter
+property that starts empty (and the settings page writes the user's key
+there), so the bundled key is never sent and a key saved earlier under the
+old name is ignored. Wallhaven's search works without a key for SFW.
+diff -ruN a/quickshell/settings/SettingsConfig.qml b/quickshell/settings/SettingsConfig.qml
+--- a/quickshell/settings/SettingsConfig.qml
++++ b/quickshell/settings/SettingsConfig.qml
+@@ -27,7 +27,7 @@
+     property alias wallpaperCommand: settingsAdapter.wallpaperCommand
+     property alias wallpaperLivePreview: settingsAdapter.wallpaperLivePreview
+     property alias wallpaperAnimateChoice: settingsAdapter.wallpaperAnimateChoice
+-    property alias wallhavenApiKey: settingsAdapter.wallhavenApiKey
++    property alias wallhavenApiKey: settingsAdapter.wallhavenUserApiKey
+     property alias wallhavenCategories: settingsAdapter.wallhavenCategories
+     property alias wallhavenPurity: settingsAdapter.wallhavenPurity
+     property alias wallhavenSorting: settingsAdapter.wallhavenSorting
+@@ -94,6 +94,7 @@
+             property string wallhavenPurity: "100"
+             property string wallhavenSorting: "toplist"
+             property string wallhavenOrder: "desc"
++            property string wallhavenUserApiKey: ""
+             property string wallhavenTopRange: "1M"
+             property string wallhavenAtleast: ""
+             property string wallhavenRatios: ""

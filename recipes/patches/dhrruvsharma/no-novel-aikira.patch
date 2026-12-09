@@ -1,0 +1,250 @@
+diff -ruN a/quickshell/install.sh b/quickshell/install.sh
+--- a/quickshell/install.sh	2026-12-07 11:58:37.314653252 -0800
++++ b/quickshell/install.sh	2026-12-07 12:08:10.396479854 -0800
+@@ -5,7 +5,7 @@
+ #   ./install.sh --copy          copy the config instead of symlinking it
+ #   ./install.sh --no-deps       skip package installation
+ #   ./install.sh --extras        also install optional tools (ollama, gh, go)
+-#                                and the Python venvs for anime/manga/novel
++#                                (shell-hub: no reader venvs, the readers are removed)
+ #   ./install.sh --no-hypr       don't add the Quickshell keybinds/blur/animations/scale
+ #                                to ~/.config/hypr
+ #   ./install.sh --github USER   GitHub username for the contributions widget
+@@ -84,11 +84,10 @@
+     ofl/yujiboku/YujiBoku-Regular.ttf
+ )
+ 
+-# venv path : pip packages (the paths are set in services/ReaderEnv.qml)
++# venv path : pip packages
+ VENVS=(
+-    # shell-hub: the anime and manga readers are removed, so their venvs
+-    # (~/ani-env, ~/.venv/manga) are not created
+-    "$HOME/novel-env:curl_cffi requests"
++    # shell-hub: the anime, manga and novel readers are removed, so their
++    # venvs (~/ani-env, ~/.venv/manga, ~/novel-env) are not created
+ )
+ 
+ info() { printf '\033[1;34m::\033[0m %s\n' "$*"; }
+diff -ruN a/quickshell/scripts/keybinds.py b/quickshell/scripts/keybinds.py
+--- a/quickshell/scripts/keybinds.py	2026-12-07 11:58:37.314754463 -0800
++++ b/quickshell/scripts/keybinds.py	2026-12-07 12:08:03.503722438 -0800
+@@ -315,8 +315,6 @@
+     "clipboardManager": ("Clipboard", "content_paste"),
+     "mediaPanel": ("Media panel", "music_note"),
+     "ollamaChat": ("Ollama chat", "chat"),
+-    "aikiraChat": ("Aikira chat", "forum"),
+-    "novelReader": ("Novel reader", "auto_stories"),
+     "updatesPanel": ("Updates", "system_update"),
+     "visBottom": ("Visualizer", "equalizer"),
+     "desktopTheme": ("Desktop theme", "palette"),
+diff -ruN a/quickshell/services/IpcCommands.qml b/quickshell/services/IpcCommands.qml
+--- a/quickshell/services/IpcCommands.qml	2026-12-07 00:40:04.345102215 -0800
++++ b/quickshell/services/IpcCommands.qml	2026-12-07 12:08:03.503821408 -0800
+@@ -138,7 +138,7 @@
+         [/media|music|player|spotify/i, "music_note"],
+         [/anime|video/i, "movie"],
+         [/manga/i, "auto_stories"],
+-        [/novel|reader|book/i, "menu_book"],
++        [/reader|book/i, "menu_book"],
+         [/customizer/i, "tune"],
+         [/theme|palette|scheme/i, "palette"],
+         [/keybind|keys/i, "keyboard"],
+@@ -153,7 +153,7 @@
+         [/bar/i, "toolbar"],
+         [/workspace|expose|switcher|window/i, "grid_view"],
+         [/avatar|profile/i, "account_circle"],
+-        [/chat|aikira|ollama|ai\b/i, "chat"],
++        [/chat|ollama|ai\b/i, "chat"],
+         [/system|monitor/i, "monitor_heart"],
+         [/notif/i, "notifications"],
+         [/night/i, "nightlight"],
+diff -ruN a/quickshell/services/Pet.qml b/quickshell/services/Pet.qml
+--- a/quickshell/services/Pet.qml	2026-12-07 11:58:37.314816783 -0800
++++ b/quickshell/services/Pet.qml	2026-12-07 12:08:03.503788128 -0800
+@@ -255,7 +255,7 @@
+         const table = [["wallpaper", "wallpaper"], ["clipboard", "content_paste"], ["notepad", "sticky_note_2"], ["power", "power_settings_new"],
+             ["lock", "lock"], ["theme", "palette"], ["network", "wifi"], ["media", "music_note"], ["calendar", "calendar_month"],
+             ["launcher", "apps"], ["expose", "view_carousel"], ["cava", "graphic_eq"], ["github", "code"], ["update", "system_update"],
+-            ["widget", "widgets"], ["novel", "auto_stories"], ["chat", "chat"],
++            ["widget", "widgets"], ["chat", "chat"],
+             ["avatar", "face"], ["control", "tune"], ["clock", "schedule"], ["system", "monitor_heart"], ["bar", "view_agenda"],
+             ["pet", "pets"]];
+         for (const [k, icon] of table)
+diff -ruN a/quickshell/shell.qml b/quickshell/shell.qml
+--- a/quickshell/shell.qml	2026-12-07 11:58:37.314875284 -0800
++++ b/quickshell/shell.qml	2026-12-07 12:08:03.503656797 -0800
+@@ -15,11 +15,9 @@
+ import Quickshell.Hyprland
+ import qs.modules.launcher
+ import qs.modules.wallpaper
+-import qs.modules.novel
+ import qs.modules.workspacedisc
+ import qs.modules.expose
+ import qs.modules.cava
+-import qs.aikira
+ import qs.modules.notes
+ import qs.modules.clipboard
+ import qs.modules.notepad
+@@ -398,24 +396,6 @@
+ 
+     OsdWindow {}
+ 
+-    // Minimized readers wait as tabs on the edge they open from; a click
+-    // brings one back as it was left. Declared before rootPanel so an open
+-    // panel on the same edge covers them.
+-    function restoreReader(loader) {
+-        if (!loader.item)
+-            return
+-        // closing it next time unloads it
+-        loader.item.minimized = false
+-        loader.item.visible = true
+-    }
+-
+-    MinimizedDock {
+-        side: "right"
+-        entries: [
+-            { item: novelLoader.item, icon: "󰘝", restore: () => root.restoreReader(novelLoader) }
+-        ]
+-    }
+-
+     PanelWindow {
+         id: rootPanel
+ 
+@@ -437,8 +417,6 @@
+             || wallpaperLoader.active
+             || controlCenterLoader.active
+             || chatLoader.active
+-            || (novelLoader.item !== null && novelLoader.item.visible)
+-            || aikiraLoader.active
+             || clipboardLoader.active
+             || (notepadLoader.item !== null && notepadLoader.item.visible)
+             || powerMenu.visible
+@@ -574,27 +552,6 @@
+                 }
+                 focus: true
+             }
+-            Loader {
+-                active: false
+-                id: novelLoader
+-                anchors {
+-                    right: parent.right
+-                    top: parent.top
+-                    bottom: parent.bottom
+-                }
+-                sourceComponent: NovelReader{
+-                    id: novelReaderReader
+-                }
+-            }
+-            Loader {
+-                active: false
+-                id: aikiraLoader
+-                anchors.centerIn: parent
+-                sourceComponent: Aikira {
+-                    id: aikiraChat
+-                }
+-                focus: true
+-            }
+ 
+             // Built for each opening (the emoji and kaomoji lists, the history
+             // and its thumbnails stayed in memory behind the closed panel), on
+@@ -680,12 +637,6 @@
+             Region{
+                 item: chatLoader.active ? chatLoader : null
+             }
+-            Region{
+-                item: novelLoader.item && novelLoader.item.visible ? novelLoader.item : null
+-            }
+-            Region {
+-                item: aikiraLoader.active ? aikiraLoader : null
+-            }
+             Region {
+                 // None while an entry is dragged out, so the drop reaches
+                 // the window underneath.
+@@ -750,8 +701,6 @@
+         || (Services.BarLayout.atRight && ghPopout.visible)
+         || (wallpaperLoader.item !== null && wallpaperLoader.item.visible)
+         || chatLoader.active
+-        || (novelLoader.item !== null && novelLoader.item.visible)
+-        || aikiraLoader.active
+         || (clipboardLoader.item !== null && clipboardLoader.item.visible)
+         || (notepadLoader.item !== null && notepadLoader.item.visible)
+         || powerMenu.visible
+@@ -829,22 +778,6 @@
+     }
+ 
+     Timer {
+-        id: closeNovelTimer
+-        interval: 600
+-        // unless it was reopened or minimized in the meantime
+-        onTriggered: if (!novelLoader.item?.visible && !novelLoader.item?.minimized) novelLoader.active = false
+-    }
+-
+-    Connections {
+-        target: novelLoader.item
+-        function onVisibleChanged() {
+-            if (novelLoader.item && !novelLoader.item.visible && !novelLoader.item.minimized) {
+-                closeNovelTimer.start()
+-            }
+-        }
+-    }
+-
+-    Timer {
+         id: closeNetworkTimer
+         interval: 600
+         // unless it was opened again in the meantime
+@@ -920,21 +853,6 @@
+     }
+ 
+     IpcHandler {
+-        target: "novelReader"
+-
+-        function toggle(): void {
+-            if (!novelLoader.active) {
+-                novelLoader.active = true
+-                novelLoader.item.visible = true
+-            } else if (novelLoader.item.visible) {
+-                novelLoader.item.visible = false
+-            } else {
+-                root.restoreReader(novelLoader)
+-            }
+-        }
+-    }
+-
+-    IpcHandler {
+         target: "networkPanel"
+ 
+         function changeVisible(tab: string): void {
+@@ -1481,33 +1399,6 @@
+         }
+     }
+ 
+-    IpcHandler {
+-        target: "aikiraChat"
+-        function changeVisible(): void {
+-            if (!aikiraLoader.active) {
+-                aikiraLoader.active = true
+-                aikiraLoader.item.visible = true
+-            } else {
+-                aikiraLoader.item.visible = !aikiraLoader.item.visible
+-            }
+-        }
+-    }
+-
+-    Timer {
+-        id: closeAikiraTimer
+-        interval: 600
+-        onTriggered: aikiraLoader.active = false
+-    }
+-
+-    Connections {
+-        target: aikiraLoader.item
+-        function onVisibleChanged() {
+-            if (aikiraLoader.item && !aikiraLoader.item.visible) {
+-                closeAikiraTimer.start()
+-            }
+-        }
+-    }
+-
+     IpcHandler {
+         target: "pet"
+         function toggle(): void {

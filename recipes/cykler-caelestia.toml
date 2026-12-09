@@ -1,0 +1,196 @@
+# cykler-caelestia: personal Caelestia fork (Nexus settings app, notch, todo, lock-screen editor).
+# Installs over the caelestia config id: `qs -c caelestia` is what the `caelestia` CLI runs.
+id = "cykler-caelestia"
+name = "cykler-caelestia"
+group = "shell"
+parent = "caelestia"
+upstream = "cykler01/cykler-caelestia"
+commit = "a2b4b248b04a2c2183845f2d86304fbd1d6c42e5"
+license = "GPL-3.0"
+toolkit = "Quickshell (Qt6/QML) + C++ QML plugin (Caelestia.*, adds taglib) + M3Shapes; fork of caelestia-dots/shell (Arch-only installer)"
+description = "Caelestia fork with a settings app, notch, to-do and lock-screen editor"
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Caelestia with a settings app, notch and to-dos"
+notes = """
+Owns quickshell/caelestia (QML tree only: shell.qml assets components daemons
+modules services utils scripts). While active it replaces the system caelestia-shell copy.
+NEEDS A USER-PREFIX BUILD of the fork's C++ plugin (Caelestia.* QML module, adds taglib) because
+the COPR's module lacks the fork's types. Built 2026-12-07 from a copy of the clone's plugin/extras
+in ~/.local/src/cykler-caelestia (libcava headers from tools/libcava-devel-local.sh) into its OWN
+prefix ~/.local/lib/cykler-caelestia (midnight-shell installs a module also named Caelestia):
+PKG_CONFIG_PATH=$HOME/.local/lib64/pkgconfig cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+-DVERSION=1.0.0 -DGIT_REVISION=<commit> -DENABLE_MODULES="extras;plugin" -DCMAKE_CXX_FLAGS=-I$HOME/.local/include
+-DCMAKE_INSTALL_PREFIX=$HOME/.local/lib/cykler-caelestia -DINSTALL_QMLDIR=$HOME/.local/lib/cykler-caelestia/qt6/qml
+-DINSTALL_LIBDIR=$HOME/.local/lib/cykler-caelestia/caelestia (then cmake --install build).
+run.start sets QML2_IMPORT_PATH/CAELESTIA_LIB_DIR for that. M3Shapes comes from the system caelestia-shell RPM.
+caelestia-cli from the celestelove/caelestia COPR provides the `caelestia` command; installer.qml/install.sh/sddm theme (login-screen add-on) are NOT used.\nThe Keybinds page of its settings app edits the caelestia dots' Lua (hypr/utils/functions.lua); that does not exist here, so use the recipe binds. No anime/waifu/booru code found in the fork (grepped).
+Same missing pieces as caelestia (dots' window rules, wallpaper scripts). Shell options
+share ~/.config/caelestia/shell.json with caelestia.
+"""
+
+# qt611-stroke-gradient.patch: ShapePath.strokeGradient (newer Qt) stopped the shell loading on Qt 6.11.
+# per-monitor-workspaces.patch: hover numbers and labels show the workspace name, wheel m+-1, window info moves to this monitor's workspaces, overview tiles this monitor's workspaces by name (shell-hub's per-monitor workspace numbering)
+patches = ["cykler-caelestia/qt611-stroke-gradient.patch", "cykler-caelestia/litterbox.patch", "cykler-caelestia/per-monitor-workspaces.patch"]
+
+[[files]]
+from = "shell.qml"
+to = "quickshell/caelestia/shell.qml"
+
+[[files]]
+from = "assets"
+to = "quickshell/caelestia/assets"
+
+[[files]]
+from = "components"
+to = "quickshell/caelestia/components"
+
+[[files]]
+from = "daemons"
+to = "quickshell/caelestia/daemons"
+
+[[files]]
+from = "modules"
+to = "quickshell/caelestia/modules"
+
+[[files]]
+from = "services"
+to = "quickshell/caelestia/services"
+
+[[files]]
+from = "utils"
+to = "quickshell/caelestia/utils"
+
+[[files]]
+from = "scripts"
+to = "quickshell/caelestia/scripts"
+
+[hypr]
+base = "generic"
+common = true
+lua = """
+-- Caelestia draws its own panels; keep Hyprland from animating them twice.
+hl.layer_rule({
+  name = "caelestia-no-anim",
+  match = { namespace = "^caelestia-.*$" },
+  no_anim = true,
+})
+"""
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "D"
+cmd = "caelestia shell drawers toggle launcher"
+desc = "Launcher"
+
+[[hypr.binds]]
+mods = "SUPER SHIFT"
+key = "C"
+cmd = "caelestia shell drawers toggle dashboard"
+desc = "Dashboard"
+
+[[hypr.binds]]
+mods = "SUPER SHIFT"
+key = "D"
+cmd = "caelestia shell drawers toggle sidebar"
+desc = "Sidebar (notifications)"
+
+[[hypr.binds]]
+mods = "SUPER SHIFT"
+key = "U"
+cmd = "caelestia shell drawers toggle utilities"
+desc = "Utilities"
+
+[[hypr.binds]]
+mods = "CTRL ALT"
+key = "P"
+cmd = "caelestia shell drawers toggle session"
+desc = "Session menu"
+
+[[hypr.binds]]
+mods = "CTRL ALT"
+key = "L"
+cmd = "caelestia shell lock lock"
+desc = "Lock screen"
+
+[[hypr.binds]]
+mods = "CTRL ALT"
+key = "S"
+cmd = "caelestia shell nexus open"
+desc = "Settings (Nexus)"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "N"
+cmd = "caelestia shell notifs toggleDnd"
+desc = "Do not disturb"
+
+[[hypr.binds]]
+mods = "SUPER SHIFT"
+key = "W"
+cmd = "caelestia wallpaper -r"
+desc = "Random wallpaper"
+
+[[hypr.binds]]
+mods = ""
+key = "Print"
+cmd = "caelestia shell picker open"
+desc = "Screenshot (select area)"
+
+[[hypr.binds]]
+mods = "CTRL"
+key = "Print"
+cmd = "caelestia shell picker openFreeze"
+desc = "Screenshot (freeze screen)"
+
+[[hypr.binds]]
+mods = "ALT"
+key = "Print"
+cmd = "caelestia shell picker openClip"
+desc = "Screenshot to clipboard"
+
+[run]
+# The fork's plugin lives in its own prefix, not the shared ~/.local/lib/qt6/qml:
+# midnight-shell's plugin is also a QML module named Caelestia and would overwrite it.
+start = ["env QML2_IMPORT_PATH=$HOME/.local/lib/cykler-caelestia/qt6/qml CAELESTIA_LIB_DIR=$HOME/.local/lib/cykler-caelestia/caelestia caelestia shell -d"]
+stop = ["qs -c caelestia", "quickshell .*-c caelestia"]
+# the caelestia CLI launches the shell daemonized and exits
+[run.spawns]
+"env QML2_IMPORT_PATH=$HOME/.local/lib/cykler-caelestia/qt6/qml CAELESTIA_LIB_DIR=$HOME/.local/lib/cykler-caelestia/caelestia caelestia shell -d" = "qs -c caelestia -n -d"
+
+[daemons]
+notifications = true
+polkit = true         # built-in Quickshell PolkitAgent
+idle = true
+wallpaper = true
+clipboard = false     # UI only; the cliphist writer is the fallback
+osd = true
+lock = true
+bar = true
+
+[anime]
+# Not anime itself: the updater would pull the unpatched upstream (and pkexec-install it) over the profile.
+patches = ["cykler-caelestia/no-updater.patch"]
+note = "update checks off: services/UpdateChecker.qml polled api.github.com for new commits on cykler01/cykler-caelestia every 30 min from startup and toasted 'Update available'; ShellUpdater.qml's check/install/branches (git fetch and pull of a checkout, rebuild, pkexec cmake --install) now only say 'Updates come through shell-hub: shell-hub stage cykler-caelestia'. SystemUpdater (pacman/paru system updates) is left: it finds no pacman on Fedora."
+
+[[settings]]
+adapter = "lua_table"
+file = "~/.config/shell-hub/common/common_options.lua"
+repo = "common"
+sections = { enabled = "Monitors & input", start_fallback_daemons = "Daemons", shell_hub = "Other" }
+
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/caelestia/shell.json"
+defaults = "recipes/data/caelestia-shell.defaults.json"
+sections = { bar = "Bar", launcher = "Launcher", lock = "Lock & idle", notifs = "Notifications", osd = "Notifications", background = "Wallpapers", appearance = "Appearance", dashboard = "Other", sidebar = "Other", session = "Other", general = "Other", services = "Media", border = "Appearance", nexus = "Other", utilities = "Other", paths = "Other" }
+
+[deps]
+dnf = ["aubio", "ffmpeg", "fish", "google-rubik-fonts", "kde-connect", "material-symbols-fonts", "quickshell-git", "snapper", "tesseract", "NetworkManager", "bash", "brightnessctl", "cliphist", "curl", "ddcutil", "evolution-data-server", "fuzzel", "glib2", "gnome-calendar", "grim", "hyprpicker", "jq", "libnotify", "libqalculate", "libxml2", "lm_sensors", "pipewire", "pipewire-utils", "pulseaudio-utils", "python3-gobject", "qt6-qt5compat", "qt6-qtbase", "qt6-qtdeclarative", "qt6-qtimageformats", "qt6-qtmultimedia", "qt6-qtsvg", "slurp", "swappy", "taglib", "tuned-ppd", "util-linux", "wl-clipboard", "xdg-utils", "xkeyboard-config"]
+copr = [{ repo = "celestelove/caelestia", packages = ["caelestia-shell", "caelestia-cli", "python3-materialyoucolor", "dart-sass", "cascadia-code-nerd-fonts"] }, { repo = "celestelove/libcava", packages = ["libcava", "libcava-devel"] }, { repo = "celestelove/app2unit", packages = ["app2unit"] }, { repo = "brycensranch/gpu-screen-recorder-git", packages = ["gpu-screen-recorder"] }, { repo = "errornointernet/quickshell", packages = ["quickshell-git"] }, { repo = "lukenukem/asus-linux", packages = ["supergfxctl"] }]
+local = [
+  { name = "M3Shapes QML module (only for source builds; the COPR RPM bundles it)", method = "cmake --install-prefix ~/.local (or -DINSTALL_QMLDIR=~/.local/lib/qt6/qml); add QML2_IMPORT_PATH/QML_IMPORT_PATH", url = "https://github.com/soramanew/m3shapes", notes = "Pinned commit 32ad9ce328bb77ed349b40a3be10ee9ea610b8ab in caelestia flake.lock. desertedman/m3shapes COPR exists but only fedora-44." },
+  { name = "caelestia-cli (only if not using the celestelove/caelestia COPR)", method = "pip --user (hatchling + hatch-vcs build backend, needs python>=3.13; Fedora 45 python3 is 3.14)", url = "https://github.com/caelestia-dots/cli", notes = "pip install --user . ; needs python3-pillow (or pip pillow) + materialyoucolor (pip --user materialyoucolor). Installs ~/.local/bin/caelestia. External tools it calls: libnotify swappy grim dart-sass wl-clipboard slurp gpu-screen-recorder glib2 cliphist fuzzel ffmpeg." },
+  { name = "cykler-caelestia shell", method = "git clone https://github.com/cykler01/cykler-caelestia && cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/ (ENABLE_MODULES default extras;plugin;shell); for shell-hub build only extras;plugin into the per-fork prefix in notes (~/.local/lib/cykler-caelestia), not the shared ~/.local/lib/qt6/qml", url = "https://github.com/cykler01/cykler-caelestia", notes = "install.sh/install-deps.sh are pacman-only (exit if no pacman) so on Fedora run cmake by hand. The clone has no tags, so pass -DVERSION=1.0.0 -DGIT_REVISION=<commit> (CMake runs git describe --tags; project() rejects non-numeric versions like 0.0.0-fork). Not packaged in any COPR; do not install celestelove caelestia-shell alongside (same files)." }
+]
+missing = ["pacman-contrib (checkupdates)"]

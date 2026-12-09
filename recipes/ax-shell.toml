@@ -1,0 +1,217 @@
+# Ax-Shell: Fabric (Python/GTK3) shell by Axenide. Needs the Fabric Python lib from ~/.local (see [deps].local).
+id = "ax-shell"
+name = "Ax-Shell"
+group = "shell"
+parent = ""
+upstream = "Axenide/Ax-Shell"
+commit = "1a3551fb6d1d5354c99f31880a39f7c7149da78e"
+license = "AGPL-3.0"
+toolkit = "Fabric (Python/GTK3)"
+description = "Fabric (Python/GTK3) shell by Axenide: notch, dashboard, launcher, overview, wallpapers, clipboard history."
+status = "tested"   # live switch test 2026-12-07: bar and notch on all 3 monitors, switches back cleanly, nothing left running
+tagline = "Notch bar with a dashboard and launcher"
+notes = """
+- Its Settings window opens at every start until Ax-Shell's settings are saved once (upstream first run; it also copies hypridle/hyprlock configs, staged here already). The switch closes it.
+- Upstream renames every picture in its wallpaper folder to lowercase with hyphens (modules/wallpapers.py); keep-wallpaper-names.patch removes that, so any folder is safe (2026-12-08). The default is its own example folder (empty here: the example wallpapers were moved out with the other images). ~/.current.wall links the first picture of ~/Pictures/Wallpapers when the example is missing (current-wall-link.patch) and follows the profile (runtime_files.toml).
+- Hyprland 0.57 gives special workspaces (a scratchpad) no "id": Fabric's Workspaces widget and Ax-Shell's overview and dock crashed on it (fabric-special-workspaces.patch for the Fabric clone, special-workspaces.patch here).
+- Upstream is a checkout at ~/.config/Ax-Shell run with `python main.py`; the whole repo is owned as Ax-Shell. It writes
+  config/config.json, matugen output and the generated config/hypr/*.conf into that dir (inside the profile store here).
+- Upstream ships no Hyprland config: it generates a hyprlang file (config/hypr/ax-shell.conf) for the user to `source`.
+  0.57.2 reads only Lua, so the keybinds from settings_constants.DEFAULTS are data binds below and the autostart is [run].start.
+  Rebinding keys in Ax-Shell's own settings will NOT reach Hyprland; edit the binds here (settings center).
+- uwsm-app wrappers dropped (uwsm not assumed). The shell copies config/hypr/hypridle.conf and hyprlock.conf into ~/.config/hypr/
+  at start (that dir is the generic profile's), and the hypridle/hyprlock it expects must be installed.
+- Needs fabric (pip --user --no-deps from git), fabric-cli, gray typelib (see [deps]); start sets GI_TYPELIB_PATH/LD_LIBRARY_PATH for ~/.local/lib64.
+- No anime content found in the repo.
+"""
+# survey: start_cmd = "uwsm app -- python ~/.config/Ax-Shell/main.py   (hypr exec-once: uwsm-app $(python ~/.config/Ax-Shell/main.py)); without uwsm: python ~/.config/Ax-Shell/main.py"
+
+# per-monitor-workspaces.patch: no fixed monitor_id*10 ranges, bar buttons and overview workspaces filtered by monitor and labeled by name (shell-hub's per-monitor workspace numbering)
+patches = ["ax-shell/current-wall-link.patch", "ax-shell/special-workspaces.patch", "ax-shell/keep-wallpaper-names.patch", "ax-shell/per-monitor-workspaces.patch"]
+
+[[files]]
+from = "."
+to = "Ax-Shell"
+
+# its idle and lock configs, which upstream's first-run Settings window copies
+# into ~/.config/hypr (a second after hypridle has already started without one)
+[[files]]
+from = "config/hypr/hypridle.conf"
+to = "hypr/hypridle.conf"
+
+[[files]]
+from = "config/hypr/hyprlock.conf"
+to = "hypr/hyprlock.conf"
+
+[hypr]
+base = "generic"
+format = "lua"
+common = true
+
+# Binds run with Hyprland's own PATH (/usr/local/bin:/usr/bin), which lacks ~/.local/bin, so fabric-cli is called
+# by its full path. The reload bind sets the same env as [run].start: without GI_TYPELIB_PATH the tray's Gray
+# typelib in ~/.local/lib64 isn't found and the restarted shell exits at import.
+[[hypr.binds]]
+mods = "SUPER + ALT"
+key = "B"
+cmd = "sh -c 'pkill -x ax-shell; export GI_TYPELIB_PATH=$HOME/.local/lib64/girepository-1.0 LD_LIBRARY_PATH=$HOME/.local/lib64:$LD_LIBRARY_PATH PATH=$HOME/.local/bin:$PATH; exec python3 $HOME/.config/Ax-Shell/main.py'"
+desc = "Reload Ax-Shell"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "A"
+cmd = "notify-send \"Axenide\" \"FIRE IN THE HOLE\" -a \"Source Code\""
+desc = "Message"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "D"
+cmd = "$HOME/.local/bin/fabric-cli exec ax-shell 'notch.open_notch(\"dashboard\")'"
+desc = "Dashboard"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "B"
+cmd = "$HOME/.local/bin/fabric-cli exec ax-shell 'notch.open_notch(\"bluetooth\")'"
+desc = "Bluetooth"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "Q"
+cmd = "$HOME/.local/bin/fabric-cli exec ax-shell 'notch.open_notch(\"pins\")'"
+desc = "Pins"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "N"
+cmd = "$HOME/.local/bin/fabric-cli exec ax-shell 'notch.open_notch(\"kanban\")'"
+desc = "Kanban"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "R"
+cmd = "$HOME/.local/bin/fabric-cli exec ax-shell 'notch.open_notch(\"launcher\")'"
+desc = "App Launcher"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "T"
+cmd = "$HOME/.local/bin/fabric-cli exec ax-shell 'notch.open_notch(\"tmux\")'"
+desc = "Tmux"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "V"
+cmd = "$HOME/.local/bin/fabric-cli exec ax-shell 'notch.open_notch(\"cliphist\")'"
+desc = "Clipboard History"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "S"
+cmd = "$HOME/.local/bin/fabric-cli exec ax-shell 'notch.open_notch(\"tools\")'"
+desc = "Toolbox"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "TAB"
+cmd = "$HOME/.local/bin/fabric-cli exec ax-shell 'notch.open_notch(\"overview\")'"
+desc = "Overview"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "COMMA"
+cmd = "$HOME/.local/bin/fabric-cli exec ax-shell 'notch.open_notch(\"wallpapers\")'"
+desc = "Wallpapers"
+
+[[hypr.binds]]
+mods = "SUPER + SHIFT"
+key = "COMMA"
+cmd = "$HOME/.local/bin/fabric-cli exec ax-shell 'notch.dashboard.wallpapers.set_random_wallpaper(None, external=True)'"
+desc = "Random Wallpaper"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "M"
+cmd = "$HOME/.local/bin/fabric-cli exec ax-shell 'notch.open_notch(\"mixer\")'"
+desc = "Audio Mixer"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "PERIOD"
+cmd = "$HOME/.local/bin/fabric-cli exec ax-shell 'notch.open_notch(\"emoji\")'"
+desc = "Emoji Picker"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "ESCAPE"
+cmd = "$HOME/.local/bin/fabric-cli exec ax-shell 'notch.open_notch(\"power\")'"
+desc = "Power Menu"
+
+[[hypr.binds]]
+mods = "SUPER + SHIFT"
+key = "M"
+cmd = "$HOME/.local/bin/fabric-cli exec ax-shell 'notch.dashboard.widgets.buttons.caffeine_button.toggle_inhibit(external=True)'"
+desc = "Toggle Caffeine"
+
+[[hypr.binds]]
+mods = "SUPER + CTRL"
+key = "B"
+cmd = "$HOME/.local/bin/fabric-cli exec ax-shell 'from utils.global_keybinds import get_global_keybind_handler; get_global_keybind_handler().toggle_bar()'"
+desc = "Toggle Bar"
+
+[[hypr.binds]]
+mods = "SUPER + SHIFT"
+key = "B"
+cmd = "$HOME/.local/bin/fabric-cli exec ax-shell 'app.set_css()'"
+desc = "Reload CSS"
+
+[run]
+start = [
+  "sh -c 'export GI_TYPELIB_PATH=$HOME/.local/lib64/girepository-1.0 LD_LIBRARY_PATH=$HOME/.local/lib64:$LD_LIBRARY_PATH PATH=$HOME/.local/bin:$PATH; exec python3 $HOME/.config/Ax-Shell/main.py'",
+  "pgrep -x hypridle >/dev/null || hypridle",
+  "awww-daemon",
+  "wl-paste --type text --watch cliphist store",
+  "wl-paste --type image --watch cliphist store",
+]
+stop = [
+  "Ax-Shell/main.py",
+  "Ax-Shell/config/config\\.py",   # its Settings window (opens on first run)
+  "^ax-shell$",
+  "^hypridle",
+  "awww-daemon",
+  "wl-paste --type (text|image) --watch cliphist store",
+]
+
+[daemons]
+notifications = true   # Fabric modules/notifications.py
+polkit = false
+idle = true            # hypridle (exec in the generated conf)
+wallpaper = true       # awww-daemon
+clipboard = true       # wl-paste --watch cliphist store
+osd = true
+lock = true            # hyprlock
+bar = true
+
+[anime]
+delete = ["assets/ax.png"]
+patches = ["ax-shell/no-manga-avatar.patch", "ax-shell/no-updater.patch"]
+note = "assets/ax.png, the author's manga-style avatar used as the icon of the Super+A 'FIRE IN THE HOLE' notification; the notification stays, without the icon (recipe bind and settings_utils.py's generated $axMessage); self-updater off (no-updater.patch: modules/updater.py checked GitHub at start and every hour, and its Update button ran `git pull` or `curl ... install.sh | bash`): updates come through shell-hub re-staging"
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/Ax-Shell/config/config.json"
+
+[deps]
+dnf = ["cinnamon-desktop", "libdbusmenu-devel", "libdbusmenu-gtk3-devel", "matugen", "power-profiles-daemon", "python3-ijson", "python3-loguru", "python3-pywayland", "python3-setproctitle", "python3-watchdog", "tesseract", "tesseract-langpack-spa", "vala", "ImageMagick", "NetworkManager", "NetworkManager-libnm", "awww", "brightnessctl", "cava", "cliphist", "curl", "ddcutil", "gdk-pixbuf2", "git", "glib2-devel", "gnome-bluetooth-libs", "gobject-introspection", "gobject-introspection-devel", "golang", "google-noto-color-emoji-fonts", "gtk-layer-shell", "gtk3", "gtk3-devel", "hypridle", "hyprlock", "hyprpicker", "hyprsunset", "libdbusmenu-gtk3", "libnotify", "meson", "network-manager-applet", "ninja-build", "nm-connection-editor", "nvtop", "playerctl", "playerctl-libs", "python3", "python3-cairo", "python3-click", "python3-gobject", "python3-numpy", "python3-pillow", "python3-psutil", "python3-requests", "swappy", "tesseract-langpack-eng", "tmux", "unzip", "upower", "uwsm", "vte291", "wl-clipboard"]
+copr = [{ repo = "sdegler/hyprland", packages = ["grimblast", "hyprshot"] }]
+local = [
+  { name = "fabric (Fabric-Development, python widget lib)", method = "pip install --user --no-deps git+https://github.com/Fabric-Development/fabric.git", url = "https://github.com/Fabric-Development/fabric", notes = "Then apply recipes/patches/ax-shell/fabric-special-workspaces.patch to the clone (patch -p1 -d ~/.local/src/fabric) and reinstall/copy fabric/hyprland/widgets.py: Hyprland 0.57 lists special workspaces without an id and the Workspaces widget crashed at start (applied 2026-12-07). Needs python3-gobject python3-cairo python3-click python3-loguru python3-psutil from dnf (pip --no-deps avoids rebuilding PyGObject). WARNING: Fedora's python3-fabric is the unrelated SSH Fabric; do not dnf install it. Installs into ~/.local/lib/python3.*/site-packages." },
+  { name = "fabric-cli", method = "git clone, then: go build -o ~/.local/bin/fabric-cli ./src  (golang is installed)", url = "https://github.com/Fabric-Development/fabric-cli", notes = "Project also has meson.build; plain go build is enough for ~/.local." },
+  { name = "gray (Fabric system tray lib, typelib Gray-0.1)", method = "git clone; meson setup build --prefix=$HOME/.local --libdir=lib64; ninja -C build install", url = "https://github.com/Fabric-Development/gray", notes = "Build deps (dnf): meson ninja-build vala gtk3-devel glib2-devel libdbusmenu-gtk3-devel libdbusmenu-devel gobject-introspection-devel. Runtime: export GI_TYPELIB_PATH=$HOME/.local/lib64/girepository-1.0 and LD_LIBRARY_PATH=$HOME/.local/lib64 before starting the shell." },
+  { name = "gpu-screen-recorder", method = "git clone; meson setup build --prefix=$HOME/.local; ninja -C build install (or Flathub com.dec05eba.gpu_screen_recorder)", url = "https://git.dec05eba.com/gpu-screen-recorder", notes = "Not in enabled Fedora repos/COPRs. Needs libdrm-devel, libX11/libXcomposite/libXrandr/libXdamage devel, wayland, pipewire, libva, vulkan headers, ffmpeg devel (ffmpeg-free-devel)." },
+  { name = "Nerd Fonts Symbols Only", method = "download tar.xz to ~/.local/share/fonts/NerdSymbols, then fc-cache -f", url = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/NerdFontsSymbolsOnly.tar.xz", notes = "" },
+  { name = "toml (python)", method = "pip install --user toml", url = "https://pypi.org/project/toml/", notes = "No python3-toml in Fedora 45 (python3-tomli/tomllib exist but the code imports toml)." },
+  { name = "Zed Sans font", method = "download zed-sans-1.2.0.zip to ~/.fonts/zed-sans (installer does it)", url = "https://github.com/zed-industries/zed-fonts/releases/download/1.2.0/zed-sans-1.2.0.zip", notes = "" },
+  { name = "Tabler Icons font", method = "shipped in repo assets/fonts; copy to ~/.fonts/tabler-icons", url = "https://github.com/Axenide/Ax-Shell/tree/main/assets/fonts", notes = "" }
+]
+missing = ["python-fabric (dnf)"]

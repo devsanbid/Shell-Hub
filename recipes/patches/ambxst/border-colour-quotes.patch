@@ -1,0 +1,23 @@
+--- a/modules/services/CompositorConfig.qml	2026-12-07 14:51:27.179440350 -0800
++++ b/modules/services/CompositorConfig.qml	2026-12-07 14:51:27.186816960 -0800
+@@ -107,14 +107,18 @@
+     // become a quoted string; multi-color gradients become a table with
+     // colors/angle fields, matching the example in hyprland's repo:
+     //   active_border = { colors = { "...", "..." }, angle = 45 }
++    // shell-hub: returns the plain value (a colour string or a {colors, angle}
++    // table); the caller puts it in the hl.config table that luaLiteral()
++    // serialises, which quotes it once. Returning Lua source here quoted it
++    // twice: Hyprland 0.57 rejected ""rgb(...)"" as an invalid colour.
+     function formatBorderColorForLua(colorNames, angle, fallbackName) {
+         if (colorNames && colorNames.length > 1) {
+             const colors = colorNames.map(n => formatColorForCompositor(getColorValue(n)));
+-            return luaLiteral({ colors: colors, angle: angle });
++            return { colors: colors, angle: angle };
+         }
+         const singleName = (colorNames && colorNames.length === 1) ? colorNames[0] : fallbackName;
+         const color = getColorValue(singleName);
+-        return JSON.stringify(formatColorForCompositor(color));
++        return formatColorForCompositor(color);
+     }
+ 
+     function applyCompositorConfig() {

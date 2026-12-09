@@ -1,0 +1,40 @@
+# Keyboard languages on the settings center's Global page (shellhub/keyboard.py).
+# The languages are Hyprland's input:kb_layout / kb_variant, the switch key is
+# the "grp:" part of input:kb_options. The list of languages comes from the
+# system's xkb rules (the first file that exists).
+
+rules = [
+  "/usr/share/X11/xkb/rules/evdev.lst",
+  "/usr/share/xkeyboard-config-2/rules/evdev.lst",
+  "/usr/share/X11/xkb/rules/base.lst",
+]
+
+# The language every shell starts with when nothing else is set.
+default_layout = "us"
+
+# Keys that switch between languages, in the order the menu shows them.
+# option = "" means no switch key (only the first language is used, or a
+# shell's own keyboard widget switches).
+[[switch_keys]]
+option = "grp:win_space_toggle"
+title = "Super+Space"
+
+[[switch_keys]]
+option = "grp:alt_shift_toggle"
+title = "Alt+Shift"
+
+[[switch_keys]]
+option = "grp:ctrl_shift_toggle"
+title = "Ctrl+Shift"
+
+[[switch_keys]]
+option = "grp:alt_space_toggle"
+title = "Alt+Space"
+
+[[switch_keys]]
+option = "grp:caps_toggle"
+title = "Caps Lock"
+
+[[switch_keys]]
+option = ""
+title = "None"

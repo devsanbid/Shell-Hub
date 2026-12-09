@@ -1,0 +1,43 @@
+diff --color -ruN a/quickshell/ancient/bar/Workspaces.qml b/quickshell/ancient/bar/Workspaces.qml
+--- a/quickshell/ancient/bar/Workspaces.qml
++++ b/quickshell/ancient/bar/Workspaces.qml
+@@ -6,12 +6,20 @@
+ import qs.widgets
+ 
+ // Number of the active workspace on this screen. Scroll to switch.
++// shell-hub: its name ("1", "2-3"), not its id (per-monitor ids are 111, 123 ...),
++// and the wheel steps through this screen's open workspaces.
+ Item {
+     id: root
+     required property ShellScreen screen
+ 
+     readonly property HyprlandMonitor monitor: Hyprland.monitorFor(screen)
+     readonly property int activeId: monitor?.activeWorkspace?.id ?? -1
++    // shell-hub: without the engine's U+FEFF marks (they keep names unique; padStart would count them)
++    readonly property string activeName: (monitor?.activeWorkspace?.name ?? "").replace(/\uFEFF/g, "")
++    readonly property var openIds: Hyprland.workspaces.values
++        .filter(w => w.id > 0 && w.monitor === root.monitor)
++        .map(w => w.id)
++        .sort((a, b) => a - b)
+ 
+     implicitWidth: label.implicitWidth + 8
+     implicitHeight: Theme.barHeight - 12
+@@ -23,14 +31,15 @@
+         size: 14
+         font.weight: Font.DemiBold
+         color: Theme.cyan
+-        text: root.activeId > 0 ? String(root.activeId).padStart(2, "0") : "--"
++        text: root.activeId > 0 ? (root.activeName || String(root.activeId)).padStart(2, "0") : "--"
+     }
+ 
+     WheelHandler {
+         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+         onWheel: event => {
+-            const next = root.activeId + (event.angleDelta.y > 0 ? -1 : 1);
+-            if (next >= 1 && next <= Config.workspaces) Hypr.workspace(next);
++            const at = root.openIds.indexOf(root.activeId);
++            const next = at < 0 ? undefined : root.openIds[at + (event.angleDelta.y > 0 ? -1 : 1)];
++            if (next !== undefined) Hypr.workspace(next);
+         }
+     }
+ }

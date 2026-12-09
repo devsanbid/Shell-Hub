@@ -1,0 +1,25 @@
+diff -ruN a/quickshell/modules/notes/ConfigureCategory.qml b/quickshell/modules/notes/ConfigureCategory.qml
+--- a/quickshell/modules/notes/ConfigureCategory.qml	2026-12-07 12:52:19.357386614 -0800
++++ b/quickshell/modules/notes/ConfigureCategory.qml	2026-12-07 12:52:19.357749006 -0800
+@@ -75,7 +75,7 @@
+             id: commandInput
+             Layout.fillWidth: true
+             text: commandDialog.commandText
+-            placeholderText: "e.g., ani-cli $text"
++            placeholderText: "e.g., xdg-open $text"
+             font.pixelSize: 14
+             focus: true
+             radius: Services.DesktopTheme.rad(14)
+diff -ruN a/quickshell/services/IpcCommands.qml b/quickshell/services/IpcCommands.qml
+--- a/quickshell/services/IpcCommands.qml	2026-12-07 12:52:19.358949274 -0800
++++ b/quickshell/services/IpcCommands.qml	2026-12-07 12:52:19.359282257 -0800
+@@ -136,8 +136,7 @@
+         [/volume|audio|sound/i, "volume_up"],
+         [/lyric/i, "lyrics"],
+         [/media|music|player|spotify/i, "music_note"],
+-        [/anime|video/i, "movie"],
+-        [/manga/i, "auto_stories"],
++        [/video/i, "movie"],
+         [/reader|book/i, "menu_book"],
+         [/customizer/i, "tune"],
+         [/theme|palette|scheme/i, "palette"],

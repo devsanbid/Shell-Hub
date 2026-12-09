@@ -1,0 +1,121 @@
+# InfinityX: end-4 illogical-impulse fork with an Android-style Settings app; its own
+# Hyprland Lua config (hypr/) and quickshell config "infinityx" (repo dir shell/).
+id = "infinityx"
+name = "InfinityX"
+group = "shell"
+parent = "end-4"
+upstream = "Necta14/Project-InfinityX-Desktop"
+commit = "d57590b5b92a1e99932838e7c80e478489134866"
+license = "GPL-3.0"
+toolkit = "Quickshell (Qt6/QML) config \"infinityx\" (end-4 ii fork, Android 17 style Settings app, theme store) + Python uv venv + Hyprland Lua config; companion Qt6 File Manager and PhoneHub (KDE Connect fork) built separately"
+description = "illogical-impulse fork, Android-ROM style (anime/booru removed)"
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Android-style take on illogical-impulse"
+# per-monitor-workspaces.patch: WorkspaceModel per monitor by id, bar numbers and the empty-workspace title show the name, wheel m+-1, overview and waffle task view list this monitor's workspaces by id with name labels (shell-hub's per-monitor workspace numbering)
+patches = ["infinityx/fedora.patch", "infinityx/litterbox.patch", "infinityx/per-monitor-workspaces.patch"]
+notes = """
+Owns hypr, quickshell/infinityx (upstream installs the whole shell/ dir there, docs
+included) and matugen. Not taken: kitty, fuzzel (config/), uwsm env, fastfetch,
+plymouth, extras/ (session wrapper, launchers, icons). The installer and
+infinityx-session (which swaps ~/.config/hypr itself) are never run; shell-hub does
+that swap. NOT built: the companion File Manager and Phone Hub (separate repos,
+pacman packages upstream); shell parts that call them (infinityx-filemanager,
+phonehub.qml) will show as unavailable. The Settings app's Apps pages call pacman/paru
+(shell/scripts/settings/apps-*.py, fingerprint.sh): on Fedora they fall back to empty
+lists / fail quietly, not patched (many scripts). 
+Fedora fixes (patches/infinityx/fedora.patch): matugen no longer writes gtk-3.0/gtk-4.0
+css, update button runs dnf, login `hyprctl setcursor Bibata` dropped (common layer).
+ANIME REMOVAL: patches/infinityx/no-anime.patch + [anime].delete, same as end-4 (Anime
+tab, Booru service/providers, Imouto/Acchan personas, Konachan wallpaper script,
+Weeb policy in settings + welcome + search index, booru config/state/dirs,
+Homework picker folder, /konachanwallpaper, anime wallpaper category). workSafety
+keyword filters kept. Docs under shell/docs still mention Weeb/Anime (not code).
+no-anime-strings.patch drops the anime/booru strings the removal left unused from
+translations/*.json ("Waifus only...", Anime, Anime boorus, Weeb/Closet, NSFW toggles,
+booru provider blurbs, Zerochan notes, Konachan/osu! wallpaper buttons, booru tags Moe / Girl on white background); generic
+booru-panel strings (Page %1, Open file link, ...) stay, unused but not anime.
+Needs the uv venv at ~/.local/state/quickshell/.venv like end-4; build by hand. Not run live.
+"""
+
+[[files]]
+from = "shell"
+to = "quickshell/infinityx"
+
+[[files]]
+from = "config/matugen"
+to = "matugen"
+
+[anime]
+delete = [
+  "shell/modules/ii/sidebarLeft/Anime.qml",
+  "shell/modules/ii/sidebarLeft/anime",
+  "shell/services/Booru.qml",
+  "shell/services/BooruResponseData.qml",
+  "shell/defaults/ai/prompts/ii-Imouto.md",
+  "shell/defaults/ai/prompts/nyarch-Acchan.md",
+  "shell/scripts/colors/random",
+]
+patches = ["infinityx/no-anime.patch", "infinityx/no-uwu.patch", "infinityx/no-anime-strings.patch", "infinityx/no-anime-docs.patch"]
+note = "booru sidebar tab/providers, anime AI personas (Imouto, Acchan), Konachan wallpaper script, Weeb policy, uwu-speak test text in the AI chat /test command, unused anime/booru translation strings; the docs rows for the removed anime tab, Weeb policy, booru keys and Konachan/osu! wallpaper buttons"
+
+[hypr]
+format = "lua"
+from = "hypr"
+entry = "hyprland.lua"
+common = true
+
+[run]
+start = [
+  "$HOME/.config/hypr/hyprland/scripts/start_geoclue_agent.sh",
+  "qs -c infinityx",
+  "hypridle",
+  "wl-paste --type text --watch bash -c 'cliphist store && qs -c infinityx ipc call cliphistService update'",
+  "wl-paste --type image --watch bash -c 'cliphist store && qs -c infinityx ipc call cliphistService update'",
+]
+stop = [
+  "qs -c infinityx",
+  "qs -p .*quickshell/infinityx/settings.qml",
+  "^wl-paste --type (text|image) --watch bash -c cliphist store",
+  "^hypridle$",
+  # same welcome window and hyprsunset as end-4
+  "^qs -p .*quickshell/infinityx/welcome.qml",
+  "^hyprsunset",
+]
+# start_geoclue_agent.sh starts the geoclue agent (the session's XDG autostart
+# runs one too) and exits.
+oneshot = ["$HOME/.config/hypr/hyprland/scripts/start_geoclue_agent.sh"]
+# The session's secret service is oo7 (shell-hub setup), so upstream's
+# gnome-keyring-daemon start is left out.
+
+[daemons]
+notifications = true
+polkit = true
+idle = true
+wallpaper = true
+clipboard = true
+osd = true
+lock = true
+bar = true
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/infinityx/config.json"
+defaults = "recipes/data/infinityx.defaults.json"
+sections = { bar = "Bar", background = "Wallpapers", launcher = "Launcher", lock = "Lock & idle", notifications = "Notifications", osd = "Notifications", appearance = "Appearance", dock = "Bar", overview = "Workspaces", windows = "Windows & tiling", media = "Media", screenSnip = "Screenshots & OCR", regionSelector = "Screenshots & OCR", screenRecord = "Screenshots & OCR" }
+
+[[settings]]
+adapter = "lua_table"
+file = "~/.config/shell-hub/common/common_options.lua"
+repo = "common"
+sections = { enabled = "Monitors & input", start_fallback_daemons = "Daemons", shell_hub = "Other" }
+
+[deps]
+dnf = ["adw-gtk3-theme", "clang", "ffmpeg", "fish", "gnome-desktop4-devel", "gnome-keyring", "google-noto-sans-fonts", "gtk4-devel", "hyprshot", "kde-cli-tools", "kdialog", "kf6-kcmutils", "kf6-kdeclarative", "kf6-syntax-highlighting", "libadwaita-devel", "matugen", "pavucontrol-qt", "plasma-integration", "plasma-systemmonitor", "polkit-kde", "python3-devel", "python3.12", "qt6-qtvirtualkeyboard", "quickshell-git", "tesseract", "twitter-twemoji-fonts", "ydotool", "ImageMagick", "NetworkManager", "bash", "bc", "bluez", "breeze-icon-theme", "brightnessctl", "cairo-devel", "cliphist", "curl", "ddcutil", "fprintd", "fuzzel", "glib2", "gobject-introspection-devel", "google-noto-emoji-fonts", "google-noto-sans-cjk-fonts", "grim", "hypridle", "hyprland", "hyprlock", "hyprpicker", "iproute", "iw", "jq", "kf6-kconfig", "kf6-kirigami", "kitty", "libnotify", "libsecret", "pciutils", "pipewire", "pkgconf-pkg-config", "playerctl", "polkit", "pulseaudio-libs", "python3", "python3-numpy", "python3-pillow", "qt6-qt5compat", "qt6-qtbase", "qt6-qtdeclarative", "qt6-qtimageformats", "qt6-qtmultimedia", "qt6-qtpositioning", "qt6-qtshadertools", "qt6-qtsvg", "qt6-qtwayland", "slurp", "swappy", "tesseract-langpack-eng", "tuned-ppd", "udisks2", "upower", "util-linux", "uv", "uwsm", "wireplumber", "wl-clipboard", "wlogout", "xdg-desktop-portal", "xdg-desktop-portal-gtk", "xdg-desktop-portal-hyprland", "xdg-user-dirs", "xdg-utils"]
+copr = [{ repo = "ririko66z/dots-hyprland", packages = ["jetbrains-mono-nerd-fonts", "google-material-symbols-vf-fonts", "readex-pro-fonts", "florian-karsten-space-grotesk-fonts", "google-rubik-vf-fonts", "bibata-cursor-theme", "songrec", "google-sans-flex-vf-fonts", "breeze-plus-icon-theme"] }, { repo = "celestelove/libcava", packages = ["libcava"] }, { repo = "zeno/scrcpy", packages = ["scrcpy"] }, { repo = "errornointernet/quickshell", packages = ["quickshell-git"] }, { repo = "sdegler/hyprland", packages = ["hyprland", "hyprpicker", "hyprshot", "matugen", "mpvpaper"] }]
+local = [
+  { name = "Project-InfinityX-Desktop-FileManager (infinityx-filemanager)", method = "cmake -B build -DCMAKE_BUILD_TYPE=Release --install-prefix ~/.local (Qt6; installer uses an Arch makepkg recipe so build by hand)", url = "https://github.com/Necta14/Project-InfinityX-Desktop-FileManager", notes = "optional (--no-filemanager). Build deps not verified here (Qt 6 + KF6 likely)" },
+  { name = "Project-InfinityX-Desktop-PhoneHub (phonehub)", method = "cmake -B build --install-prefix ~/.local (KDE Connect fork, KF6 + Qt6)", url = "https://github.com/Necta14/Project-InfinityX-Desktop-PhoneHub", notes = "optional; conflicts with distro kde-connect; needs Android companion app" },
+  { name = "Python venv", method = "uv venv --python 3.12 ~/.local/state/quickshell/.venv && uv pip install -r packages/python-requirements.txt (materialyoucolor pillow numpy opencv-python-headless click tqdm loguru pygobject kde-material-you-colors)", url = "https://github.com/Necta14/Project-InfinityX-Desktop/blob/main/packages/python-requirements.txt", notes = "pygobject needs gobject-introspection-devel cairo-devel gnome-desktop4-devel pkgconf" },
+  { name = "cloudflare-warp (optional WARP toggle)", method = "Cloudflare yum repo", url = "https://developers.cloudflare.com/warp-client/get-started/linux/", notes = "not in Fedora/COPR" }
+]
+missing = ["pacman-contrib", "qt6-multimedia-ffmpeg", "installer itself"]

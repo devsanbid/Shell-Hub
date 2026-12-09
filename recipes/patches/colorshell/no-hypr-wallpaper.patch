@@ -1,0 +1,56 @@
+diff -ruN a/src/modules/wallpaper.ts b/src/modules/wallpaper.ts
+--- a/src/modules/wallpaper.ts	2026-12-07 20:56:51.806067754 -0800
++++ b/src/modules/wallpaper.ts	2026-12-07 20:56:51.814966344 -0800
+@@ -9,6 +9,28 @@
+ import AstalHyprland from "gi://AstalHyprland?version=0.1";
+ import Compositor from "../compositor";
+ 
++/** shell-hub: the first picture (by name) in the first folder that has one */
++function firstPicture(folders: Array<Gio.File>): Gio.File|null {
++    for(const dir of folders) {
++        const names: Array<string> = [];
++        try {
++            const files = dir.enumerate_children("standard::name,standard::type",
++                Gio.FileQueryInfoFlags.NONE, null);
++            for(let info = files.next_file(null); info; info = files.next_file(null))
++                if(info.get_file_type() === Gio.FileType.REGULAR &&
++                    /\.(jpe?g|png|webp)$/i.test(info.get_name()))
++                    names.push(info.get_name());
++            files.close(null);
++        } catch(_) {
++            continue;
++        }
++        names.sort();
++        if(names.length > 0)
++            return dir.get_child(names[0]);
++    }
++    return null;
++}
++
+ Gio._promisify(Gio.File.prototype, "make_symbolic_link_async", "make_symbolic_link_finish");
+ Gio._promisify(Gio.File.prototype, "delete_async", "delete_finish");
+ 
+@@ -62,9 +84,20 @@
+     get wallpaper() { return this.#wallpaper; }
+     @setter(gtype<Gio.File|null>(Gio.File))
+     set wallpaper(file: Gio.File|null) {
+-        if(file === undefined || file === null)
+-            file = Gio.File.new_for_path("/usr/share/hypr/wall2.png");
+-        else if(!file.query_exists(null))
++        if(file === undefined || file === null) {
++            // shell-hub: upstream fell back to Hyprland's bundled
++            // /usr/share/hypr/wall2.png (an anime character), and pywal then
++            // kept it as the "current wallpaper" other shells read. Use the
++            // first picture in the wallpaper folders instead, or none.
++            file = firstPicture([
++                ...Object.values(this.dirs),
++                Gio.File.new_for_path(`${GLib.get_home_dir()}/Pictures/Wallpapers`)
++            ]);
++            if(file === null) {
++                console.warn("Wallpaper: no picture in the wallpaper folders, leaving it unset");
++                return;
++            }
++        } else if(!file.query_exists(null))
+             throw new Error("Wallpaper: Couldn't set wallpaper to a file that does not exist");
+ 
+         this.#wallpaper = file;

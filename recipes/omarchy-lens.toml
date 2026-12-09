@@ -1,0 +1,36 @@
+id = "omarchy-lens"
+name = "omarchy-lens"
+group = "addon"
+parent = "omarchy"
+upstream = "dumpsteredition/omarchy-lens"
+commit = "f283e316c9389c8d052e9e780c18ae303593ebef"
+license = "MIT"
+toolkit = "Omarchy shell plugin (2 QML files, Quickshell) + native C++23 Hyprland plugin (libomarchy-lens.so, built locally against exact Hyprland ABI)"
+description = "Lens: window-density behavior for Omarchy, a native Hyprland plugin plus a bar toggle. RISKY: loads compiled code into the compositor."
+status = "staged"
+tagline = "Window-density mode for Omarchy"
+notes = """
+RISKY, deliberately inert. Nothing here builds or loads the plugin.
+- What it is: an Omarchy shell plugin (ui/Service.qml, ui/LensButton.qml) whose helpers/supervisor.sh, once the plugin is ENABLED, builds native/ with make and runs `hyprctl plugin load` on libomarchy-lens.so. A wrong ABI or a bug crashes Hyprland and takes the whole session with it.
+- Version lock: native/Makefile picks lens_057.cpp / lens_native.cpp by the exact pair Hyprland version + git commit (0.56.2 efb50993..., 0.57.2 11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947) and errors for anything else. The installed Hyprland is 0.57.2 at 11cbc6c5..., so it matches today, but hyprland-devel (not installed) must be the SAME COPR build as the running binary (`pkg-config --modversion hyprland` plus GIT_COMMIT_HASH in version.h), and every Hyprland update breaks it until a matching Lens release exists. Needs gcc-c++ (C++23) and make.
+- So the add-on only stages the plugin directory into ~/.config/omarchy/plugins/io.github.dumpsteredition.omarchy-lens (top-level [[files]]); [run].start is empty on purpose. Enable it by hand, once, with `omarchy-plugin-enable io.github.dumpsteredition.omarchy-lens` (with OMARCHY_PATH and its bin on PATH) after installing hyprland-devel, and only on the omarchy profile; `omarchy-shell lens status` reports state. The stop pattern unloads nothing: use `hyprctl plugin unload` or disable the plugin before switching away from Hyprland builds.
+- Same family of risk as Pentad's optional drag-motion plugin (not built either).
+- The plugin writes its state to ~/.local/state/omarchy and a session token in $XDG_RUNTIME_DIR.
+"""
+
+[addon]
+attach = "omarchy"
+
+[run]
+start = []
+stop = ["omarchy-lens/helpers/supervisor.sh"]
+
+[[files]]
+from = "."
+to = "omarchy/plugins/io.github.dumpsteredition.omarchy-lens"
+
+[deps]
+dnf = ["hyprland-devel", "gcc-c++", "hyprland", "make", "pkgconf-pkg-config"]
+copr = []
+local = []
+missing = ["omarchy host shell"]

@@ -1,0 +1,72 @@
+id = "r7rainz"
+name = "R7rainz dotfiles"
+group = "rice"
+parent = ""
+upstream = "R7rainz/dotfiles"
+requires = ["noctalia-v4"]   # ~/.config/quickshell/noctalia-shell, linked while active
+commit = "1525875fa2c02fb26d05463fa64108c00b8dacbe"
+license = "MIT"
+toolkit = "Noctalia shell v4 (Quickshell/QML, noctalia-shell) + stow-managed dotfiles"
+description = "Hyprland (conf, ALT as main mod) + Noctalia v4 settings and vicinae launcher. Takes hypr and noctalia only."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Noctalia v4 with Alt as the main key"
+notes = """Targets Noctalia v4 QML (noctalia-dev/noctalia-shell), not the v5 native binary: staged from the noctalia-v4 component recipe (`requires`), linked as ~/.config/quickshell/noctalia-shell while this profile is active; it runs as `qs -c noctalia-shell`. Owning ~/.config/noctalia swaps out the v5 TOML config while active. home-paths.patch fixes the hard-coded /home/rainz paths: `source = /home/rainz/.config/hypr/noctalia/noctalia-colors.conf` -> ~/.config/..., avatar and notification sound paths in noctalia/settings.json blanked; also lightctl (/usr/local/bin) -> brightnessctl and hyprshot -> grim|slurp|wl-copy. Not taken: kitty, wezterm, fish, nvim, tmux, yazi, rofi, swaync, waybar, mako, avizo, starship, zathura configs (user keeps theirs); the repo's bluetooth shell scripts at the root. Needs vicinae (not in Fedora repos; launcher on ALT+D and `vicinae server`), browser google-chrome-unstable and thunar are called by name. No Hyprland start line for hypridle/polkit/wallpaper: the shell-hub fallbacks run those. Mod key is ALT. Live-tested 2026-12-07 (switch, draw, switch back). The screen-toolkit plugin (enabled in noctalia/plugins.json) is not staged: Noctalia's plugin manager downloaded it into the staged noctalia/plugins at runtime, so a re-stage keeps it as a runtime file. Its upload scripts were patched in place on 2026-12-07 with noctalia-plugins/screen-toolkit-litterbox.patch (uguu.se is gone; litterbox.catbox.moe); a plugin update from GitHub brings uguu.se back until upstream changes it."""
+
+# per-monitor-workspaces.patch: Workspace widget followFocusedScreen false, labelMode name (shell-hub's per-monitor workspace numbering)
+patches = ["r7rainz/home-paths.patch", "r7rainz/vicinae-no-telemetry.patch", "r7rainz/show-wallpaper.patch", "r7rainz/per-monitor-workspaces.patch"]
+# show-wallpaper.patch: upstream ships Noctalia's performance mode with the wallpaper off (a black
+# screen behind the owl), so the shell could never show the picture shell-hub gives it
+# (2026-12-08). Desktop widgets stay off, as upstream has them.
+
+# vicinae-no-telemetry.patch adds a vicinae config (telemetry.system_info = false; the repo has
+# none and vicinae pings its server daily by default). The folder is linked while this profile is active.
+[[files]]
+from = ".config/vicinae"
+to = "vicinae"
+
+[[files]]
+from = ".config/noctalia"
+to = "noctalia"
+
+[hypr]
+format = "conf"
+from = ".config/hypr"
+entry = "hyprland.conf"
+common = true
+
+[run]
+start = ["vicinae server", "qs -c noctalia-shell"]
+# vicinae: `vicinae server` starts vicinae-server and helpers in /usr/libexec/vicinae (left running in the live test of 2026-12-07)
+stop = ["qs -c noctalia-shell", "vicinae"]
+
+[daemons]
+notifications = true   # Noctalia v4
+polkit = false
+idle = false
+wallpaper = true       # Noctalia
+clipboard = false
+osd = true
+lock = true            # qs -c noctalia-shell ipc call lockScreen lock
+bar = true
+
+[anime]
+patches = ["r7rainz/no-wallhaven-anime.patch"]
+note = "Noctalia's Wallhaven categories set to General only (was 111: general+anime+people). The Wallhaven anime toggle in Noctalia v4's own UI is handled by the noctalia-v4 component's [anime] patch."
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/noctalia/settings.json"
+
+[deps]
+dnf = ["fish", "ghostty", "neovim", "oh-my-posh", "pnpm", "sddm", "starship", "stow", "waypaper", "wezterm", "wlsunset", "xdg-desktop-portal-wlr", "zathura", "zathura-pdf-mupdf", "ImageMagick", "Thunar", "bat", "blueman", "bluez", "brightnessctl", "cava", "cliphist", "ddcutil", "dejavu-sans-fonts", "fastfetch", "gvfs", "gvfs-mtp", "hypridle", "hyprlock", "hyprpaper", "jetbrains-mono-fonts", "kitty", "noctalia", "pavucontrol", "quickshell", "rofi", "tmux", "xdg-desktop-portal-gtk", "xdg-desktop-portal-hyprland", "yazi"]
+copr = [{ repo = "scottames/ghostty", packages = ["ghostty"] }, { repo = "sdegler/hyprland", packages = ["hyprland", "waypaper"] }, { repo = "atim/starship", packages = ["starship"] }]
+local = [
+  { name = "vicinae", method = "release AppImage/tarball from GitHub, or COPR scottames/vicinae (search hit, unverified)", url = "https://github.com/vicinaehq/vicinae", notes = "`vicinae server` autostarted" },
+  { name = "avizo", method = "meson build to ~/.local (meson setup --prefix=$HOME/.local build && ninja -C build install)", url = "https://github.com/misterdanb/avizo", notes = "OSD daemon, config present; optional, scripts call avizo-send/avizo-client" },
+  { name = "Nerd fonts (Inconsolata LGC, Hurmit, JetBrainsMono Nerd)", method = "download from GitHub releases to ~/.local/share/fonts", url = "https://github.com/ryanoasis/nerd-fonts", notes = "not in Fedora" },
+  { name = "kotofetch", method = "cargo install kotofetch --root ~/.local", url = "https://github.com/hxpe-dev/kotofetch", notes = "optional fetch tool" },
+  { name = "apple_cursor", method = "download release into ~/.local/share/icons", url = "https://github.com/ful1e5/apple_cursor", notes = "cursor theme, referenced as macOS-White" },
+  { name = "zen-browser", method = "flatpak install flathub app.zen_browser.zen", url = "https://zen-browser.app", notes = "optional" },
+  { name = "oh-my-posh", method = "curl -s https://ohmyposh.dev/install.sh | bash -s -- -d ~/.local/bin", url = "https://ohmyposh.dev", notes = "optional prompt" }
+]
+missing = ["base-devel"]

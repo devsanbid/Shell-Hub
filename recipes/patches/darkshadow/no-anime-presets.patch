@@ -1,0 +1,65 @@
+--- a/bin/rice-preset
++++ b/bin/rice-preset
+@@ -81,17 +81,6 @@
+               {"enabled": True, "style": "full", "magnify": 60},
+               {"clock": "big", "clock_font": "default", "input": "pill"},
+               "center", ["Notch", "Full dock", "Analog clock"]),
+-    "manga": P("Manga", "Black and white ink: pills on the bar, a pixel clock, sharp shapes and windows that pop up",
+-               "manga-mono.jpg",
+-               T("mono", 0.6, "burst", False, "expressive", 0.8, "pills", 0.85, "outline", "outline", 10, 8, 5, 10, 2,
+-                 ["#050505", "#e8e8e8", "#ffffff"]),
+-               {"anim_style": "pop", "minimal": {"on": False, "frame": "double"}, "notify_colors": "black", "lock_style": "glance"},
+-               {"position": "top", "autohide": False, "ws_style": "pacman", "layout": GAMER},
+-               {"layout": "spotlight", "position": "center"},
+-               {"enabled": True, "style": "pixel", "font": "default"},
+-               {"enabled": False, "style": "floating", "magnify": 0},
+-               {"clock": "big", "clock_font": "default", "input": "box"},
+-               "shapes", ["Pills", "Pixel clock", "Pop motion"]),
+     "torii": P("Torii", "A gate in a silent lake: black and white, square corners, a thin frame and calm motion",
+                "torii-mono.jpg",
+                T("mono", 0.3, "square", False, "standard", 0.0, "flat", 0.95, "outline", "outline", 4, 0, 3, 6, 1,
+@@ -202,17 +191,6 @@
+                      {"enabled": False, "style": "floating", "magnify": 0},
+                      {"clock": "shape", "clock_font": "outfit", "input": "pill"},
+                      "stacked", ["Notch", "Shape clock", "Glance"]),
+-    "street": P("Teal Street", "A teal anime sky and a red balloon: pills on the bar, a pixel clock and a floating dock",
+-                "teal-street.jpg",
+-                T("auto", 0.9, "sun", True, "expressive", 1.0, "pills", 0.85, "google", "solid", 16, 10, 5, 10, 2,
+-                  ["#0d2b27", "#6fe0c8", "#f6ece0"]),
+-                {"anim_style": "pop", "minimal": {"on": False, "frame": "double"}, "notify_colors": "tinted", "lock_style": "cards"},
+-                {"position": "top", "autohide": False, "ws_style": "numbers", "layout": FULL},
+-                {"layout": "spotlight", "position": "center"},
+-                {"enabled": True, "style": "pixel", "font": "default"},
+-                {"enabled": True, "style": "floating", "magnify": 30},
+-                {"clock": "big", "clock_font": "default", "input": "box"},
+-                "shapes", ["Pills", "Pixel clock", "Dock"]),
+ }
+ # a light wallpaper: the picture of the preset draws its desktop clock dark
+ PRESETS["torii"]["clock_ink"] = "#262626"
+@@ -225,7 +203,7 @@
+                             extra={"anim_style": "glide", "minimal": {"on": False, "frame": "double"}, "notify_colors": "shell",
+                                    "lock_style": "cards", "snow": True, "xmas": True})
+ ORDER = ["shadow", "christmas", "starfall", "fuji", "bluesakura", "plum", "evening", "cloudhill", "lavender", "nightsakura",
+-         "street", "city", "forest", "blacksand", "manga", "torii"]
++         "city", "forest", "blacksand", "torii"]
+ 
+ 
+ def jread(p):
+--- a/quickshell/rice-settings/I18nData.qml
++++ b/quickshell/rice-settings/I18nData.qml
+@@ -14,7 +14,6 @@
+         "Added: ": "Dodano: ", "Removed": "Usunięto", "Web browser": "Przeglądarka", "Maximize (keep the bar)": "Zmaksymalizuj (z paskiem)",
+         "Shooting stars over a still lake: a full-width bar, a Spotlight launcher, the time stacked and soft motion": "Spadające gwiazdy nad spokojnym jeziorem: pasek na całą szerokość, launcher Spotlight, piętrowy zegar i miękki ruch",
+         "Mount Fuji at dusk: a notch at the top, a full dock that grows under the pointer and an analog clock": "Fudżi o zmierzchu: notch u góry, pełny dock, który rośnie pod kursorem, i zegar analogowy",
+-        "Black and white ink: pills on the bar, a pixel clock, sharp shapes and windows that pop up": "Czarno-biały tusz: pigułki na pasku, pikselowy zegar, ostre kształty i okna, które wyskakują",
+         "A gate in a silent lake: black and white, square corners, a thin frame and calm motion": "Brama w cichym jeziorze: czerń i biel, kwadratowe rogi, cienka ramka i spokojny ruch",
+         "Painted blossoms on blue: floating islands on the bar, a dock of pills and windows that glide in": "Malowane kwiaty na błękicie: pływające wyspy na pasku, dock z pigułek i okna, które wślizgują się na ekran",
+         "Red buds on a dark branch: a bar down the left edge, a side sheet launcher and a clock in your shape": "Czerwone pąki na ciemnej gałęzi: pasek wzdłuż lewej krawędzi, launcher w panelu bocznym i zegar w Twoim kształcie",
+@@ -25,7 +24,6 @@
+         "A misty violet forest: a quiet bar down the right edge, a side sheet launcher and a thin line clock": "Zamglony fioletowy las: cichy pasek wzdłuż prawej krawędzi, launcher w panelu bocznym i cienki zegar",
+         "A violet tree under snowy peaks: islands on the bar, a dock of pills and a clock in a cookie": "Fioletowe drzewo pod ośnieżonymi szczytami: wyspy na pasku, dock z pigułek i zegar w ciastku",
+         "Pink blossoms in the dark: a notch at the top, a clock in your shape and soft emphasized motion": "Różowe kwiaty w ciemności: notch u góry, zegar w Twoim kształcie i miękki, podkreślony ruch",
+-        "A teal anime sky and a red balloon: pills on the bar, a pixel clock and a floating dock": "Turkusowe niebo z anime i czerwony balonik: pigułki na pasku, pikselowy zegar i pływający dock",
+         "Floating dock": "Pływający dock",
+         "Island bar": "Pasek-wyspa",
+         "Right bar": "Pasek po prawej",

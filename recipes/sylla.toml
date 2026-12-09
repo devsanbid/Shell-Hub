@@ -1,0 +1,23 @@
+id = "sylla"
+name = "sylla"
+group = "app"
+parent = ""
+upstream = "caioax/sylla"
+commit = "fd00d6adc27e25f506cfcea45ad273b99d0edf68"
+license = "GPL-3.0"
+toolkit = "Python 3.11+ terminal app (no deps besides playerctl)"
+description = "Synced song lyrics in the terminal (reads MPRIS through playerctl). App, works on any shell."
+status = "staged"
+notes = """Nothing is staged. Install with `uv tool install sylla-lyrics` (or pipx); needs playerctl and network for lyrics. A terminal app: run it in a big terminal (e.g. `kitty -e sylla`)."""
+
+[app]
+install = "local:uv"
+run = "sylla"
+
+[deps]
+dnf = ["pipx", "playerctl", "python3", "uv"]
+copr = []
+local = [
+  { name = "sylla-lyrics", method = "uv tool install sylla-lyrics   (or pipx install sylla-lyrics); both already installed. Installs to ~/.local/bin/sylla", url = "https://pypi.org/project/sylla-lyrics/", notes = "zero Python deps; needs network for lyrics (NetEase, LRCLIB)" }
+]
+missing = []

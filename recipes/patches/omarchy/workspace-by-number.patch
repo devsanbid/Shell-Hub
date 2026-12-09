@@ -1,0 +1,16 @@
+diff -ruN a/default/hypr/monitor-workspaces.lua b/default/hypr/monitor-workspaces.lua
+--- a/default/hypr/monitor-workspaces.lua	2026-12-07 21:15:01.558162059 -0800
++++ b/default/hypr/monitor-workspaces.lua	2026-12-07 21:15:01.565646144 -0800
+@@ -333,7 +333,11 @@
+   end
+ 
+   if workspace then
+-    monitor:set_workspace({ workspace = workspace.name })
++    -- shell-hub: by number. Another profile (kooldots-niri) names its
++    -- workspaces "1", "2" … whatever their number, and the name "1" then
++    -- means a workspace 1 that doesn't exist ("expected a workspace object or
++    -- selector" while reloading).
++    monitor:set_workspace({ workspace = tostring(id) })
+   else
+     hl.dispatch(hl.dsp.focus({ monitor = monitor.name }))
+     hl.dispatch(hl.dsp.focus({ workspace = tostring(id) }))

@@ -1,0 +1,6 @@
+--- a/Configs/.config/hypr/hypridle/README.conf	1969-12-31 16:00:00.000000000 -0800
++++ b/Configs/.config/hypr/hypridle/README.conf	1969-12-31 16:00:00.000000000 -0800
+@@ -0,0 +1,3 @@
++# Extra hypridle listeners for HyDE: hypridle.conf sources every file in this folder
++# (source = ./hypridle/*). Added by shell-hub so the folder exists and that line no
++# longer errors at login. Put listener {} blocks here or in more .conf files.

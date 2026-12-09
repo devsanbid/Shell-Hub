@@ -1,0 +1,268 @@
+diff --color -ruN a/home/.config/quickshell/bar/widgets/WorkspacesWidget.qml b/home/.config/quickshell/bar/widgets/WorkspacesWidget.qml
+--- a/home/.config/quickshell/bar/widgets/WorkspacesWidget.qml
++++ b/home/.config/quickshell/bar/widgets/WorkspacesWidget.qml
+@@ -96,8 +96,15 @@
+         return icons
+     }
+ 
+-    // The number a workspace is written as, in the written styles.
+-    function glyphOf(n: int): string {
++    // The name a workspace is written as, in the written styles: each number
++    // in it (a row, or a row and a column) in the style's numerals.
++    function glyphOf(name: string): string {
++        // shell-hub: without the engine's U+FEFF marks (they keep names unique across monitors)
++        return name.replace(/\uFEFF/g, "").split("-").map(part => /^[0-9]+$/.test(part)
++            ? root.numeralOf(parseInt(part, 10)) : part).join("-")
++    }
++
++    function numeralOf(n: int): string {
+         switch (root.style) {
+         case "roman": {
+             const table = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]]
+@@ -119,10 +126,14 @@
+         }
+     }
+ 
++    // shell-hub: only the workspaces this screen holds, labeled by name.
+     function isShown(n: int): bool {
+-        return root.preview ? n <= 5 : HyprlandService.isVisibleOn(n, root.screenName)
++        return root.preview ? n <= 5
++            : HyprlandService.holds(n, root.screenName || HyprlandService.focusedMonitor)
+     }
+ 
++    readonly property var slotIds: root.preview ? [1, 2, 3, 4, 5] : HyprlandService.knownIds
++
+     function isOccupied(n: int): bool {
+         return root.preview ? n === 1 || n === 3 : HyprlandService.isOccupied(n)
+     }
+@@ -148,7 +159,7 @@
+     Rectangle {
+         readonly property Item slot: {
+             repeater.count
+-            return repeater.itemAt(root.activeId - 1)
++            return repeater.itemAt(root.slotIds.indexOf(root.activeId))
+         }
+ 
+         visible: root.written && slot !== null && slot.shown
+@@ -180,13 +191,13 @@
+         Repeater {
+             id: repeater
+ 
+-            model: root.preview ? 5 : HyprlandService.span
++            model: root.slotIds
+ 
+             Item {
+                 id: slot
+ 
+-                required property int index
+-                readonly property int workspaceId: slot.index + 1
++                required property int modelData
++                readonly property int workspaceId: slot.modelData
+                 readonly property bool shown: root.isShown(slot.workspaceId)
+                 readonly property bool focused: root.activeId === slot.workspaceId
+                 readonly property bool occupied: root.isOccupied(slot.workspaceId)
+@@ -299,8 +310,8 @@
+ 
+                         visible: root.written
+                         anchors.verticalCenter: parent.verticalCenter
+-                        text: root.written ? root.glyphOf(root.preview ? slot.workspaceId
+-                            : HyprlandService.numberOn(slot.workspaceId, root.screenName)) : ""
++                        text: root.written ? root.glyphOf(root.preview ? String(slot.workspaceId)
++                            : HyprlandService.nameOf(slot.workspaceId)) : ""
+                         font.family: Theme.fontFamily
+                         font.pixelSize: Theme.fontSizeSmall
+                         font.weight: Font.DemiBold
+@@ -332,7 +343,7 @@
+                     enabled: !root.preview
+                     hoverEnabled: true
+                     cursorShape: Qt.PointingHandCursor
+-                    onClicked: HyprlandService.focus(slot.workspaceId)
++                    onClicked: HyprlandService.focusWhereItIs(slot.workspaceId)
+                 }
+             }
+         }
+diff --color -ruN a/home/.config/quickshell/services/HyprlandService.qml b/home/.config/quickshell/services/HyprlandService.qml
+--- a/home/.config/quickshell/services/HyprlandService.qml
++++ b/home/.config/quickshell/services/HyprlandService.qml
+@@ -123,12 +123,54 @@
+ 
+     // A row to each block, ten wide, once there is more than one block: five
+     // wide and two tall for each would not fit a screen.
+-    readonly property bool manyBlocks: root.perScreen && root.overviewBlocks.length > 1
++    // shell-hub: the overview shows one screen's own workspaces
++    // (`overviewIdsOn`), not blocks of ten, so never a row per block.
++    readonly property bool manyBlocks: false
+     readonly property int overviewColumns: root.manyBlocks ? 10 : Math.min(5, root.maximum)
+     readonly property int overviewRows: Math.ceil(root.overviewIds.length / Math.max(1, root.overviewColumns))
+     readonly property int overviewRowHeight: root.manyBlocks ? 94 : 190
+     // Past this many rows the overview scrolls.
+-    readonly property int overviewRowsShown: root.manyBlocks ? 5 : root.overviewRows
++    // shell-hub: three rows of a screen's own workspaces, then it scrolls.
++    readonly property int overviewRowsShown: root.manyBlocks ? 5 : 3
++
++    // shell-hub: the workspaces the overview draws on a screen: those that
++    // exist on it, by id (shell-hub's workspace engine gives every screen its
++    // own, 111, 121 ...; without it 1, 2, 3 ...), instead of impasto's tens.
++    // Plus one empty workspace to go to or drop a window on: the engine's next
++    // row after the last one with windows (S*100 + (row + 1)*10 + 1), or with
++    // plain ids the lowest free id. The screen with the keyboard when no name
++    // is given, and its active workspace alone until hyprctl has answered.
++    function overviewIdsOn(monitor: string): var {
++        const screen = monitor !== "" ? monitor : root.focusedMonitor
++        const ids = root.namedIds.filter(id => root.monitorOf(id) === screen)
++        let free = 0
++        if (Math.max(0, ...ids) >= 100) {
++            const last = Math.max(0, ...ids.filter(id => root.isOccupied(id)))
++            if (last >= 100 && last % 100 < 90)
++                free = Math.floor(last / 10) * 10 + 11
++        } else if (ids.length > 0) {
++            free = 1
++            while (root.namedIds.indexOf(free) >= 0)
++                free++
++        }
++        if (free > 0 && ids.indexOf(free) < 0)
++            ids.push(free)
++        ids.sort((left, right) => left - right)
++        return ids.length > 0 ? ids : [root.activeOn(screen) || root.activeId]
++    }
++
++    // shell-hub: what an overview cell writes: the name without the engine's
++    // U+FEFF marks, or for the empty one not made yet, the name the engine
++    // will give it (its row).
++    function overviewNameOf(workspaceId: int): string {
++        if (root.monitorOf(workspaceId) === "")
++            return String(workspaceId >= 100 ? Math.floor(workspaceId % 100 / 10) : workspaceId)
++        return root.nameOf(workspaceId).replace(/\uFEFF/g, "")
++    }
++
++    function overviewRowsOn(monitor: string): int {
++        return Math.ceil(root.overviewIdsOn(monitor).length / Math.max(1, root.overviewColumns))
++    }
+     // The scratchpad tiles: those of Settings → Scratchpads, then any other
+     // special workspace that has a window in it.
+     // The built-in one on SUPER + Z (`keybinds.lua`) comes first, and is
+@@ -198,6 +240,28 @@
+         return root.occupiedIds.indexOf(workspaceId) >= 0
+     }
+ 
++    // shell-hub: every workspace id seen since the shell started, in order. A
++    // strip keeps a slot for each, so its own come and go with the animations.
++    property var knownIds: []
++
++    // shell-hub: whether a screen holds a workspace: windows on it, or showing it.
++    function holds(workspaceId: int, monitor: string): bool {
++        return root.monitorOf(workspaceId) === monitor
++            && (root.isOccupied(workspaceId) || root.activeOn(monitor) === workspaceId)
++    }
++
++    // shell-hub: the name Hyprland gives a workspace, what a strip writes.
++    function nameOf(workspaceId: int): string {
++        const found = root.named.find(workspace => workspace.id === workspaceId)
++        return (found && typeof found.name === "string") ? found.name : String(workspaceId)
++    }
++
++    // shell-hub: to a workspace on the screen that holds it. A strip lists only
++    // its own screen's, and `focus` would carry one off to the focused screen.
++    function focusWhereItIs(workspaceId: int): void {
++        Hyprland.dispatch(`hl.dsp.focus({ workspace = ${workspaceId} })`)
++    }
++
+     // The fixed slots, plus any higher workspace that is occupied or active.
+     readonly property var visibleIds: {
+         const ids = []
+@@ -593,6 +657,9 @@
+                     .map(workspace => workspace.id)
+                     .filter(id => typeof id === "number" && id > 0)
+                 root.named = workspaces
++                const seen = root.namedIds.filter(id => root.knownIds.indexOf(id) < 0)
++                if (seen.length > 0)
++                    root.knownIds = root.knownIds.concat(seen).sort((left, right) => left - right)
+             }
+         }
+     }
+--- a/home/.config/quickshell/services/DockService.qml
++++ b/home/.config/quickshell/services/DockService.qml
+@@ -351,7 +351,8 @@
+             windows: windows.map(client => ({
+                 address: client.address,
+                 title: client.title || client.class,
+-                workspace: client.workspace ? client.workspace.id : 0,
++                // shell-hub: shown in the menu, so the name (ids like 111 or 211 are the workspace engine's)
++                workspace: client.workspace ? String(client.workspace.name || client.workspace.id).replace(/\uFEFF/g, "") : 0,
+                 // The focused window, so a repeat click can cycle to the next
+                 // one. Uses the focused address rather than `focusHistoryID`,
+                 // which is stale after focusing an empty workspace.
+--- a/home/.config/quickshell/services/LauncherService.qml
++++ b/home/.config/quickshell/services/LauncherService.qml
+@@ -476,7 +476,8 @@
+             found.push({
+                 kind: "window", id: client.address, icon: "󰖯",
+                 name: client.title || client.class,
+-                subtitle: Tr.t("%1  ·  workspace %2").arg(client.class).arg(client.workspace.id)
++                // shell-hub: the workspace's name (ids like 111 or 211 are the workspace engine's)
++                subtitle: Tr.t("%1  ·  workspace %2").arg(client.class).arg(String(client.workspace.name || client.workspace.id).replace(/\uFEFF/g, ""))
+             })
+         }
+         return found
+--- a/home/.config/quickshell/bar/island/OverviewPanel.qml
++++ b/home/.config/quickshell/bar/island/OverviewPanel.qml
+@@ -34,10 +34,12 @@
+ 
+     // Every workspace up to the maximum, not only those with a dot on the bar;
+     // per screen, every screen's.
+-    readonly property var ids: HyprlandService.overviewIds
++    // shell-hub: the workspaces that exist on this panel's screen, by id,
++    // labeled by name (`HyprlandService.overviewIdsOn`).
++    readonly property var ids: HyprlandService.overviewIdsOn(root.screenName)
+     readonly property int count: root.ids.length
+     readonly property int columns: HyprlandService.overviewColumns
+-    readonly property int rows: HyprlandService.overviewRows
++    readonly property int rows: HyprlandService.overviewRowsOn(root.screenName)
+     // How many rows fit before the grid scrolls.
+     readonly property int visibleRows: Math.max(1, Math.min(root.rows, HyprlandService.overviewRowsShown))
+     readonly property int gap: 10
+@@ -118,8 +120,10 @@
+         root.selectedId = root.ids[(at + delta + root.count) % root.count]
+     }
+ 
++    // shell-hub: focused where it is (on this screen), not pulled to the
++    // focused screen, as on the bar.
+     function activate(): void {
+-        HyprlandService.focus(root.selectedId)
++        HyprlandService.focusWhereItIs(root.selectedId)
+         root.closed()
+     }
+ 
+@@ -616,7 +620,8 @@
+                     // when a cell empties.
+                     Text {
+                         anchors.centerIn: parent
+-                        text: HyprlandService.numberOn(cell.workspaceId, HyprlandService.overviewBlocks[Math.floor(cell.index / 10)]?.screen ?? "")
++                        // shell-hub: the name, without the engine's U+FEFF marks
++                        text: HyprlandService.overviewNameOf(cell.workspaceId)
+                         font.family: Theme.fontFamily
+                         font.pixelSize: Math.round(cell.height * 0.44)
+                         font.weight: Font.DemiBold
+@@ -656,7 +661,7 @@
+                                 root.selectedId = cell.workspaceId
+                         }
+                         onClicked: {
+-                            HyprlandService.focus(cell.workspaceId)
++                            HyprlandService.focusWhereItIs(cell.workspaceId)
+                             root.closed()
+                         }
+                     }
+--- a/home/.config/quickshell/bar/widgets/DynamicIsland.qml
++++ b/home/.config/quickshell/bar/widgets/DynamicIsland.qml
+@@ -74,7 +74,10 @@
+     // default, so an island without a bar gets the size it asks for.
+     property int roomForPanel: 100000
+ 
+-    readonly property int overviewRows: Math.max(1, Math.min(HyprlandService.overviewRows, HyprlandService.overviewRowsShown))
++    // shell-hub: the rows of this screen's own workspaces (`OverviewPanel`).
++    readonly property int overviewRows: Math.max(1, Math.min(
++        HyprlandService.overviewRowsOn(root.QsWindow.window?.screen?.name ?? ""),
++        HyprlandService.overviewRowsShown))
+     // The scratchpad tiles under the strip: a row of them and the gap before it
+     // for every five.
+     readonly property int overviewPadHeight: {

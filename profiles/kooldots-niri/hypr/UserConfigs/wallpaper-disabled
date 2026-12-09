@@ -1,0 +1,3 @@
+shell-hub: while this file exists, KoolDots never starts its wallpaper daemon
+(awww). Noctalia draws the wallpaper in this profile. Delete it to hand the
+wallpaper back to KoolDots (scripts/WallpaperCmd.sh checks it).

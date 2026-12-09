@@ -1,0 +1,71 @@
+id = "omarchy"
+name = "Omarchy"
+group = "shell"
+parent = ""
+upstream = "omacom/omarchy"
+commit = "ca97fa8ef658bd8f7d5726f14c35379d27e9e5e0"
+license = "MIT"
+toolkit = "quickshell (QML plugin host: bar, menu, notifications, lock, osd, polkit, clipboard, idle...) + bash omarchy-* CLI + Hyprland Lua config"
+description = "Omarchy's Hyprland Lua config and its Quickshell shell (one long-lived quickshell process hosting bar, menu, notifications, lock, OSD, polkit, clipboard, idle, background). Only the desktop part: no Arch install, pacman, ISO or system provisioning."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Omarchy's keyboard-driven desktop"
+notes = """
+- Layout: the whole repo is owned at ~/.local/share/omarchy (this is OMARCHY_PATH); config/hypr is the Hyprland profile (the user-override layer upstream copies to ~/.config/hypr), config/omarchy is ~/.config/omarchy (shell.json, hooks). The Lua defaults live in OMARCHY_PATH/default/hypr and are required through a package.path that bootstrap.lua builds.
+- OMARCHY_PATH: upstream falls back to /usr/share/omarchy. patches/omarchy/staged-paths.patch changes the three fallbacks (config/hypr/hyprland.lua, default/hypr/bootstrap.lua, paths.lua) to $HOME/.local/share/omarchy, so a plain `hyprctl reload` works without the variable; envs.lua then exports OMARCHY_PATH and prepends $OMARCHY_PATH/bin to PATH for everything Hyprland launches. [run].start passes both explicitly because the switcher's exec does not run through that env.
+- Consequence for `shell-hub switch`'s verify step: Hyprland --verify-config on the staged hypr dir fails before the switch because ~/.local/share/omarchy is not linked yet (require("default.hypr.omarchy") cannot be found). Use --force the first time, or have verify run with the home paths linked.
+- Patched out of autostart.lua: omarchy-provision-first-run and omarchy-provision-next-boot (Arch first-boot provisioning: pacman, system units, drive/disk-recovery steps). Theme state is therefore not created: run `omarchy-theme-set <theme>` once (PATH has the bin dir while the profile is active) so ~/.local/state/omarchy/current/theme exists, otherwise colors/background fall back to defaults. Other login helpers (omarchy-powerprofiles-init, omarchy-drive-automount, monitor watch, post-boot hook) still run and some assume Omarchy provisioning; they fail quietly on a plain Fedora.
+- uwsm: `o.launch()` wrapped every app launch in `uwsm-app --`; patched to `setsid -f` because the session is not uwsm-managed. 44 bin/omarchy-* scripts still mention uwsm: the Omarchy menu, launchers and web-app helpers that go through them may fail or start apps unscoped.
+- Arch-only parts present but unused: install/, migrations/, omarchy-pkg-*, omarchy-update-*, omarchy-apply-pacman and similar. Nothing is run from them.
+- Not taken (shared apps): config/{kitty,foot,alacritty,ghostty,btop,git,starship,tmux,fcitx5,chromium,...}, so the Omarchy terminal/app theming has no files to rewrite; qtengine and xdg-desktop-portal configs are skipped (qtengine is a COPR package; QT_QPA_PLATFORMTHEME=qtengine is set by envs.lua and harmless without it).
+- The shell owns notifications, polkit, idle (ext-idle-notify, no hypridle), lock (Pam session lock; needs a PAM file from install/config/lockscreen-pam.sh which is NOT installed: the lock screen may reject logins until /etc/pam.d/ has a matching service), clipboard and background.
+- Quickshell needs PAM, polkit, pipewire, bluetooth and networking support built in (>= 0.3; Fedora's 0.3.2 COPR build has them).
+- Stage is 65 MB because bin/, manual/ and test/ come along; trim later if wanted.
+- No anime content to remove (grep matches only translated manual text about wallpapers).
+"""
+# per-monitor-workspaces.patch: own blocks-of-ten off (PER_MONITOR = false), bar per monitor by name, close-all stays put (shell-hub's per-monitor workspace numbering)
+patches = ["omarchy/staged-paths.patch", "omarchy/workspace-by-number.patch", "omarchy/per-monitor-workspaces.patch"]
+
+[[files]]
+from = "."
+to = "~/.local/share/omarchy"
+
+[[files]]
+from = "config/omarchy"
+to = "omarchy"
+
+[hypr]
+from = "config/hypr"
+format = "lua"
+entry = "hyprland.lua"
+common = true
+
+[run]
+start = ["env OMARCHY_PATH=$HOME/.local/share/omarchy PATH=$HOME/.local/share/omarchy/bin:$PATH $HOME/.local/share/omarchy/bin/omarchy-launch-shell"]
+stop = ["omarchy-launch-shell", "quickshell -n -p .*/omarchy/shell", "omarchy-hyprland-monitor-watch"]
+
+[daemons]
+notifications = true
+polkit = true
+idle = true
+wallpaper = true
+clipboard = true
+osd = true
+lock = true
+bar = true
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/omarchy/shell.json"
+
+[deps]
+dnf = ["eza", "fcitx5", "ffmpeg", "foot", "gnome-keyring", "gum", "gvfs-nfs", "inotify-tools", "lazygit", "luarocks", "neovim", "nodejs", "power-profiles-daemon", "starship", "tesseract", "wf-recorder", "wtype", "xdg-terminal-exec", "zbar", "ImageMagick", "NetworkManager", "bat", "bluez", "brightnessctl", "btop", "curl", "ddcutil", "fastfetch", "fd-find", "fontawesome-fonts-all", "fzf", "git", "google-noto-emoji-fonts", "google-noto-sans-cjk-vf-fonts", "grim", "gvfs-mtp", "gvfs-smb", "hyprland", "hyprland-guiutils", "hyprpicker", "hyprsunset", "jetbrains-mono-fonts", "jq", "libnotify", "libsecret", "lua", "nm-connection-editor", "pamixer", "pipewire-utils", "pulseaudio-utils", "python3", "python3-gobject", "qt6-qt5compat", "qt6-qtbase", "qt6-qtdeclarative", "qt6-qtimageformats", "qt6-qtmultimedia", "qt6-qtsvg", "qt6-qtwayland", "quickshell", "ripgrep", "slurp", "socat", "systemd", "tesseract-langpack-eng", "udisks2", "unzip", "upower", "util-linux", "uwsm", "wireplumber", "wl-clipboard", "xdg-desktop-portal-gtk", "xdg-desktop-portal-hyprland", "xdg-user-dirs", "zoxide"]
+copr = [{ repo = "whelanh/omarchy", packages = ["hyprland-preview-share-picker", "qtengine", "omarchy-hyprland-titlebars", "omarchy-screensaver", "omarchy-tiny-background", "omarchy-tiny-launcher", "omarchy-tiny-status", "omarchy-splashd", "omacalc", "omacut", "omawrite", "omasnap", "owe", "owe-lockfeed", "hype", "aether", "maplemono-nf-cn-basic", "cliamp", "herdr", "ttfx", "signed"] }, { repo = "celestelove/caelestia", packages = ["qtengine"] }, { repo = "jersyj/omadora", packages = ["omarchy", "omarchy-settings", "qtengine", "hyprland-preview-share-picker", "ttf-jetbrains-mono-nerd-basic", "omarchy-screensaver"] }, { repo = "wegweg7979/omedora-4", packages = ["quickshell"] }]
+local = [
+  { name = "JetBrainsMono Nerd Font / MapleMono NF", method = "tarball to ~/.local/share/fonts; fc-cache -f", url = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz", notes = "Omarchy default fonts (ttf-jetbrains-mono-nerd-basic; maplemono-nf-cn-basic from https://github.com/subframe7536/maple-font releases)" },
+  { name = "hyprland-preview-share-picker", method = "cargo build --release in a clone then copy binary to ~/.local/bin; set custom_picker_binary in ~/.config/hypr/xdph.conf", url = "https://github.com/WhySoBad/hyprland-preview-share-picker", notes = "only needed for screen-share picker (xdph.conf custom_picker_binary); optional" },
+  { name = "qtengine", method = "cmake build (cmake --install --prefix ~/.local) - or COPR celestelove/caelestia", url = "https://github.com/kossLAN/qtengine", notes = "Qt platform theme for themed Qt apps; shell itself unsets QT_QPA_PLATFORMTHEME" },
+  { name = "gpu-screen-recorder", method = "COPR brycensranch/gpu-screen-recorder-git or build from source", url = "https://git.dec05eba.com/gpu-screen-recorder", notes = "optional screen recording" },
+  { name = "localsend", method = "flatpak org.localsend.localsend_app", url = "https://github.com/localsend/localsend", notes = "optional" },
+  { name = "mise", method = "curl https://mise.run | sh (installs to ~/.local/bin)", url = "https://mise.jdx.dev", notes = "optional dev tool manager" }
+]
+missing = ["omarchy (the distro scripts/ISO/packages)", "hyprland-preview-share-picker, qtengine"]

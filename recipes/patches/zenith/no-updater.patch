@@ -1,0 +1,54 @@
+diff -ruN a/installer/commands/update.py b/installer/commands/update.py
+--- a/installer/commands/update.py	2026-12-07 00:40:01.757578631 -0800
++++ b/installer/commands/update.py	2026-12-07 12:36:44.188926698 -0800
+@@ -11,6 +11,9 @@
+ def cmd_update(args, backend) -> int:
+     """Pulls, then re-execs the freshly pulled installer (--after-pull) to do the rest
+     with the new package lists."""
++    # shell-hub: this copy is staged by shell-hub; pulling from GitHub would replace it
++    print("Updates come through shell-hub: shell-hub stage zenith")
++    return 0
+     if not (INSTALL_DIR / ".git").is_dir():
+         raise InstallError(
+             f"{INSTALL_DIR} is not a git checkout, so there is nothing to update. Run install.sh instead."
+diff -ruN a/modules/transient_window.py b/modules/transient_window.py
+--- a/modules/transient_window.py	2026-12-07 00:40:01.758847850 -0800
++++ b/modules/transient_window.py	2026-12-07 12:36:44.188910948 -0800
+@@ -175,7 +175,7 @@
+             "update-available",
+             lambda _, title: self.announce(
+                 f"{GLib.markup_escape_text(title)}\n"
+-                "Run <b>zenith-shell setup update</b> to get it"
++                "Updates come through shell-hub: shell-hub stage zenith"
+             ),
+         )
+ 
+diff -ruN a/services/update_check.py b/services/update_check.py
+--- a/services/update_check.py	2026-12-07 00:40:01.759227382 -0800
++++ b/services/update_check.py	2026-12-07 12:36:44.188882648 -0800
+@@ -63,7 +63,7 @@
+         super().__init__()
+         self._initialized = True
+         self._available: str | None = None
+-        GLib.timeout_add_seconds(FIRST_CHECK_DELAY_SECONDS, self._first_check)
++        # shell-hub: no update checks against GitHub (updates come through shell-hub: shell-hub stage zenith)
+ 
+     def dismiss(self) -> None:
+         if self._available is None:
+diff -ruN a/settings/tabs/about.py b/settings/tabs/about.py
+--- a/settings/tabs/about.py	2026-12-07 00:40:01.759497734 -0800
++++ b/settings/tabs/about.py	2026-12-07 12:36:44.188945048 -0800
+@@ -209,12 +209,7 @@
+                 Box(children=[height_strut, update_switch]),
+             ],
+         )
+-        self.container.add(
+-            LayoutBuilder.section(
+-                "Updates",
+-                LayoutBuilder.settings_list([update_row], lambda row: row),
+-            )
+-        )
++        # shell-hub: no "Updates" section (updates come through shell-hub: shell-hub stage zenith)
+ 
+         self.container.add(
+             LayoutBuilder.section(

@@ -1,0 +1,107 @@
+id = "darkshadow"
+name = "DarkShadowShell"
+group = "shell"
+parent = ""
+upstream = "shadowww-dev/DarkShadowShell"
+commit = "b202838e85e805d6a591d3638de098ec00fb4d9b"
+license = "MIT"
+toolkit = "Quickshell (QML) + Waybar bar option + Python/bash helper CLIs (rice-*)"
+description = "Quickshell desktop (bar, dock, widgets, settings app with sliders, lock screen) driven by ~200 rice-* helper scripts."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Dark desktop with a dock, widgets and settings app"
+notes = """Upstream installs ~/.local/bin/rice-* (shared dir). Here the helpers are owned as ~/.local/share/darkshadow/bin and darkshadow/paths-notifyd.patch rewrites every `.local/bin` to `.local/share/darkshadow/bin` in bin/, quickshell/, lua/ and config/hypr/ (plain sed over text files; ~780 hits). The same patch (1) removes rice-notifyd's write of ~/.local/share/dbus-1/services/org.freedesktop.Notifications.service, so it no longer hijacks the notifications D-Bus name, and (2) copies lua/*.lua (rice-guard, rice-keys, rice-desktop, ...) into config/hypr so the one hypr dir has everything its hyprland.lua requires. The helpers add that bin dir to PATH themselves; the Hyprland config does not, so also run `export PATH=$HOME/.local/share/darkshadow/bin:$PATH` in the session if a `rice-*` command is typed by hand. Not taken: kitty, fish, rofi, swaync, waybar, btop, fastfetch and matugen configs (user keeps theirs); rice-notifyd runs the user's swaync unless the shell's own notification engine is selected. Runtime state lives in ~/.config/rice and ~/.cache/rice (created on first run, not owned). The notifications service is mine only while this profile runs (rice-notifyd stops mako/dunst). Needs rpm packages from [deps] (matugen, awww, hypridle ...). Not run; stages cleanly."""
+
+# per-monitor-workspaces.patch: each bar lists its screen's workspaces by id, labeled by name (shell-hub's per-monitor workspace numbering)
+patches = ["darkshadow/paths-notifyd.patch", "darkshadow/per-monitor-workspaces.patch"]
+
+[[files]]
+from = "bin"
+to = "~/.local/share/darkshadow/bin"
+
+[[files]]
+from = "quickshell/hyprquickpaper"
+to = "quickshell/hyprquickpaper"
+
+[[files]]
+from = "quickshell/rice-apps"
+to = "quickshell/rice-apps"
+
+[[files]]
+from = "quickshell/rice-desktop"
+to = "quickshell/rice-desktop"
+
+[[files]]
+from = "quickshell/rice-lockscreen"
+to = "quickshell/rice-lockscreen"
+
+[[files]]
+from = "quickshell/rice-scene"
+to = "quickshell/rice-scene"
+
+[[files]]
+from = "quickshell/rice-settings"
+to = "quickshell/rice-settings"
+
+[[files]]
+from = "quickshell/rice-welcome"
+to = "quickshell/rice-welcome"
+
+[hypr]
+from = "config/hypr"
+format = "lua"
+entry = "hyprland.lua"
+common = true
+
+[run]
+start = [
+  "$HOME/.local/share/darkshadow/bin/rice-sys session",
+  "$HOME/.local/share/darkshadow/bin/rice-desktop start",
+  "$HOME/.local/share/darkshadow/bin/rice-cursor restore",
+  "$HOME/.local/share/darkshadow/bin/rice-bar start",
+  "$HOME/.local/share/darkshadow/bin/rice-walls awww",
+  "$HOME/.local/share/darkshadow/bin/rice-notifyd",
+  "hypridle",
+  "$HOME/.local/share/darkshadow/bin/border-sync",
+  "$HOME/.local/share/darkshadow/bin/ws-watch",
+]
+stop = [
+  "darkshadow/bin/rice-",
+  "^qs .*quickshell/rice-",
+  "^qs .*quickshell/hyprquickpaper",
+  "darkshadow/bin/border-sync",
+  "darkshadow/bin/ws-watch",
+  "^hypridle$",
+  "^wl-paste --type (text|image) --watch cliphist -max-items [0-9]+ store",   # rice-clip watch
+  # awww-daemon and swaync started by the shell were left running (live test 2026-12-07)
+  "^awww-daemon",
+  "^swaync$",
+]
+
+[daemons]
+notifications = true   # rice-notifyd (swaync, or the shell's own engine)
+polkit = false         # rice-sys session exits on systemd; only hyprpolkitagent (fallback)
+idle = true            # hypridle from its hypr config
+wallpaper = true       # rice-walls awww
+clipboard = true       # rice-desktop start runs rice-clip watch (wl-paste --type text|image --watch cliphist)
+osd = true
+lock = true            # rice-lockscreen
+bar = true
+
+[anime]
+patches = ["darkshadow/no-anime-presets.patch", "darkshadow/no-updater.patch"]
+note = "the Manga and Teal Street presets (anime wallpapers manga-mono.jpg and teal-street.jpg, which are no longer in the upstream copy) and their settings-app translations"
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/rice/bar.json"
+sections = { style = "Bar", position = "Bar", height = "Bar", opacity = "Bar" }
+
+[deps]
+dnf = ["adw-gtk3-theme", "cmatrix", "ffmpeg", "fish", "gammastep", "google-noto-sans-fonts", "matugen", "mpvpaper", "papirus-icon-theme", "rsms-inter-fonts", "wf-recorder", "wtype", "ImageMagick", "NetworkManager", "SwayNotificationCenter", "adwaita-cursor-theme", "awww", "bluez", "brightnessctl", "btop", "cava", "cliphist", "curl", "fastfetch", "ffmpeg-free", "gnome-calendar", "google-noto-emoji-fonts", "grim", "hypridle", "hyprland", "hyprlock", "hyprpolkitagent", "hyprsunset", "jq", "kitty", "libnotify", "nautilus", "niri", "pamixer", "pavucontrol", "pipewire", "pipewire-pulseaudio", "playerctl", "python3", "qt5-qtwayland", "qt6-qtmultimedia", "qt6-qtwayland", "quickshell", "slurp", "tar", "unzip", "upower", "waybar", "wireplumber", "wl-clipboard", "xdg-desktop-portal-gnome", "xdg-desktop-portal-gtk", "xdg-desktop-portal-hyprland", "xdg-user-dirs", "xwayland-satellite", "xz", "zenity"]
+copr = [{ repo = "sdegler/hyprland", packages = ["mpvpaper"] }, { repo = "nett00n/hyprland", packages = ["hyprland"] }, { repo = "errornointernet/quickshell", packages = ["quickshell"] }, { repo = "scottames/awww", packages = ["awww"] }, { repo = "yalter/niri", packages = ["niri"] }]
+local = [
+  { name = "Nerd Fonts (JetBrainsMono Nerd + Symbols)", method = "rice-fonts downloads from GitHub into ~/.local/share/fonts; or manual download", url = "https://github.com/ryanoasis/nerd-fonts", notes = "not in Fedora repos" },
+  { name = "Bibata cursor", method = "installer downloads release tarball into ~/.local/share/icons", url = "https://github.com/ful1e5/Bibata_Cursor", notes = "adwaita-cursor-theme used as fallback" },
+  { name = "peaclock", method = "optional; build from source (cmake) to ~/.local", url = "https://github.com/octobanana/peaclock", notes = "cosmetic clock; skipped when missing" }
+]
+missing = []

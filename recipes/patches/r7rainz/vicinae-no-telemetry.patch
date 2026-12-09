@@ -1,0 +1,14 @@
+diff --color -ruN a/.config/vicinae/settings.json b/.config/vicinae/settings.json
+--- a/.config/vicinae/settings.json	1969-12-31 16:00:00.000000000 -0800
++++ b/.config/vicinae/settings.json	2026-12-07 13:58:26.344714325 -0800
+@@ -0,0 +1,10 @@
++// shell-hub: vicinae's own config for this profile (the repo ships none).
++// Merged with `vicinae config default`; vicinae rewrites this file when you
++// change settings in its GUI.
++{
++   "$schema": "https://vicinae.com/schemas/config.json",
++   // shell-hub: no system-info ping to vicinae's server (on by default upstream)
++   "telemetry": {
++      "system_info": false
++   }
++}

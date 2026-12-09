@@ -1,0 +1,11 @@
+diff -ruN a/.config/hypr/conf.d/keymaps.conf b/.config/hypr/conf.d/keymaps.conf
+--- a/.config/hypr/conf.d/keymaps.conf	2026-12-07 12:05:09.534138990 -0800
++++ b/.config/hypr/conf.d/keymaps.conf	2026-12-07 12:05:09.534744894 -0800
+@@ -171,7 +171,6 @@
+ bind = ,n,exec,$submapreset;killall rofi || networkmanager_dmenu
+ bind = SHIFT,n,exec,$submapreset;which swaync && swaync-client -t -sw
+ bind = ,b,exec,$submapreset;killall rofi || rofi-bluetooth -config ~/.config/rofi/menu.d/bluetooth.rasi -i
+-bind = ,period,exec,$submapreset;killall -q rofi;rofimoji -f kaomoji
+ bind = SHIFT,a,exec,$submapreset;$rofi -show drun -theme menu-full.rasi
+ bind = ,a,exec,$submapreset;audio-channel
+ bind = ,c,exec,$submapreset;$rofi -show calc -modi calc -no-show-match -no-sort

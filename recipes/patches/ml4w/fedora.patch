@@ -1,0 +1,36 @@
+diff -ruN a/dotfiles/.config/hypr/conf/autostart.lua b/dotfiles/.config/hypr/conf/autostart.lua
+--- a/dotfiles/.config/hypr/conf/autostart.lua	2026-12-07 04:12:18.450431058 -0800
++++ b/dotfiles/.config/hypr/conf/autostart.lua	2026-12-07 04:12:18.451308304 -0800
+@@ -35,7 +35,6 @@
+     -- back to polkit-gnome-authentication-agent-1 where that unit
+     -- doesn't exist. Only one should run -- starting both means
+     -- duplicate polkit auth dialogs.
+-    hl.exec_cmd("systemctl --user start hyprpolkitagent.service 2>/dev/null || /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 || true")
+ 
+     -- Restore wallpaper (skip for quickshell — handled inside ml4w-autostart)
+     if wallpaper_app ~= "quickshell" then
+diff -ruN a/dotfiles/.config/hypr/scripts/xdg.sh b/dotfiles/.config/hypr/scripts/xdg.sh
+--- a/dotfiles/.config/hypr/scripts/xdg.sh	2026-12-07 04:12:18.452559582 -0800
++++ b/dotfiles/.config/hypr/scripts/xdg.sh	2026-12-07 04:12:18.453413618 -0800
+@@ -37,17 +37,17 @@
+ sleep $_sleep1
+ 
+ # Start xdg-desktop-portal-hyprland
+-/usr/lib/xdg-desktop-portal-hyprland &
++/usr/libexec/xdg-desktop-portal-hyprland &
+ sleep $_sleep3
+ 
+ # Start xdg-desktop-portal-gtk
+-if [ -f /usr/lib/xdg-desktop-portal-gtk ]; then
+-    /usr/lib/xdg-desktop-portal-gtk &
++if [ -f /usr/libexec/xdg-desktop-portal-gtk ]; then
++    /usr/libexec/xdg-desktop-portal-gtk &
+     sleep $_sleep1
+ fi
+ 
+ # Start xdg-desktop-portal
+-/usr/lib/xdg-desktop-portal &
++/usr/libexec/xdg-desktop-portal &
+ sleep $_sleep2
+ 
+ # Start required services

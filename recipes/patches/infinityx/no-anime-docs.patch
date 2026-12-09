@@ -1,0 +1,81 @@
+diff -ruN a/shell/docs/configuration.md b/shell/docs/configuration.md
+--- a/shell/docs/configuration.md	2026-12-07 12:55:05.464174430 -0800
++++ b/shell/docs/configuration.md	2026-12-07 12:55:05.464546043 -0800
+@@ -128,7 +128,6 @@
+ | Key | Type | Default | Description | Settings |
+ |---|---|---|---|---|
+ | `policies.ai` | int | `1` | 0 = no AI chat, 1 = allowed, 2 = local models only. | Infinity Suite > Misc > General > Policies > AI |
+-| `policies.weeb` | int | `1` | 0 = no anime tab, 1 = anime tab shown, 2 = anime tab hidden until you ask for it. | Infinity Suite > Misc > General > Policies > Weeb |
+ 
+ ### AI (`ai`)
+ 
+@@ -641,10 +640,6 @@
+ | `sidebar.translator.enable` | bool | `false` | Enables the translator tab of the left sidebar. | Infinity Suite > QS Panel > Sidebars > Enable translator |
+ | `sidebar.translator.delay` | int | `300` | Milliseconds before a translation request is sent. | config.json only |
+ | `sidebar.ai.textFadeIn` | bool | `false` | Fades in AI reply text. | config.json only |
+-| `sidebar.booru.allowNsfw` | bool | `false` | Allows NSFW results in the anime tab. | config.json only |
+-| `sidebar.booru.defaultProvider` | string | `"yandere"` | Default image board of the anime tab. | config.json only |
+-| `sidebar.booru.limit` | int | `20` | Results per request. | config.json only |
+-| `sidebar.booru.zerochan.username` | string | `"[unset]"` | Zerochan user name. | config.json only |
+ | `sidebar.cornerOpen.enable` | bool | `true` | Opens sidebars by clicking or hovering the screen corners. | QS Panel > Sidebars > Corner open > Enable |
+ | `sidebar.cornerOpen.bottom` | bool | `false` | Corners at the bottom of the screen. | Infinity Suite > QS Panel > Sidebars > Place at bottom |
+ | `sidebar.cornerOpen.valueScroll` | bool | `true` | Scrolling over the corner regions changes brightness and volume. | Infinity Suite > QS Panel > Sidebars > Value scroll |
+diff -ruN a/shell/docs/settings/infinity-suite.md b/shell/docs/settings/infinity-suite.md
+--- a/shell/docs/settings/infinity-suite.md	2026-12-07 12:55:05.465755291 -0800
++++ b/shell/docs/settings/infinity-suite.md	2026-12-07 12:55:05.466240234 -0800
+@@ -194,9 +194,9 @@
+ | Rows per page | Rows of tiles per page. | `4` | `sidebar.quickToggles.android.maxRowsPerPage` |
+ 
+ 
+-The tiles themselves (which ones, their order and size) are edited in the panel, in its edit mode, and stored in `sidebar.quickToggles.android.toggles`. Other options that only exist in `config.json`: `sidebar.quickToggles.android.brightnessSideAction`, `sidebar.ai.textFadeIn`, `sidebar.booru.*`, `sidebar.translator.delay`.
++The tiles themselves (which ones, their order and size) are edited in the panel, in its edit mode, and stored in `sidebar.quickToggles.android.toggles`. Other options that only exist in `config.json`: `sidebar.quickToggles.android.brightnessSideAction`, `sidebar.ai.textFadeIn`, `sidebar.translator.delay`.
+ 
+-**Requirements:** the translator needs `translate-shell` (`trans`). The AI and anime tabs follow [`policies.ai` and `policies.weeb`](../configuration.md#policies-policies). No row asks for administrator rights.
++**Requirements:** the translator needs `translate-shell` (`trans`). The AI tab follows [`policies.ai`](../configuration.md#policies-policies). No row asks for administrator rights.
+ 
+ ## Lock screen
+ 
+@@ -593,7 +593,6 @@
+ | Language > Interface Language | Auto (System) follows your locale. Other values are translation files in `translations/`. | `"auto"` | `language.ui` |
+ | Language > Generate translation with Gemini | Type a locale code (for example `fr_FR`) and press Generate. Runs `scripts/ai/gemini-translate.sh`, takes about two minutes and needs a Gemini API key. Do not close the window while it runs. | `"auto"` | `language.ui` |
+ | Policies > AI | No, Yes or Local only. | `1` | `policies.ai` |
+-| Policies > Weeb | No, Yes or Closet. | `1` | `policies.weeb` |
+ | Sounds > Battery | Plays a sound when the battery is low or full. | `false` | `sounds.battery` |
+ | Sounds > Pomodoro | Plays a sound when a timer or Pomodoro phase ends. | `false` | `sounds.pomodoro` |
+ | Time > Second precision | Clocks show seconds accurately. | `false` | `time.secondPrecision` |
+diff -ruN a/shell/docs/settings/wallpaper-and-style.md b/shell/docs/settings/wallpaper-and-style.md
+--- a/shell/docs/settings/wallpaper-and-style.md	2026-12-07 12:55:05.467446263 -0800
++++ b/shell/docs/settings/wallpaper-and-style.md	2026-12-07 12:55:05.467775395 -0800
+@@ -72,8 +72,6 @@
+ | Row | What it does | Default | Key |
+ |---|---|---|---|
+ | Dark / Light | Colour mode buttons. | | none |
+-| Random: Konachan | Downloads a random anime wallpaper from Konachan to `~/Pictures/Wallpapers`. Hidden when `policies.weeb` is 0. | | `policies.weeb` |
+-| Random: osu! seasonal | Downloads a random osu! seasonal background. Same rule. | | `policies.weeb` |
+ | Choose file | Picks a wallpaper file. | | none |
+ | Color scheme | Auto, Content, Expressive, Fidelity, Fruit Salad, Monochrome, Neutral, Rainbow, Tonal Spot. | Auto | `appearance.palette.type` |
+ | Transparency | See-through panels. | off | `appearance.transparency.enable` |
+diff -ruN a/shell/docs/tour.md b/shell/docs/tour.md
+--- a/shell/docs/tour.md	2026-12-07 12:55:05.468852662 -0800
++++ b/shell/docs/tour.md	2026-12-07 12:55:05.469181344 -0800
+@@ -70,9 +70,9 @@
+ 
+ | | |
+ |---|---|
+-| What it shows | Tabs: **Intelligence** (AI chat), **Notifications**, **Quick Glance**, **Translator** (if enabled), **Anime** (if allowed). |
++| What it shows | Tabs: **Intelligence** (AI chat), **Notifications**, **Quick Glance**, **Translator** (if enabled). |
+ | Open or close | IPC `sidebarLeft` with `toggle`, `open`, `close`. Shortcuts `sidebarLeftToggle`, `sidebarLeftOpen`, `sidebarLeftClose`, and `sidebarLeftToggleDetach` ("Detach left sidebar into a window/Attach it back"). Screen corners also open it. |
+-| Configured in | [QS Panel](settings/infinity-suite.md#qs-panel) (translator, corners); [General > Policies](settings/infinity-suite.md#general) (AI and anime tabs); [Services](settings/infinity-suite.md#services) (AI system prompt) |
++| Configured in | [QS Panel](settings/infinity-suite.md#qs-panel) (translator, corners); [General > Policies](settings/infinity-suite.md#general) (AI tab); [Services](settings/infinity-suite.md#services) (AI system prompt) |
+ 
+ The AI chat needs an API key for the model you pick (type `/key` in the sidebar for instructions). Chats and keys are kept by the shell, not in `config.json`.
+ 
+@@ -119,7 +119,7 @@
+ | What it shows | A search bar (apps, actions, clipboard history, emojis, maths, shell commands, web search) and a grid of workspaces with window previews. |
+ | Open or close | IPC target `search`: `toggle`, `open`, `close`, `workspacesToggle`, `clipboardToggle`, `toggleReleaseInterrupt`. Shortcuts `searchToggle`, `searchToggleRelease` ("Toggles search on release"), `searchToggleReleaseInterrupt`, `overviewWorkspacesToggle`, `overviewWorkspacesClose`, `overviewClipboardToggle`, `overviewEmojiToggle`. |
+ | Search prefixes | `/` actions, `>` apps, `;` clipboard, `:` emojis, `=` maths, `$` shell command, `?` web search (changeable in [Services > Search](settings/infinity-suite.md#services)). |
+-| Built-in actions | `accentcolor`, `dark`, `light`, `konachanwallpaper`, `superpaste`, `todo`, `wallpaper`, `wipeclipboard`, plus any script you put in `~/.config/infinityx/actions/`. |
++| Built-in actions | `accentcolor`, `dark`, `light`, `superpaste`, `todo`, `wallpaper`, `wipeclipboard`, plus any script you put in `~/.config/infinityx/actions/`. |
+ | Configured in | [Navigation > Overview](settings/infinity-suite.md#navigation); [Services > Search](settings/infinity-suite.md#services) |
+ 
+ Typing `sudo` as the first word of a shell command opens a terminal for it, so the password prompt never happens inside the shell.

@@ -1,0 +1,41 @@
+diff --color -ruN a/Services/Compositor/HyprlandService.qml b/Services/Compositor/HyprlandService.qml
+--- a/Services/Compositor/HyprlandService.qml
++++ b/Services/Compositor/HyprlandService.qml
+@@ -183,18 +183,20 @@
+         return;
+       }
+ 
+-      const hlWorkspaces = Hyprland.workspaces.values;
++      // shell-hub: ordered by id (per-monitor ids like 111, 121 sort into rows)
++      const hlWorkspaces = Array.from(Hyprland.workspaces.values).sort((a, b) => a.id - b.id);
+       const occupiedIds = getOccupiedWorkspaceIds();
+ 
+       for (var i = 0; i < hlWorkspaces.length; i++) {
+         const ws = hlWorkspaces[i];
+-        if (ws.name && ws.name.startsWith("special:"))
++        if ((ws.name && ws.name.startsWith("special:")) || ws.id < 0)
+           continue;
+ 
+         const wsData = {
+           "id": ws.id,
+           "idx": ws.id,
+-          "name": ws.name || "",
++          // shell-hub: without the engine's U+FEFF marks (labels are cut and sized by length)
++          "name": (ws.name || "").replace(/\uFEFF/g, ""),
+           "output": (ws.monitor && ws.monitor.name) ? ws.monitor.name : "",
+           "isActive": ws.active === true,
+           "isFocused": ws.focused === true,
+@@ -527,8 +529,11 @@
+   // Public functions
+   function switchToWorkspace(workspace) {
+     try {
+-      if (workspace.name) {
+-        Hyprland.dispatch(`workspace ${workspace.name}`);
++      // shell-hub: by id, not name. A name like "1" or "2-3" is only a label
++      // (shell-hub's per-monitor workspaces are 111, 123 ...), and Hyprland
++      // in Lua mode takes Lua after `dispatch`, not `workspace N`.
++      if (Hyprland.usingLua) {
++        Hyprland.dispatch(`hl.dsp.focus({ workspace = "${workspace.idx}" })`);
+         return;
+       }
+       Hyprland.dispatch(`workspace ${workspace.idx}`);

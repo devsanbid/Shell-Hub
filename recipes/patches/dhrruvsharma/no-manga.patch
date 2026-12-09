@@ -1,0 +1,148 @@
+--- a/quickshell/install.sh
++++ b/quickshell/install.sh
+@@ -86,8 +86,8 @@
+ 
+ # venv path : pip packages (the paths are set in services/ReaderEnv.qml)
+ VENVS=(
+-    "$HOME/ani-env:flask requests"
+-    "$HOME/.venv/manga:curl_cffi requests"
++    # shell-hub: the anime and manga readers are removed, so their venvs
++    # (~/ani-env, ~/.venv/manga) are not created
+     "$HOME/novel-env:curl_cffi requests"
+ )
+ 
+--- a/quickshell/scripts/keybinds.py
++++ b/quickshell/scripts/keybinds.py
+@@ -316,7 +316,6 @@
+     "mediaPanel": ("Media panel", "music_note"),
+     "ollamaChat": ("Ollama chat", "chat"),
+     "aikiraChat": ("Aikira chat", "forum"),
+-    "mangaReader": ("Manga reader", "menu_book"),
+     "novelReader": ("Novel reader", "auto_stories"),
+     "updatesPanel": ("Updates", "system_update"),
+     "visBottom": ("Visualizer", "equalizer"),
+--- a/quickshell/services/Pet.qml
++++ b/quickshell/services/Pet.qml
+@@ -255,7 +255,7 @@
+         const table = [["wallpaper", "wallpaper"], ["clipboard", "content_paste"], ["notepad", "sticky_note_2"], ["power", "power_settings_new"],
+             ["lock", "lock"], ["theme", "palette"], ["network", "wifi"], ["media", "music_note"], ["calendar", "calendar_month"],
+             ["launcher", "apps"], ["expose", "view_carousel"], ["cava", "graphic_eq"], ["github", "code"], ["update", "system_update"],
+-            ["widget", "widgets"], ["manga", "menu_book"], ["novel", "auto_stories"], ["chat", "chat"],
++            ["widget", "widgets"], ["novel", "auto_stories"], ["chat", "chat"],
+             ["avatar", "face"], ["control", "tune"], ["clock", "schedule"], ["system", "monitor_heart"], ["bar", "view_agenda"],
+             ["pet", "pets"]];
+         for (const [k, icon] of table)
+--- a/quickshell/shell.qml
++++ b/quickshell/shell.qml
+@@ -15,7 +15,6 @@
+ import Quickshell.Hyprland
+ import qs.modules.launcher
+ import qs.modules.wallpaper
+-import qs.modules.manga
+ import qs.modules.novel
+ import qs.modules.workspacedisc
+ import qs.modules.expose
+@@ -411,13 +410,6 @@
+     }
+ 
+     MinimizedDock {
+-        side: "left"
+-        entries: [
+-            { item: mangaLoader.item, icon: "󰗚", restore: () => root.restoreReader(mangaLoader) }
+-        ]
+-    }
+-
+-    MinimizedDock {
+         side: "right"
+         entries: [
+             { item: novelLoader.item, icon: "󰘝", restore: () => root.restoreReader(novelLoader) }
+@@ -445,7 +437,6 @@
+             || wallpaperLoader.active
+             || controlCenterLoader.active
+             || chatLoader.active
+-            || (mangaLoader.item !== null && mangaLoader.item.visible)
+             || (novelLoader.item !== null && novelLoader.item.visible)
+             || aikiraLoader.active
+             || clipboardLoader.active
+@@ -585,18 +576,6 @@
+             }
+             Loader {
+                 active: false
+-                id: mangaLoader
+-                anchors {
+-                    left: parent.left
+-                    top: parent.top
+-                    bottom: parent.bottom
+-                }
+-                sourceComponent: MangaReader{
+-                    id: mangaReader
+-                }
+-            }
+-            Loader {
+-                active: false
+                 id: novelLoader
+                 anchors {
+                     right: parent.right
+@@ -702,9 +681,6 @@
+                 item: chatLoader.active ? chatLoader : null
+             }
+             Region{
+-                item: mangaLoader.item && mangaLoader.item.visible ? mangaLoader.item : null
+-            }
+-            Region{
+                 item: novelLoader.item && novelLoader.item.visible ? novelLoader.item : null
+             }
+             Region {
+@@ -774,7 +750,6 @@
+         || (Services.BarLayout.atRight && ghPopout.visible)
+         || (wallpaperLoader.item !== null && wallpaperLoader.item.visible)
+         || chatLoader.active
+-        || (mangaLoader.item !== null && mangaLoader.item.visible)
+         || (novelLoader.item !== null && novelLoader.item.visible)
+         || aikiraLoader.active
+         || (clipboardLoader.item !== null && clipboardLoader.item.visible)
+@@ -854,22 +829,6 @@
+     }
+ 
+     Timer {
+-        id: closeMangaTimer
+-        interval: 600
+-        // unless it was reopened or minimized in the meantime
+-        onTriggered: if (!mangaLoader.item?.visible && !mangaLoader.item?.minimized) mangaLoader.active = false
+-    }
+-
+-    Connections {
+-        target: mangaLoader.item
+-        function onVisibleChanged() {
+-            if (mangaLoader.item && !mangaLoader.item.visible && !mangaLoader.item.minimized) {
+-                closeMangaTimer.start()
+-            }
+-        }
+-    }
+-
+-    Timer {
+         id: closeNovelTimer
+         interval: 600
+         // unless it was reopened or minimized in the meantime
+@@ -959,21 +918,6 @@
+             }
+         }
+     }
+-
+-    IpcHandler {
+-        target: "mangaReader"
+-
+-        function toggle(): void {
+-            if (!mangaLoader.active) {
+-                mangaLoader.active = true
+-                mangaLoader.item.visible = true
+-            } else if (mangaLoader.item.visible) {
+-                mangaLoader.item.visible = false
+-            } else {
+-                root.restoreReader(mangaLoader)
+-            }
+-        }
+-    }
+ 
+     IpcHandler {
+         target: "novelReader"

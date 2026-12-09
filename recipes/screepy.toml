@@ -1,0 +1,23 @@
+id = "screepy"
+name = "screepy"
+group = "app"
+parent = ""
+upstream = "erencanucarr/screepy"
+commit = "9716240f2ed0f662b22f7856c7b8f66617cc933a"
+license = "MIT"
+toolkit = "Rust + GTK4 + gtk4-layer-shell (app, not a shell)"
+description = "Screenshot tool (area, screen, record, OCR/QR). App, works on any shell."
+status = "staged"
+notes = """Nothing is staged; the app is installed from the official release tarball (or the .rpm, Fedora 42+) into ~/.local/bin, see [deps].local. Its daemon auto-starts on the first capture; `screepy setup` writes its own keybinds into the Hyprland config, so do NOT run it: add binds to the active profile instead (screepy open / screen / record). Overlaps a shell's own screenshot tool; use whichever you bind."""
+
+[app]
+install = "local:github-release"
+run = "screepy open"
+
+[deps]
+dnf = ["cargo", "graphene-devel", "gtk4-devel", "gtk4-layer-shell-devel", "rust", "tesseract", "tesseract-langpack-tur", "wf-recorder", "zbar", "cairo", "cairo-devel", "ffmpeg-free", "gdk-pixbuf2", "gdk-pixbuf2-devel", "glib2", "graphene", "grim", "gtk4", "gtk4-layer-shell", "libnotify", "libxkbcommon", "libxkbcommon-devel", "pango", "pango-devel", "pipewire", "tesseract-langpack-eng", "wayland-devel", "wireplumber", "wl-clipboard", "xdg-utils"]
+copr = []
+local = [
+  { name = "screepy (easiest: official prebuilt tarball)", method = "download screepy-v*-x86_64-linux.tar.gz from GitHub releases; install -Dm755 screepy ~/.local/bin/screepy. Or the release .rpm (sudo dnf install ./screepy-*.x86_64.rpm; Fedora 42+). Or cargo build --release (Rust >= 1.94; Fedora 45 rust is new enough? check `rustc --version`) then install to ~/.local/bin", url = "https://github.com/erencanucarr/screepy/releases", notes = "Binary built on Debian 13: needs glibc >= 2.41 (Fedora 45 ok) and GTK 4.14+. Models: `screepy models --install` for CJK OCR." }
+]
+missing = ["ffmpeg (full, H.264 encoder)"]

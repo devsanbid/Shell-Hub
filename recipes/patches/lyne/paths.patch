@@ -1,0 +1,46 @@
+diff -ruN a/hyprland/.config/hypr/conf/autostart.lua b/hyprland/.config/hypr/conf/autostart.lua
+--- a/hyprland/.config/hypr/conf/autostart.lua	2026-12-07 00:40:00.235142506 -0800
++++ b/hyprland/.config/hypr/conf/autostart.lua	2026-12-07 04:10:55.107662746 -0800
+@@ -17,9 +17,9 @@
+ -- gets an arena that keeps its memory after the thread ends (~70 MB more RSS,
+ -- same CPU). lyne reload starts it the same way.
+ local system = {
+-    { name = "Quickshell",        command = "env MALLOC_CONF=narenas:2 quickshell",
++    { name = "Quickshell",        command = "env MALLOC_CONF=narenas:2 qs -c lyne",
+       about = "Bar, notifications, launcher and this settings window" },
+-    { name = "Polkit agent",      command = "/usr/lib/polkit-kde-authentication-agent-1",
++    { name = "Polkit agent",      command = "/usr/libexec/kf6/polkit-kde-authentication-agent-1",
+       about = "Asks for your password when an app needs admin rights" },
+     { name = "KDE app cache",     command = "kbuildsycoca6",
+       about = "Lets KDE apps (Dolphin's Open with...) find your apps" },
+@@ -30,7 +30,7 @@
+     { name = "Wallpaper",         command = vars.scriptPath .. "/Wallpaper/wallpaper-boot.sh",
+       about = "Restores the wallpaper of the last session" },
+     -- Text and image watchers, with the options from Settings › Clipboard
+-    { name = "Clipboard history", command = HOME .. "/.config/quickshell/scripts/cliphist-watch.sh",
++    { name = "Clipboard history", command = HOME .. "/.config/quickshell/lyne/scripts/cliphist-watch.sh",
+       about = "Keeps what you copy for the clipboard history" },
+ }
+ 
+diff -ruN a/local/.local/scripts/Wallpaper/wallpaper-boot.sh b/local/.local/scripts/Wallpaper/wallpaper-boot.sh
+--- a/local/.local/scripts/Wallpaper/wallpaper-boot.sh	2026-12-07 00:40:00.235461399 -0800
++++ b/local/.local/scripts/Wallpaper/wallpaper-boot.sh	2026-12-07 04:10:55.108376171 -0800
+@@ -32,5 +32,5 @@
+ 
+ # Same transition as a change from the shell (Settings › Wallpaper)
+ if [[ -n "$WALLPAPER" && -f "$WALLPAPER" ]]; then
+-    "$HOME/.config/quickshell/scripts/wallpaper-set.sh" "$WALLPAPER"
++    "$HOME/.config/quickshell/lyne/scripts/wallpaper-set.sh" "$WALLPAPER"
+ fi
+diff -ruN a/quickshell/.config/quickshell/services/AppsService.qml b/quickshell/.config/quickshell/services/AppsService.qml
+--- a/quickshell/.config/quickshell/services/AppsService.qml	2026-12-07 00:40:00.240203222 -0800
++++ b/quickshell/.config/quickshell/services/AppsService.qml	2026-12-07 04:10:55.108829704 -0800
+@@ -193,7 +193,7 @@
+     // it readable and Hyprland runs it through sh
+     function shellCommandOf(entry): string {
+         const command = commandOf(entry);
+-        return entry?.runInTerminal ? "~/.config/quickshell/scripts/default-apps.sh term " + command : command; // i18n-ignore
++        return entry?.runInTerminal ? "~/.config/quickshell/lyne/scripts/default-apps.sh term " + command : command; // i18n-ignore
+     }
+ 
+     // What a slot's shortcut runs, for display

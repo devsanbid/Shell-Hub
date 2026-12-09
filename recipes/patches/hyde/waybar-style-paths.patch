@@ -1,0 +1,36 @@
+--- a/Configs/.local/lib/hyde/waybar.py	2026-12-07 14:42:50.860836058 -0800
++++ b/Configs/.local/lib/hyde/waybar.py	2026-12-07 14:42:50.867538342 -0800
+@@ -1362,6 +1362,20 @@
+     set_state_value("WAYBAR_STYLE_PATH", style_path)
+ 
+ 
++def _style_imports_missing():
++    """shell-hub: True when style.css @imports an absolute path that does not
++    exist. HyDE ships a generated style.css with its author's paths
++    (/home/khing/...); the installer regenerates it, a staged copy does not."""
++    style = os.path.join(str(xdg_config_home()), "waybar", "style.css")
++    try:
++        with open(style, encoding="utf-8") as fh:
++            text = fh.read()
++    except OSError:
++        return False
++    return any(p.startswith("/") and not os.path.exists(p)
++               for p in re.findall(r'@import\s+"([^"]+)"', text))
++
++
+ def watch_waybar():
+     """Launch Waybar persistently."""
+     if is_waybar_running_for_current_user():
+@@ -1377,6 +1391,12 @@
+         update_border_radius()
+         generate_includes()
+         update_global_css()
++        # shell-hub: regenerate style.css when it points at files that are not there
++        if _style_imports_missing():
++            try:
++                update_style(None)
++            except SystemExit:
++                logger.error("Could not regenerate style.css")
+     except OSError as e:
+         # e.g. a read-only config directory: still start the bar, the CSS
+         # may already be in place from an earlier run.

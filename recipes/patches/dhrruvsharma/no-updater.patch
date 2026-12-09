@@ -1,0 +1,29 @@
+diff -ruN a/quickshell/install.sh b/quickshell/install.sh
+--- a/quickshell/install.sh	2026-12-07 12:35:14.550873895 -0800
++++ b/quickshell/install.sh	2026-12-07 12:35:25.948216540 -0800
+@@ -11,9 +11,9 @@
+ #   ./install.sh --github USER   GitHub username for the contributions widget
+ #                                (asked interactively otherwise; blank disables it)
+ #   ./install.sh --yes           don't prompt for confirmation
+-#   ./install.sh --update        pull the latest changes and redo the setup steps
+-#                                they need, keeping your settings (combines with
+-#                                --no-deps, --no-hypr, --extras, --yes)
++#   ./install.sh --update        (shell-hub: off, it would git pull over the profile;
++#                                updates come through shell-hub: shell-hub stage
++#                                dhrruvsharma)
+ set -euo pipefail
+ 
+ SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+@@ -112,9 +112,9 @@
+         --no-hypr) HYPR=0 ;;
+         --github)  GITHUB_USER=${2-}; shift ;;
+         -y|--yes)  ASSUME_YES=1 ;;
+-        --update)  UPDATE=1 ;;
+-        # Internal: the updated script, run by the old one after pulling.
+-        --finish-update) FINISH_FROM=${2-}; shift ;;
++        --update)  printf '%s\n' "Updates come through shell-hub: shell-hub stage dhrruvsharma"; exit 0 ;;  # shell-hub: no git pull
++        # Internal: the updated script, run by the old one after pulling (shell-hub: off too).
++        --finish-update) printf '%s\n' "Updates come through shell-hub: shell-hub stage dhrruvsharma"; exit 0 ;;
+         -h|--help) usage ;;
+         *) die "unknown option: $1" ;;
+     esac

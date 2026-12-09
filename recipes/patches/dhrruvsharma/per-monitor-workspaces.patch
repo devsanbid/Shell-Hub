@@ -1,0 +1,336 @@
+--- a/quickshell/modules/workspacedisc/WorkspaceDisc.qml	2026-12-07 00:40:04.343563994 -0800
++++ b/quickshell/modules/workspacedisc/WorkspaceDisc.qml	2026-12-08 14:41:31.371552968 -0800
+@@ -29,6 +29,9 @@
+ 
+     // Being dragged to another corner (set by the window).
+     property bool moving: false
++    // shell-hub: the screen it shows the workspaces of; "" for all of them
++    // (the customizer's picture).
++    property string screenName: ""
+     // Drawn as a picture (the customizer's plates): no pointer, no tucking
+     // away; `corner` and `forceExpanded` set what it shows.
+     property bool still: false
+@@ -55,8 +58,10 @@
+     readonly property int maskShape: RegionShape.Ellipse
+ 
+     // Live, ascending list of real workspace ids.
++    // shell-hub: only this screen's (per-monitor ids like 111, 121 ...).
+     readonly property var sortedWsIds: {
+-        var ids = (Hyprland.workspaceIds || []).filter(n => !isNaN(n) && n > 0)
++        var ids = root.screenName === "" ? (Hyprland.workspaceIds || []).filter(n => !isNaN(n) && n > 0)
++            : (Hyprland.workspacesInfo || []).filter(w => w.id > 0 && w.monitor === root.screenName).map(w => w.id)
+         ids.sort((a, b) => a - b)
+         return ids
+     }
+@@ -65,7 +70,8 @@
+         ? Math.max(WorkspaceDiscService.minWorkSpaceAmount, root.sortedWsIds.length)
+         : root.workSpaceAmount
+ 
+-    readonly property int activeId: Hyprland.focusedWorkspaceId
++    readonly property int activeId: root.screenName === "" ? Hyprland.focusedWorkspaceId
++        : (Hyprland.monitors.values.find(m => m.name === root.screenName)?.activeWorkspace?.id ?? Hyprland.focusedWorkspaceId)
+ 
+     readonly property int activeIndex: {
+         if (WorkspaceDiscService.expressive) {
+@@ -265,7 +271,8 @@
+ 
+                 StyledText {
+                     anchors.centerIn: parent
+-                    text: wsItem.wsIndex
++                    // shell-hub: the workspace's name ("1", "2-3"), not its id
++                    text: Hyprland.workspaceById[wsItem.wsIndex]?.name ?? wsItem.wsIndex
+                     font.pixelSize: UIScale.fontTiny
+                     font.bold: wsItem.isActive
+                     color: wsItem.isActive ? (skinLoader.item ? (skinLoader.item.activeNumberColor ?? Colors.surface) : Colors.surface) : Colors.text
+--- a/quickshell/modules/workspacedisc/WorkspaceDiscWindow.qml	2026-12-07 00:40:04.343765605 -0800
++++ b/quickshell/modules/workspacedisc/WorkspaceDiscWindow.qml	2026-12-08 14:41:31.371487728 -0800
+@@ -232,6 +232,7 @@
+             width: implicitWidth
+             height: implicitHeight
+             corner: win.corner
++            screenName: win.screen?.name ?? ""
+             moving: win.dragging
+             // Open while it's held, and while it glides into place.
+             forceExpanded: win.held || win.settling
+--- a/quickshell/shell.qml	2026-12-08 14:38:56.269970014 -0800
++++ b/quickshell/shell.qml	2026-12-08 14:41:31.371433407 -0800
+@@ -298,7 +298,14 @@
+         active: !Services.EdgeLine.minimal
+         DesktopWidgetsLayer {}
+     }
+-    WorkspaceDiscWindow {}
++    // shell-hub: a disc on every screen, each with that screen's workspaces
++    Variants {
++        model: Quickshell.screens
++        WorkspaceDiscWindow {
++            required property var modelData
++            screen: modelData
++        }
++    }
+     Expose {}
+     // The workspaces on a strip round you, between switches and in the
+     // overview (services/Panorama); built while either is wanted.
+--- a/quickshell/modules/edgeline/EdgeLineView.qml
++++ b/quickshell/modules/edgeline/EdgeLineView.qml
+@@ -241,12 +241,16 @@
+ 
+     // ── Workspaces, for the line and the strip ──────────────────────────────
+     // (0 on a special workspace: nothing is lit)
+-    readonly property int focusedWs: Math.max(0, Hyprland.focusedWorkspace?.id ?? 1)
++    // shell-hub: ids like 111 or 211 are the workspace engine's (every monitor numbers its own), so the
++    // line counts the focused monitor's workspaces by place instead: wsIds holds their ids in order,
++    // focusedWs is the focused one's place, occupied(n) asks about place n
+     readonly property var normalWs: Hyprland.workspaces.values.filter(w => w.id > 0)
+-    readonly property int wsCount: Math.max(5, view.focusedWs, ...view.normalWs.map(w => w.id))
++    readonly property var wsIds: view.normalWs.filter(w => w.monitor === Hyprland.focusedMonitor).map(w => w.id).sort((a, b) => a - b)
++    readonly property int focusedWs: view.wsIds.indexOf(Hyprland.focusedWorkspace?.id ?? 0) + 1
++    readonly property int wsCount: Math.max(5, view.focusedWs, view.wsIds.length)
+ 
+-    function occupied(id) {
+-        const ws = view.normalWs.find(w => w.id === id);
++    function occupied(n) {
++        const ws = view.normalWs.find(w => w.id === view.wsIds[n - 1]);
+         return !!ws && ws.toplevels.values.length > 0;
+     }
+ 
+@@ -771,6 +775,7 @@
+                 accent: ControlStyle.accent
+                 focusedWs: view.focusedWs
+                 wsCount: view.wsCount
++                wsIds: view.wsIds
+                 occupied: n => view.occupied(n)
+                 now: minuteClock.date
+                 tabs: Services.EdgeLine.tabs
+--- a/quickshell/modules/edgeline/EdgeStrip.qml
++++ b/quickshell/modules/edgeline/EdgeStrip.qml
+@@ -17,6 +17,8 @@
+     property color accent: Colors.primary
+     property int focusedWs: 1
+     property int wsCount: 5
++    // shell-hub: the real workspace id at each place (see WorkspaceDots)
++    property var wsIds: []
+     property var occupied: n => false
+     property date now: new Date()
+     property var tabs: []
+@@ -61,6 +63,7 @@
+             vertical: strip.vertical
+             focusedWs: strip.focusedWs
+             wsCount: strip.wsCount
++            wsIds: strip.wsIds
+             occupied: strip.occupied
+             ink: strip.ink
+             accent: strip.accent
+--- a/quickshell/modules/edgeline/WorkspaceDots.qml
++++ b/quickshell/modules/edgeline/WorkspaceDots.qml
+@@ -12,6 +12,13 @@
+     property bool vertical: false
+     property int focusedWs: 1
+     property int wsCount: 5
++    // shell-hub: the real workspace id at each place, ids like 111 or 211 coming from the workspace
++    // engine (the dots count places). Left empty, a place is its own id, as before; a place past the
++    // last workspace has none, and a click or wheel step there does nothing.
++    property var wsIds: []
++    function idAt(n) {
++        return dots.wsIds.length ? (dots.wsIds[n - 1] ?? 0) : n;
++    }
+     property var occupied: n => false
+     property color ink: Colors.on_surface
+     property color accent: Colors.primary
+@@ -85,7 +92,11 @@
+                 anchors.fill: parent
+                 hoverEnabled: true
+                 cursorShape: Qt.PointingHandCursor
+-                onClicked: Services.Hyprland.changeWorkspace(slot.ws)
++                onClicked: {
++                    const id = dots.idAt(slot.ws);
++                    if (id > 0)
++                        Services.Hyprland.changeWorkspace(id);
++                }
+             }
+         }
+     }
+@@ -102,8 +113,9 @@
+             const d = dots.wheelSum > 0 ? -1 : 1;
+             dots.wheelSum = 0;
+             const next = Math.max(1, Math.min(dots.wsCount + 1, dots.focusedWs + d));
+-            if (next !== dots.focusedWs)
+-                Services.Hyprland.changeWorkspace(next);
++            const id = dots.idAt(next);
++            if (next !== dots.focusedWs && id > 0)
++                Services.Hyprland.changeWorkspace(id);
+         }
+     }
+ }
+--- a/quickshell/modules/switcher/WindowSwitcher.qml
++++ b/quickshell/modules/switcher/WindowSwitcher.qml
+@@ -550,7 +550,8 @@
+                                 StyledText {
+                                     id: wsNumText
+                                     anchors.centerIn: parent
+-                                    text: modelData.workspaceId
++                                    // shell-hub: the workspace's name (ids like 111 or 211 are the workspace engine's)
++                                    text: String(Hyprland.workspaces.values.find(w => w.id === modelData.workspaceId)?.name ?? modelData.workspaceId).replace(/\uFEFF/g, "")
+                                     font.pixelSize: 10
+                                     font.weight: Font.SemiBold
+                                     color: Qt.rgba(1, 1, 1, 0.85)
+--- a/quickshell/modules/expose/ExposeContent.qml
++++ b/quickshell/modules/expose/ExposeContent.qml
+@@ -15,9 +15,38 @@
+     z: 1
+     color: "transparent"
+ 
+-    readonly property int cols: 5
++    // shell-hub: the focused monitor's workspaces by id (the workspace engine's 111, 121 ... or plain
++    // 1, 2, 3 ...), labeled by name, instead of workspaces 1-10. Plus one empty workspace to go to or
++    // drop a window on: the engine's next row after the last one with windows (S*100 + (row + 1)*10
++    // + 1), or with plain ids the lowest free id. Still at least 5 x 2 cells; a cell past those is
++    // empty and does nothing. Past ten, columns are added and narrowed to fit.
++    readonly property var wsIds: {
++        var all = (Hyprland.workspaces.values || []).filter(w => w)
++        var mine = all.filter(w => w.id > 0 && w.monitor === Hyprland.focusedMonitor)
++        var ids = mine.map(w => w.id)
++        var free = 0
++        if (Math.max(0, ...ids) >= 100) {
++            var last = Math.max(0, ...mine.filter(w => w.toplevels.values.length > 0).map(w => w.id))
++            if (last >= 100 && last % 100 < 90)
++                free = Math.floor(last / 10) * 10 + 11
++        } else if (ids.length > 0) {
++            var used = all.map(w => w.id)
++            free = 1
++            while (used.includes(free))
++                free++
++        }
++        if (free > 0 && !ids.includes(free))
++            ids.push(free)
++        return ids.sort((a, b) => a - b)
++    }
++    // One not made yet gets the name the engine will give it (its row).
++    function wsName(id) {
++        var ws = (Hyprland.workspaces.values || []).find(w => w && w.id === id)
++        return ws ? String(ws.name).replace(/\uFEFF/g, "") : String(id >= 100 ? Math.floor(id % 100 / 10) : id)
++    }
++    readonly property int cols: Math.max(5, Math.ceil(overlay.wsIds.length / 2))
+     readonly property int rows: 2
+-    readonly property int thumbW: 300
++    readonly property int thumbW: Math.floor((5 * 300 - (overlay.cols - 5) * 10) / overlay.cols)
+     readonly property int thumbH: 200
+ 
+     // Shared state for the in-flight drag. Only one window is ever dragged
+@@ -50,7 +79,7 @@
+             delegate: Item {
+                 id: cell
+                 required property int index
+-                readonly property int wsId: index + 1
++                readonly property int wsId: overlay.wsIds[index] ?? 0
+                 readonly property bool isFocused: Hyprland.focusedWorkspace && wsId === Hyprland.focusedWorkspace.id
+ 
+                 // Monitor this workspace lives on (fallback to focused monitor).
+@@ -68,7 +97,7 @@
+                 // becomes a horizontally scrollable viewport over that extent.
+                 readonly property var contentFrame: {
+                     var mon = cell.wsMonitor
+-                    if (!mon || mon.width <= 0) return null
++                    if (!mon || mon.width <= 0 || cell.wsId <= 0) return null
+                     var s = overlay.thumbW / mon.width
+                     var refX = mon.x, refR = mon.x + mon.width
+                     var wins = (Hyprland.toplevels.values || []).filter(t =>
+@@ -100,7 +129,7 @@
+ 
+                     StyledText {
+                         anchors.centerIn: parent
+-                        text: "WS " + cell.wsId
++                        text: cell.wsId > 0 ? "WS " + overlay.wsName(cell.wsId) : ""
+                         opacity: 0.5
+                         font.pixelSize: 16
+                         font.weight: Font.Bold
+@@ -135,13 +164,14 @@
+                             z: 0
+                             cursorShape: Qt.PointingHandCursor
+                             onClicked: {
++                                if (cell.wsId <= 0) return
+                                 Svc.Hyprland.dispatch("workspace " + cell.wsId)
+                                 Svc.ExposeState.open = false
+                             }
+                         }
+ 
+                         Repeater {
+-                            model: (Hyprland.toplevels.values || []).filter(t => t.workspace && t.workspace.id === cell.wsId)
++                            model: cell.wsId > 0 ? (Hyprland.toplevels.values || []).filter(t => t.workspace && t.workspace.id === cell.wsId) : []
+ 
+                             delegate: Rectangle {
+                                 id: windowRect
+@@ -252,8 +282,8 @@
+                                     }
+ 
+                                     if (targetIndex >= 0) {
+-                                        var targetWsId = targetIndex + 1
+-                                        if (targetWsId !== dragState.sourceWs)
++                                        var targetWsId = overlay.wsIds[targetIndex] ?? 0
++                                        if (targetWsId > 0 && targetWsId !== dragState.sourceWs)
+                                             Svc.Hyprland.dispatch("movetoworkspacesilent " + targetWsId + ",address:0x" + dragState.address)
+                                     }
+ 
+--- a/quickshell/modules/edgeline/WorkspacesPane.qml
++++ b/quickshell/modules/edgeline/WorkspacesPane.qml
+@@ -16,8 +16,29 @@
+ 
+     readonly property var spaces: Hyprland.workspaces.values.filter(w => w.id > 0)
+     readonly property int focused: Hyprland.focusedWorkspace?.id ?? 1
++    // shell-hub: a card per workspace on the focused monitor, by id (the workspace engine's 111, 121 ...
++    // or plain 1, 2, 3 ...), labeled by name, instead of a card per id from 1 up. Plus one empty
++    // workspace to go to: the engine's next row after the last one with windows (S*100 + (row + 1)*10
++    // + 1), or with plain ids the lowest free id. A card past those is empty and does nothing.
++    readonly property var wsIds: {
++        const mine = pane.spaces.filter(w => w.monitor === Hyprland.focusedMonitor);
++        const ids = mine.map(w => w.id);
++        let free = 0;
++        if (Math.max(0, ...ids) >= 100) {
++            const last = Math.max(0, ...mine.filter(w => w.toplevels.values.length > 0).map(w => w.id));
++            if (last >= 100 && last % 100 < 90)
++                free = Math.floor(last / 10) * 10 + 11;
++        } else if (ids.length > 0) {
++            free = 1;
++            while (pane.spaces.some(w => w.id === free))
++                free++;
++        }
++        if (free > 0 && !ids.includes(free))
++            ids.push(free);
++        return ids.sort((a, b) => a - b);
++    }
+     // Whole rows of three, at least two of them.
+-    readonly property int count: Math.ceil(Math.max(6, pane.focused, ...pane.spaces.map(w => w.id)) / 3) * 3
++    readonly property int count: Math.ceil(Math.max(6, pane.wsIds.length) / 3) * 3
+ 
+     function iconOf(t) {
+         const cls = t?.wayland?.appId || t?.lastIpcObject?.class || "";
+@@ -46,7 +67,7 @@
+             MouseArea {
+                 id: card
+                 required property int index
+-                readonly property int ws: card.index + 1
++                readonly property int ws: pane.wsIds[card.index] ?? 0
+                 readonly property var space: pane.spaces.find(w => w.id === card.ws) ?? null
+                 readonly property var windows: card.space ? card.space.toplevels.values : []
+                 readonly property bool here: card.ws === pane.focused
+@@ -55,7 +76,10 @@
+                 height: 62
+                 hoverEnabled: true
+                 cursorShape: Qt.PointingHandCursor
+-                onClicked: Services.Hyprland.changeWorkspace(card.ws)
++                onClicked: {
++                    if (card.ws > 0)
++                        Services.Hyprland.changeWorkspace(card.ws);
++                }
+ 
+                 Rectangle {
+                     anchors.fill: parent
+@@ -74,7 +98,8 @@
+                 Text {
+                     x: 9
+                     y: 5
+-                    text: card.ws
++                    // one not made yet gets the name the engine will give it (its row)
++                    text: card.space ? String(card.space.name).replace(/\uFEFF/g, "") : card.ws > 0 ? String(card.ws >= 100 ? Math.floor(card.ws % 100 / 10) : card.ws) : ""
+                     font.family: ControlStyle.display
+                     font.pixelSize: 16
+                     font.weight: Font.DemiBold

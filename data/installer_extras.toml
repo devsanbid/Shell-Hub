@@ -1,0 +1,174 @@
+# Base extras the GUI installer offers next to the recipes (Add-ons page),
+# and the installer's package policy (bottom half).
+# Data, not logic: add or change an entry here and the installer follows it.
+#
+#   id, title, subtitle   shown in the list
+#   default               ticked when the installer opens
+#   dnf, copr             merged with the recipes' [deps] (same shape)
+#   root = [[argv], ...]  extra commands for the one pkexec script (idempotent)
+#   user = [[argv], ...]  extra user-level commands ("~" is expanded)
+
+[[extra]]
+id = "hyprland"
+title = "Hyprland and shared helpers"
+subtitle = "Hyprland, hypridle, hyprlock, the polkit agent, portal, clipboard history and the fallback notification daemon"
+default = true
+# Fedora 45 has no Hyprland of its own: it comes from sdegler/hyprland (see
+# [[copr]] below; not touched when it is already enabled).
+dnf = ["wl-clipboard", "cliphist", "xdg-desktop-portal-hyprland", "xdg-desktop-portal-gtk", "git", "patch", "jq", "socat",
+       "SwayNotificationCenter"]
+copr = [
+  { repo = "sdegler/hyprland", packages = ["hyprland", "hypridle", "hyprlock", "hyprpolkitagent", "hyprland-guiutils"] },
+]
+
+[[extra]]
+id = "fonts"
+title = "Fonts"
+subtitle = "Nerd-friendly monospace, Font Awesome, Noto (CJK, emoji) that most shells expect"
+default = true
+dnf = [
+  "adobe-source-code-pro-fonts", "fira-code-fonts", "fontawesome-fonts-all",
+  "google-droid-sans-fonts", "google-noto-sans-cjk-fonts",
+  "google-noto-color-emoji-fonts", "google-noto-emoji-fonts", "jetbrains-mono-fonts",
+]
+
+[[extra]]
+id = "flathub"
+title = "Flathub for your user"
+subtitle = "Adds the Flathub remote for --user installs (needed by apps that ship as Flatpaks)"
+default = true
+user = [["flatpak", "remote-add", "--user", "--if-not-exists", "flathub", "https://dl.flathub.org/repo/flathub.flatpakrepo"]]
+
+[[extra]]
+id = "rpmfusion"
+title = "RPM Fusion"
+subtitle = "Free and nonfree repos (codecs, some drivers). JaKooLit's installer always enables them"
+default = false
+root = [["bash", "-c", "rpm -q rpmfusion-free-release rpmfusion-nonfree-release >/dev/null || dnf install -y https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm"]]
+
+[[extra]]
+id = "dnf-tweaks"
+title = "Faster dnf"
+subtitle = "max_parallel_downloads=5 and fastestmirror=True (dnf config-manager, not an edit of dnf.conf)"
+default = false
+root = [["dnf", "config-manager", "setopt", "max_parallel_downloads=5", "fastestmirror=True"]]
+
+[[extra]]
+id = "backup"
+title = "Snapshot ~/.config first"
+subtitle = "A compressed copy in ~/.local/share/shell-hub/backups before anything is installed (switching already keeps your files in ~/.config/shell-hub/base)"
+default = false
+user = [["bash", "-c", "mkdir -p ~/.local/share/shell-hub/backups && tar --zstd -cf ~/.local/share/shell-hub/backups/config-$(date +%Y%m%d-%H%M%S).tar.zst -C ~ --exclude=.config/shell-hub/profiles .config"]]
+
+[[extra]]
+id = "skwd-wall"
+title = "skwd-wall: one wallpaper app for every shell"
+subtitle = "Pictures and videos with its own picker, by liixini (MIT), from its COPR. Pick it in the settings center (Global, Wallpapers, Drawn by); its online sources stay off"
+default = false
+dnf = ["skwd-wall-v2"]
+copr = [
+  { repo = "piixini/skwd-wall-v2", packages = ["skwd-wall-v2", "skwd-deck", "skwd-paper"] },
+]
+
+
+# ================================================================ policy
+# The recipes list what each upstream asks for, COPRs included. The installer
+# does not enable those COPRs blindly: only the ones below, each limited
+# (includepkgs) to the packages shell-hub takes from it, so a later
+# `dnf upgrade` can't swap other packages for that COPR's builds. The lists
+# also cover packages the COPR needs from itself (sndio for libcava ...).
+# The first nine are the table in tools/install-deps.sh (checked with a dnf
+# dry run 2026-12-07); the last two are only used on a system that doesn't
+# have them yet. A COPR you already have is never touched (no includepkgs
+# either). A COPR's runtime dependencies (coprdep repos that `dnf copr enable`
+# adds with it) get the includepkgs of their own entry here, or are disabled.
+# A recipe COPR that is not listed here is left out; its packages are still
+# asked for and come from Fedora or your own repos when they exist there.
+# A COPR is enabled only when a package the install needs matches its list.
+
+[[copr]]
+repo = "celestelove/caelestia"
+includepkgs = ["caelestia-cli", "caelestia-shell", "python3-materialyoucolor", "dart", "dart-sass",
+               "cascadia-code-nerd-fonts", "qtengine", "material-symbols-fonts", "rubik-fonts"]
+
+[[copr]]
+repo = "celestelove/libcava"
+includepkgs = ["libcava*", "sndio"]
+
+[[copr]]
+repo = "celestelove/app2unit"
+includepkgs = ["app2unit"]
+
+[[copr]]
+repo = "brycensranch/gpu-screen-recorder-git"
+includepkgs = ["gpu-screen-recorder*"]
+
+[[copr]]
+repo = "ririko66z/dots-hyprland"      # also ships an old quickshell-git: kept out
+includepkgs = ["bibata-cursor-theme*", "breeze-plus-icon-theme", "google-material-symbols-vf-*", "google-rubik-vf-fonts",
+               "google-sans-flex-vf-fonts", "google-readex-pro-*", "microtex*", "florian-karsten-space-grotesk-fonts",
+               "songrec", "gabarito-fonts", "google-roboto-flex-fonts", "jetbrains-mono-nerd-fonts"]
+
+[[copr]]
+repo = "deltacopy/darkly"
+includepkgs = ["darkly*"]
+
+[[copr]]
+repo = "leloubil/wl-clip-persist"
+includepkgs = ["wl-clip-persist"]
+
+[[copr]]
+repo = "lemmy/favorites"               # also ships cava, lazygit ...: kept out
+includepkgs = ["luciole-git"]
+
+[[copr]]
+repo = "scottames/vicinae"
+includepkgs = ["vicinae", "glaze*", "cmark-gfm*"]
+
+[[copr]]
+repo = "errornointernet/quickshell"    # quickshell and quickshell-git (see [quickshell])
+includepkgs = ["quickshell", "quickshell-git", "cpptrace*", "breakpad*"]
+
+[[copr]]
+repo = "piixini/skwd-wall-v2"          # skwd-wall's picker, daemon and renderer (the lens model packages: kept out)
+includepkgs = ["skwd-wall-v2", "skwd-deck", "skwd-paper"]
+
+[[copr]]
+repo = "sdegler/hyprland"              # Fedora 45's only Hyprland; also ships kitty, waybar, qt6ct ...: kept out
+includepkgs = ["hypr*", "aquamarine*", "glaze*", "xdg-desktop-portal-hyprland", "uwsm", "grimblast", "mpvpaper"]
+
+# quickshell (stable) and quickshell-git both ship /usr/bin/qs. When a chosen
+# shell needs quickshell-git (Caelestia's package requires it) and stable
+# quickshell is installed, the installer swaps them in a small transaction of
+# its own, from this repo, before the main install; the main install then
+# excludes both names. In one big install dnf would keep quickshell by picking
+# an old quickshell-git and then die on the file conflict.
+[quickshell]
+git_repo = "errornointernet/quickshell"
+
+[packages.rename]
+# Recipe names that are only source packages in Fedora/COPR -> binary packages.
+"google-material-symbols-vf-fonts" = ["google-material-symbols-vf-outlined-fonts", "google-material-symbols-vf-rounded-fonts"]
+"readex-pro-fonts" = ["google-readex-pro-fonts"]
+
+[packages.skip]
+# Asked for by some upstream, left out on purpose (same as tools/install-deps.sh).
+"sddm" = "display manager: shell-hub does not change how you log in"
+"sddm-breeze" = "display manager theme"
+"greetd" = "display manager: shell-hub does not change how you log in"
+"power-profiles-daemon" = "conflicts with Fedora's tuned-ppd"
+"tlp" = "power daemon that fights tuned-ppd"
+"xdg-desktop-portal-kde" = "KDE portal: would compete with the Hyprland/GTK portals"
+"xdg-desktop-portal-wlr" = "wlroots portal: would compete with xdg-desktop-portal-hyprland"
+"python3-fabric" = "a different Fabric than the Fabric shells use (they build it into ~/.local)"
+"gnome-keyring" = "Fedora's secret service is oo7; shell-hub setup points org.freedesktop.secrets at it"
+"dms" = "DankMaterialShell, not the duxlabs fork the Dux recipe means"
+"dms-cli" = "DankMaterialShell, not the duxlabs fork the Dux recipe means"
+
+[uninstall]
+# Never removed by --uninstall, even if the installer installed them.
+keep = ["hyprland", "hyprland-*", "hypridle", "hyprlock", "hyprpolkitagent", "aquamarine", "hyprutils", "hyprlang",
+        "hyprcursor", "hyprgraphics", "hyprtoolkit", "hyprwire", "xdg-desktop-portal*", "uwsm",
+        "quickshell", "quickshell-git", "noctalia", "noctalia-*",
+        "python3-gobject", "gtk4", "libadwaita", "git", "git-core", "patch", "lua", "flatpak",
+        "NetworkManager*", "pipewire*", "wireplumber", "polkit*", "dnf*", "sudo", "systemd*"]

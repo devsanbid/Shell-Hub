@@ -1,0 +1,76 @@
+id = "pentad"
+name = "Pentad"
+group = "shell"
+parent = ""
+upstream = "maxxxbond/pentad"
+commit = "63b7789c7340d6adb68eeeaedbc6dd48eddd91c3"
+license = "GPL-3.0"
+toolkit = "quickshell (QML, Qt6) + Python helpers + optional Rust (pentad-find) and C++ Hyprland plugin (drag-motion)"
+description = "Pentad: Quickshell desktop shell for Hyprland (Spotlight-style search, shelf, own notifications, polkit agent, lock, wallpaper, overview)."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Spotlight-style search and a shelf"
+notes = """
+- No systemd and no `pentad setup`: setup masks other shells' units, edits hyprland.lua and writes autostart overrides, so it is never run. The Hyprland side is upstream's own fragment quickshell/defaults/hyprland-quickshell.lua, staged to hypr/pentad/ and loaded last through [hypr].lua on top of the generic base. Its binds are Hyprland global shortcuts (pentad:search, :clipboard, :overview ...), and Pentad's Settings > Shortcuts finds and rewrites them by their "Pentad: ..." descriptions, so they are NOT turned into [[hypr.binds]].
+- The repo is owned whole at ~/.local/share/pentad (a checkout layout: scripts/pentad finds ../tools helpers). The runtime is built, not copied: [run].start first runs `node scripts/build-quickshell.mjs` (writes dist/quickshell with helpers/ and builtin-registry.json into the staged tree) and then `scripts/pentad start --development`, which runs `qs --no-duplicate --path dist/quickshell` under a restart watcher. Needs node (present, v26; package.json asks 24.x but the script only uses built-ins) and python3.
+- The `pentad` command is not on PATH (no ~/.local/bin/pentad). Anything calling plain `pentad lock/doctor/update` (hypridle config in quickshell/defaults/hypridle-pentad.conf, the shell's own session actions use the checkout's lock.qml directly) will not find it; use `$HOME/.local/share/pentad/scripts/pentad --development ...`. Idle is therefore left to the switcher's hypridle fallback.
+- Not built: native/pentad-find (Rust, faster file search; falls back) and native/drag-motion (C++ Hyprland plugin via hyprpm: risky, pinned to the Hyprland ABI). `pentad doctor --install` is pacman-only.
+- Quickshell uses private Qt APIs: `qs --private-check-compat` must pass against Fedora's Qt (COPR quickshell is rebuilt for it).
+- Settings, state and wallpapers live in ~/.config/pentad and ~/.local/state/pentad: user data, not owned.
+- Clipboard: the survey lists wl-clipboard + cliphist as external; the shell has the UI, the switcher's fallback runs the watcher.
+"""
+
+# per-monitor-workspaces.patch: digits and the window switcher show the name, no placeholder slots 1..5, Super+N finds this monitor's N, overview cards show the name and "+" opens the monitor's next row (shell-hub's per-monitor workspace numbering)
+patches = ["pentad/per-monitor-workspaces.patch"]
+
+[[files]]
+from = "."
+to = "~/.local/share/pentad"
+
+[[files]]
+from = "quickshell/defaults/hyprland-quickshell.lua"
+to = "hypr/pentad/hyprland-quickshell.lua"
+
+[hypr]
+base = "generic"
+common = true
+lua = 'dofile(os.getenv("HOME") .. "/.config/hypr/pentad/hyprland-quickshell.lua")'
+
+[run]
+start = ["sh -c 'cd $HOME/.local/share/pentad && node scripts/build-quickshell.mjs && exec $HOME/.local/share/pentad/scripts/pentad start --development'"]
+# stop: kdeconnectd was left running (live test 2026-12-07)
+stop = ["local/share/pentad/scripts/pentad", "^(qs|quickshell) .*pentad/dist/quickshell", "^kdeconnectd"]
+
+[daemons]
+notifications = true
+polkit = true
+idle = false
+wallpaper = true
+clipboard = false
+osd = true
+lock = true
+bar = true
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/pentad/theme.json"
+defaults = "upstream/maxxxbond__pentad/quickshell/defaults/theme.json"
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/pentad/session.json"
+defaults = "upstream/maxxxbond__pentad/quickshell/defaults/session.json"
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/pentad/interface.json"
+defaults = "upstream/maxxxbond__pentad/quickshell/defaults/interface.json"
+
+[deps]
+dnf = ["cargo", "ffmpeg", "gnome-keyring", "hyprland-devel", "kde-connect", "mangohud", "nodejs", "openrgb", "power-profiles-daemon", "python3-fonttools", "qpdf", "qrencode", "tailscale", "tesseract", "translate-shell", "wf-recorder", "yq", "zbar", "7zip", "ImageMagick", "ModemManager", "NetworkManager", "bluez", "brightnessctl", "cava", "cliphist", "cmake", "curl", "ddcutil", "gcc-c++", "ghostscript", "google-noto-emoji-fonts", "grim", "gtk3", "hypridle", "hyprland", "hyprlock", "hyprpicker", "hyprsunset", "jq", "libnotify", "libsecret", "pipewire-utils", "poppler-utils", "pulseaudio-libs", "python3", "python3-cairo", "python3-gobject", "python3-numpy", "qt6-qt5compat", "qt6-qtdeclarative", "qt6-qtsvg", "quickshell", "systemd", "tesseract-langpack-eng", "upower", "wireplumber", "wl-clipboard", "xdg-user-dirs", "xdg-utils", "zenity", "zstd"]
+copr = [{ repo = "brycensranch/gpu-screen-recorder-git", packages = ["gpu-screen-recorder"] }]
+local = [
+  { name = "pentad", method = "git clone; packaging/install.sh (PREFIX defaults to ~/.local; needs nodejs to build the runtime; builds optional pentad-find with cargo)", url = "https://github.com/maxxxbond/pentad", notes = "no Fedora package/COPR. Release tarball install needs no Node. Arch has own pacman repo only." },
+  { name = "gpu-screen-recorder", method = "COPR brycensranch/gpu-screen-recorder-git (verified f45) or build from git.dec05eba.com", url = "https://git.dec05eba.com/gpu-screen-recorder", notes = "optional: instant replay" },
+  { name = "localsend", method = "flatpak install flathub org.localsend.localsend_app, or release AppImage/rpm to ~/.local", url = "https://github.com/localsend/localsend/releases", notes = "optional widget" }
+]
+missing = ["localsend"]

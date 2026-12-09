@@ -1,0 +1,84 @@
+--- a/src/hypr.rs
++++ b/src/hypr.rs
+@@ -165,6 +165,19 @@
+     Ok(())
+ }
+ 
++/// shell-hub: goes to the workspace `name` of screen `monitor`, by its id. With shell-hub's workspace
++/// engine every screen has its own ids (111, 121 ... on DP-1, 211 ... on DP-2) and the same names
++/// ("1", "2", "2-3"), so the name alone would mean id 2, or another screen's "2-3".
++pub fn focus_workspace_on(monitor: &str, name: &str) -> Result<(), ipc::IpcError> {
++    let id = ipc::query_json("workspaces").ok().and_then(|v| {
++        parse_workspaces(&v)
++            .into_iter()
++            .find(|w| w.monitor == monitor && w.name == name)
++            .map(|w| w.id.to_string())
++    });
++    focus_workspace(id.as_deref().unwrap_or(name))
++}
++
+ pub fn focus_monitor(name: &str) {
+     let _ = ipc::dispatch(&format!(
+         "hl.dsp.focus({{ monitor = \"{}\" }})",
+--- a/src/ui/mod.rs
++++ b/src/ui/mod.rs
+@@ -5202,7 +5202,7 @@
+                     async move {
+                         let _ = tokio::task::spawn_blocking(move || {
+                             hypr::focus_monitor(&mon);
+-                            hypr::focus_workspace(&ws)
++                            hypr::focus_workspace_on(&mon, &ws)
+                         })
+                         .await;
+                     },
+@@ -5220,7 +5220,9 @@
+                 async move {
+                     let _ = tokio::task::spawn_blocking(move || {
+                         hypr::focus_monitor(&mon);
+-                        hypr::focus_workspace(if dir > 0 { "+1" } else { "-1" })
++                        // shell-hub: the screen's next / previous open workspace ("+1" made id + 1,
++                        // e.g. 120 or 130 with shell-hub's workspace engine)
++                        hypr::focus_workspace(if dir > 0 { "m+1" } else { "m-1" })
+                     })
+                     .await;
+                 },
+--- a/src/ui/plugins/bar/style/selector.rs
++++ b/src/ui/plugins/bar/style/selector.rs
+@@ -246,11 +246,8 @@
+                 }),
+                 press,
+             );
+-            let label = if w.name == w.id.to_string() {
+-                w.name.clone()
+-            } else {
+-                format!("{} · {}", w.id, w.name)
+-            };
++            // shell-hub: the name only (with shell-hub's workspace engine the id is 111, 121 ...)
++            let label = w.name.clone();
+             with_urgent(app, bar, w, alpha, bar_tooltip(app, bar, chip, label))
+         })
+         .collect();
+@@ -314,7 +311,8 @@
+                 })
+                 .into()
+             } else {
+-                iced::widget::text(w.id.to_string())
++                // shell-hub: the workspace's name ("1", "2-3"), not its id (111, 123)
++                iced::widget::text(w.name.clone())
+                     .size(crate::ui::tokens::ts_label(size))
+                     .font(app.ui_font(iced::font::Weight::Semibold))
+                     .color(if active {
+@@ -360,11 +358,8 @@
+                     }),
+                 press,
+             );
+-            let label = if w.name == w.id.to_string() {
+-                w.name.clone()
+-            } else {
+-                format!("{} · {}", w.id, w.name)
+-            };
++            // shell-hub: the name only (with shell-hub's workspace engine the id is 111, 121 ...)
++            let label = w.name.clone();
+             with_urgent(app, bar, w, alpha, bar_tooltip(app, bar, chip, label))
+         })
+         .collect();

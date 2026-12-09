@@ -1,0 +1,41 @@
+diff --git a/src/self_update.rs b/src/self_update.rs
+index 80bb5f0..354c61e 100644
+--- a/src/self_update.rs
++++ b/src/self_update.rs
+@@ -124,8 +124,15 @@ pub fn is_clone(dir: &Path) -> bool {
+     dir.is_absolute() && dir.join(".git").exists() && dir.join("scripts/update.sh").is_file()
+ }
+ 
++/// shell-hub: staged shells never self-update; the profile is restaged instead.
++pub const SHELL_HUB_MSG: &str = "Updates come through shell-hub: shell-hub stage hyprdesk";
++
+ /// Le dépôt cloné d'où hyprdesk a été installé, s'il existe encore.
++/// shell-hub: never a clone, so the daemon neither checks nor installs.
+ pub fn clone_dir() -> Option<PathBuf> {
++    if true {
++        return None;
++    }
+     let noted = std::fs::read_to_string(state_dir().join("install-root"))
+         .ok()
+         .map(|s| PathBuf::from(s.trim()))
+@@ -284,6 +291,9 @@ pub fn parse_release(json: &str) -> Result<Release, String> {
+ 
+ /// Relève la dernière release sur GitHub (curl, HTTPS seul, 20 s au plus).
+ pub async fn fetch_latest() -> Result<Release, String> {
++    if true {
++        return Err(SHELL_HUB_MSG.to_string());
++    }
+     if !crate::launch::executable("curl") {
+         return Err(crate::i18n::tr("curl absent : relevé impossible").to_string());
+     }
+@@ -721,6 +731,10 @@ pub fn stream(key: &(PathBuf, Mode, u32)) -> impl iced::futures::Stream<Item = (
+ /// `hyprdesk self-update [--install]`.
+ pub fn cli(args: &[String]) -> std::process::ExitCode {
+     use std::process::ExitCode;
++    if true {
++        println!("{SHELL_HUB_MSG}");
++        return ExitCode::SUCCESS;
++    }
+     let install = args.iter().any(|a| a == "--install");
+     if let Some(a) = args.iter().find(|a| *a != "--install" && *a != "--check") {
+         eprintln!("{}", crate::tr!("argument inconnu : {a}", a = a.as_str()));

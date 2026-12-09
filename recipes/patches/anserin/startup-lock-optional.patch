@@ -1,0 +1,15 @@
+--- a/scripts/swap-shell.py	2026-12-07 15:45:30.257662664 -0800
++++ b/scripts/swap-shell.py	2026-12-07 15:45:30.266448394 -0800
+@@ -171,6 +171,12 @@
+ 
+ 
+ def startup_lock(session):
++    # shell-hub: a profile switch is not a login. ANSERIN_STARTUP_LOCK=0 (set
++    # by the shell-hub recipe) starts Anserin unlocked; its lock is still on
++    # its bind. Switching away from a locked Anserin kills the lock client and
++    # leaves Hyprland on its "lockscreen app died" screen.
++    if os.environ.get('ANSERIN_STARTUP_LOCK', '1') == '0':
++        return
+     command = ['quickshell', '-p', str(ROOT / 'src/quickshell/Shell.qml'), 'ipc', 'call', 'lock']
+     environment = child_environment(session, True)
+     subprocess.run(command + ['startup'], env=environment, check=True, capture_output=True, timeout=3)

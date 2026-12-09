@@ -1,0 +1,202 @@
+diff --color -ruN a/config.json b/config.json
+--- a/config.json	1969-12-31 16:00:00.000000000 -0800
++++ b/config.json	2026-12-07 04:04:42.643528040 -0800
+@@ -0,0 +1,198 @@
++{
++    "animation": {
++        "scale": 0.8
++    },
++    "appearance": {
++        "opacity": 1,
++        "style": "lab",
++        "zh": false
++    },
++    "bar": {
++        "autoHide": true,
++        "entries": [
++            "kgrid",
++            "spacer",
++            "tray",
++            "status",
++            "clock",
++            "power"
++        ],
++        "pinThreshold": 20,
++        "position": "left",
++        "showResources": true,
++        "trayCompact": true,
++        "width": 44
++    },
++    "border": {
++        "rounding": 25,
++        "thickness": 10
++    },
++    "brightness": {
++        "external": true,
++        "step": 5
++    },
++    "calendar": {
++        "dir": "",
++        "refreshMinutes": 10,
++        "upcomingDays": 7
++    },
++    "idle": {
++        "inhibitWhenAudio": true,
++        "joystickHold": 60
++    },
++    "kgrid": {
++        "hideDelay": 250,
++        "osd": true
++    },
++    "launcher": {
++        "actionPrefix": ">",
++        "actions": [
++            {
++                "command": [
++                    "@mode"
++                ],
++                "description": "Paper or ink",
++                "icon": "contrast",
++                "name": "Mode"
++            },
++            {
++                "command": [
++                    "@accent"
++                ],
++                "description": "Accent colour",
++                "icon": "palette",
++                "name": "Accent"
++            },
++            {
++                "command": [
++                    "@type"
++                ],
++                "description": "Type preset",
++                "icon": "font_download",
++                "name": "Type"
++            },
++            {
++                "command": [
++                    "@hdr"
++                ],
++                "description": "Toggle HDR on a monitor",
++                "icon": "hdr_on",
++                "name": "HDR"
++            },
++            {
++                "command": [
++                    "hyprctl",
++                    "eval",
++                    "_G.toggle_darkwindow_shader()"
++                ],
++                "description": "Toggle the VS Code transparency shader",
++                "icon": "blur_on",
++                "name": "VS Code shader"
++            },
++            {
++                "command": [
++                    "@settings"
++                ],
++                "description": "Open the settings station",
++                "icon": "settings",
++                "name": "Settings"
++            },
++            {
++                "command": [
++                    "@config"
++                ],
++                "description": "Open config.json",
++                "icon": "data_object",
++                "name": "Config file"
++            },
++            {
++                "command": [
++                    "qs",
++                    "-c",
++                    "desktop",
++                    "ipc",
++                    "call",
++                    "lock",
++                    "lock"
++                ],
++                "description": "Lock the session",
++                "icon": "lock",
++                "name": "Lock"
++            },
++            {
++                "command": [
++                    "systemctl",
++                    "suspend"
++                ],
++                "description": "Suspend the system",
++                "icon": "bedtime",
++                "name": "Sleep"
++            },
++            {
++                "command": [
++                    "hyprctl",
++                    "dispatch",
++                    "hl.dsp.exit()"
++                ],
++                "dangerous": true,
++                "description": "End the Hyprland session",
++                "icon": "logout",
++                "name": "Logout"
++            },
++            {
++                "command": [
++                    "systemctl",
++                    "reboot"
++                ],
++                "dangerous": true,
++                "description": "Reboot the system",
++                "icon": "restart_alt",
++                "name": "Reboot"
++            },
++            {
++                "command": [
++                    "systemctl",
++                    "poweroff"
++                ],
++                "dangerous": true,
++                "description": "Shut the system down",
++                "icon": "power_settings_new",
++                "name": "Shutdown"
++            }
++        ],
++        "calcPrefix": "=",
++        "clipPrefix": ";",
++        "emojiFile": "/usr/share/unicode/emoji/emoji-test.txt",
++        "emojiPrefix": ":",
++        "fuzzy": true,
++        "showDangerous": false
++    },
++    "lock": {
++        "pam": "login",
++        "pamDir": ""
++    },
++    "notifications": {
++        "criticalTimeout": 0,
++        "maxHistory": 200,
++        "position": "top-right",
++        "timeout": 5000,
++        "width": 380
++    },
++    "osd": {
++        "hideDelay": 2000
++    },
++    "player": {
++        "lyrics": true
++    },
++    "popouts": {
++        "listHeight": 320,
++        "showOnHover": true,
++        "width": 340
++    },
++    "resources": {
++        "interval": 2000
++    },
++    "screenshot": {
++        "directory": "Pictures/Screenshots"
++    }
++}

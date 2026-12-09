@@ -1,0 +1,124 @@
+# illogical-impulse (end-4/dots-hyprland): Quickshell config "ii" + its Lua Hyprland config.
+id = "end-4"
+name = "illogical-impulse (end-4)"
+group = "shell"
+parent = ""
+upstream = "end-4/dots-hyprland"
+commit = "cbd6bd02f80547431d0e68b095f1d3ae4aeab201"
+license = "GPL-3.0"
+toolkit = "Quickshell (Qt6/QML, config \"ii\") + Python venv scripts (uv, py3.12) + matugen/fish/kitty dotfiles; Hyprland Lua config"
+description = "end-4's Quickshell desktop (anime/booru removed)"
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Material You desktop with sidebars (illogical-impulse)"
+# per-monitor-workspaces.patch: WorkspaceModel per monitor by id, bar numbers and the empty-workspace title show the name, wheel m+-1, overview and waffle task view list this monitor's workspaces by id with name labels (shell-hub's per-monitor workspace numbering)
+patches = ["end-4/fedora.patch", "end-4/litterbox.patch", "end-4/per-monitor-workspaces.patch"]
+notes = """
+Owns hypr, quickshell/ii and matugen. NOT owned (yours): kitty, foot, fish, gtk,
+Kvantum, fuzzel, wlogout, mpv, starship, fontconfig, kde*/dolphin/darkly, zshrc.d.
+Without them the shell still runs; its kitty/foot color themes are not applied.
+Fedora/Hyprland fixes in patches/end-4/fedora.patch: matugen no longer writes
+gtk-3.0/gtk-4.0 css (your GTK stays), update button runs dnf, the login
+`hyprctl setcursor Bibata` is dropped (the common layer sets your cursor).
+ANIME REMOVAL (patches/end-4/no-anime.patch + [anime].delete), done as removal:
+ - deleted: Anime sidebar tab (sidebarLeft/Anime.qml, sidebarLeft/anime/),
+   services/Booru.qml + BooruResponseData.qml (konachan, yande.re, danbooru,
+   gelbooru, waifu.im, zerochan, t.alcy.cc), AI prompts ii-Imouto.md and
+   nyarch-Acchan.md (the Ai service lists the prompts directory, so they vanish
+   from /prompt), scripts/colors/random (Konachan and osu! seasonal wallpapers).
+ - patched out: policies.weeb config + the "Weeb" switch (settings, welcome app),
+   sidebar.booru config, Persistent booru state, booru dirs (~/Pictures/homework),
+   Booru ping on the bar button, /konachanwallpaper launcher action, the
+   "Homework" wallpaper-picker shortcut, "anime" wallpaper category (clock preset,
+   Gemini category list), Konachan buttons in the welcome app and quick settings.
+ - kept on purpose: workSafety keywords (they HIDE anime/NSFW clipboard + wallpapers).
+ - no-anime-strings.patch drops the anime/booru strings the removal left unused from
+   translations/*.json ("Waifus only...", Anime, Anime boorus, Weeb/Closet, NSFW toggles,
+   booru provider blurbs, Zerochan notes, Konachan/osu! wallpaper buttons); generic
+   booru-panel strings (Page %1, Open file link, ...) stay, unused but not anime.
+Python helpers need the uv venv at ~/.local/state/quickshell/.venv
+(ILLOGICAL_IMPULSE_VIRTUAL_ENV); upstream's installer builds it from
+sdata/uv/requirements.in, which is never run here: build it by hand before use.
+Needs no QML plugin build (pure QML + system quickshell). Not run live yet.
+"""
+
+[[files]]
+from = "dots/.config/quickshell/ii"
+to = "quickshell/ii"
+
+[[files]]
+from = "dots/.config/matugen"
+to = "matugen"
+
+[anime]
+delete = [
+  "dots/.config/quickshell/ii/modules/ii/sidebarLeft/Anime.qml",
+  "dots/.config/quickshell/ii/modules/ii/sidebarLeft/anime",
+  "dots/.config/quickshell/ii/services/Booru.qml",
+  "dots/.config/quickshell/ii/services/BooruResponseData.qml",
+  "dots/.config/quickshell/ii/defaults/ai/prompts/ii-Imouto.md",
+  "dots/.config/quickshell/ii/defaults/ai/prompts/nyarch-Acchan.md",
+  "dots/.config/quickshell/ii/scripts/colors/random",
+]
+patches = ["end-4/no-anime.patch", "end-4/no-uwu.patch", "end-4/no-anime-strings.patch"]
+note = "booru sidebar tab, booru providers, anime AI personas (Imouto, Acchan), Konachan/osu! wallpaper scripts, Weeb policy, uwu-speak test text in the AI chat /test command, unused anime/booru translation strings"
+
+[hypr]
+format = "lua"
+from = "dots/.config/hypr"
+entry = "hyprland.lua"
+common = true
+
+[run]
+# `hyprctl reload` does not rerun hyprland.start, so the switcher starts what
+# hypr/hyprland/execs.lua would.
+start = [
+  "$HOME/.config/hypr/hyprland/scripts/start_geoclue_agent.sh",
+  "qs -c ii",
+  "hypridle",
+  "wl-paste --type text --watch bash -c 'cliphist store && qs -c ii ipc call cliphistService update'",
+  "wl-paste --type image --watch bash -c 'cliphist store && qs -c ii ipc call cliphistService update'",
+]
+stop = [
+  "qs -c ii",
+  "^wl-paste --type (text|image) --watch bash -c cliphist store",
+  "^hypridle$",
+  # first-run welcome window and hyprsunset were left running (live test 2026-12-07)
+  "^qs -p .*quickshell/ii/welcome.qml",
+  "^hyprsunset",
+]
+# start_geoclue_agent.sh starts the geoclue agent (the session's XDG autostart
+# runs one too) and exits.
+oneshot = ["$HOME/.config/hypr/hyprland/scripts/start_geoclue_agent.sh"]
+# The session's secret service is oo7 (shell-hub setup), so upstream's
+# gnome-keyring-daemon start is left out.
+
+[daemons]
+notifications = true   # ii NotificationServer
+polkit = true          # ii polkit service (quickshell:polkit)
+idle = true            # hypridle from execs.lua
+wallpaper = true       # ii background module
+clipboard = true       # wl-paste watchers in execs.lua
+osd = true
+lock = true
+bar = true
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/illogical-impulse/config.json"
+defaults = "recipes/data/illogical-impulse.defaults.json"
+sections = { bar = "Bar", background = "Wallpapers", launcher = "Launcher", lock = "Lock & idle", notifications = "Notifications", osd = "Notifications", appearance = "Appearance", dock = "Bar", overview = "Workspaces", windows = "Windows & tiling", workSafety = "Other", media = "Media", screenSnip = "Screenshots & OCR", regionSelector = "Screenshots & OCR", screenRecord = "Screenshots & OCR" }
+
+[[settings]]
+adapter = "lua_table"
+file = "~/.config/shell-hub/common/common_options.lua"
+repo = "common"
+sections = { enabled = "Monitors & input", start_fallback_daemons = "Daemons", shell_hub = "Other" }
+
+[deps]
+dnf = ["adw-gtk3-theme", "bluedevil", "breakpad", "breeze-cursor-theme", "breeze-icon-theme-fedora", "clang", "dolphin", "eza", "fish", "gnome-keyring", "grub2-breeze-theme", "gtk4-devel", "hyprshot", "kdialog", "kf6-syntax-highlighting", "libadwaita-devel", "libdbusmenu-gtk3-devel", "libsoup3-devel", "libunwind-devel", "material-icons-fonts", "matugen", "mpvpaper", "plasma-nm", "plasma-systemmonitor", "plasma-systemsettings", "polkit-kde", "python3-devel", "python3.12", "python3.12-devel", "qalculate", "qt6-qtvirtualkeyboard", "quickshell-git", "sddm-breeze", "starship", "tesseract", "tesseract-langpack-chi_sim", "translate-shell", "twitter-twemoji-fonts", "wf-recorder", "wtype", "xdg-desktop-portal-kde", "ydotool", "yq", "ImageMagick", "NetworkManager", "bc", "breeze-icon-theme", "brightnessctl", "cava", "cliphist", "cmake", "coreutils", "curl", "ddcutil", "fontconfig", "fuzzel", "geoclue2", "glib2", "gobject-introspection-devel", "hypridle", "hyprland", "hyprland-guiutils", "hyprland-qt-support", "hyprlock", "hyprpicker", "hyprsunset", "jemalloc", "jq", "kf6-breeze-icons", "kf6-kimageformats", "kf6-kirigami", "kitty", "libdrm", "libportal-gtk4", "libxcb", "pavucontrol", "pipewire-libs", "playerctl", "python3", "qt5-qtwayland", "qt6-qt5compat", "qt6-qtbase", "qt6-qtdeclarative", "qt6-qtimageformats", "qt6-qtpositioning", "qt6-qtquicktimeline", "qt6-qtsensors", "qt6-qtsvg", "qt6-qttools", "qt6-qttranslations", "qt6-qtwayland", "ripgrep", "rsync", "slurp", "swappy", "tesseract-langpack-eng", "tuned-ppd", "unzip", "upower", "uv", "wayland-devel", "wget2", "wireplumber", "wl-clipboard", "wlogout", "xdg-desktop-portal", "xdg-desktop-portal-gtk", "xdg-desktop-portal-hyprland", "xdg-user-dirs", "xdg-utils"]
+copr = [{ repo = "ririko66z/dots-hyprland", packages = ["hyprland-qt-support", "quickshell-git"] }, { repo = "deltacopy/darkly", packages = ["darkly"] }, { repo = "sdegler/hyprland", packages = ["cliphist", "hypridle", "hyprland", "hyprland-guiutils", "hyprland-qt-support", "hyprlock", "hyprpicker", "hyprshot", "hyprsunset", "matugen", "mpvpaper"] }, { repo = "alternateved/eza", packages = ["eza", "starship"] }, { repo = "errornointernet/quickshell", packages = ["quickshell-git"] }]
+local = [
+  { name = "Python venv for the shell scripts", method = "uv venv --python 3.12 ~/.local/state/quickshell/.venv && uv pip install -r sdata/uv/requirements.txt (lock file; .in lists: build pillow setuptools-scm wheel pywayland psutil kde-material-you-colors materialyoucolor libsass material-color-utilities setproctitle click loguru pycairo pygobject tqdm numpy opencv-contrib-python google-auth requests)", url = "https://github.com/end-4/dots-hyprland/tree/main/sdata/uv", notes = "Needs clang, gtk4-devel, libadwaita-devel, libsoup3-devel, gobject-introspection-devel, cairo-devel, pkgconf for pygobject/pycairo builds. All user-local, no system pip." },
+  { name = "warp-cli (Cloudflare WARP toggle, optional)", method = "Cloudflare yum repo (pkg.cloudflareclient.com), not COPR", url = "https://developers.cloudflare.com/warp-client/get-started/linux/", notes = "only for the WARP quick toggle" }
+]
+missing = ["qt6-avif-image-plugin", "go-yq (Arch name)"]

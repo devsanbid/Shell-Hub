@@ -1,0 +1,246 @@
+diff --color -ruN a/quickshell/bar/workspaces/WorkspaceRow.qml b/quickshell/bar/workspaces/WorkspaceRow.qml
+--- a/quickshell/bar/workspaces/WorkspaceRow.qml
++++ b/quickshell/bar/workspaces/WorkspaceRow.qml
+@@ -22,9 +22,10 @@
+             id: wsDelegate
+ 
+             required property int wsId
++            required property string wsName
+             required property bool leaving
+             readonly property bool isTabletWs: wsId === ws.tabletWorkspaceId
+-            readonly property bool isFocused: wsId === Hyprland.focusedMonitor?.activeWorkspace?.id
++            readonly property bool isFocused: wsId === ws.focusedId
+             readonly property var biggestWindow: HyprlandData.biggestWindowForWorkspace(wsId)
+             // 0..1: fading in/out when the workspace appears or disappears
+             // (the width grows along, the neighbors move aside softly)
+@@ -170,7 +171,7 @@
+                     font.family: Theme.font
+                     font.pixelSize: 13
+                     color: wsDelegate.lit ? "white" : WalColors.withAlpha(WalColors.color2, 0.6)
+-                    text: WorkspaceNumbers.kanjiNumber(wsDelegate.wsId)
++                    text: WorkspaceNumbers.kanjiName(wsDelegate.wsName)
+                     visible: !wsDelegate.iconReady && (!wsDelegate.biggestWindow || wsDelegate.iconExhausted)
+                 }
+ 
+diff --color -ruN a/quickshell/bar/workspaces/Workspaces.qml b/quickshell/bar/workspaces/Workspaces.qml
+--- a/quickshell/bar/workspaces/Workspaces.qml
++++ b/quickshell/bar/workspaces/Workspaces.qml
+@@ -128,7 +128,21 @@
+     readonly property int mediaWorkspaceId: PickerManager.playerWorkspace
+     // The media icon is in the candidate list of the app icons (one source): changes once to the target
+     readonly property string mediaIconPath: mediaSvg(iconPalB)
+-    readonly property bool tabletWorkspaceFocused: Hyprland.focusedMonitor?.activeWorkspace?.id === tabletWorkspaceId
++    // The monitor the bar sits on: it lists only that monitor's workspaces (each monitor has its own,
++    // numbered from 1 by their names), and its active one is the lit tile
++    readonly property var barScreen: QsWindow.window?.screen ?? null
++    readonly property var barMonitor: barScreen ? Hyprland.monitorFor(barScreen) : null
++    // Normal workspaces on that monitor (no special ones) as { id, name }; reading monitor and name here
++    // re-runs it when a workspace moves to another monitor or is renamed
++    readonly property var hereWorkspaces: Hyprland.workspaces.values.filter((w) => {
++        return w.id > 0 && !!barMonitor && w.monitor?.name === barMonitor.name;
++    }).map((w) => {
++        return {
++            "id": w.id,
++            "name": w.name
++        };
++    })
++    readonly property bool tabletWorkspaceFocused: barMonitor?.activeWorkspace?.id === tabletWorkspaceId
+     // Crowded bar with the icons open (bar/BarFold.qml), set by MainBar: only the active workspace keeps its
+     // tile (WorkspaceRow, keepK), a click on it asks for the workspaces back (unfoldRequested)
+     property bool folded: false
+@@ -150,7 +164,7 @@
+     readonly property bool tabletShown: tabletWorkspaceFocused || (tabletWanted && !folded)
+     // Width with every workspace open (BarFold decides by it, not by the folded width): the frame (bg), the
+     // row's padding, 35 per tile and tablet + separator
+-    readonly property real fullWidth: 16 + 20 + 35 * Hyprland.workspaces.values.filter((w) => {
++    readonly property real fullWidth: 16 + 20 + 35 * hereWorkspaces.filter((w) => {
+         return w.id !== tabletWorkspaceId;
+     }).length + (tabletWanted ? 48 : 0)
+     // Width folded: frame, the narrow padding and the one tile (the tablet brings its separator)
+@@ -190,7 +204,7 @@
+     // so the width stays the same and nothing jumps.
+     // Directly from Hyprland (not via focusedItem): this way there is no intermediate state
+     // without an active workspace on a workspace change, which would briefly switch the spacing
+-    readonly property bool focusedHere: (Hyprland.focusedMonitor?.activeWorkspace?.id ?? 0) > 0
++    readonly property bool focusedHere: (barMonitor?.activeWorkspace?.id ?? 0) > 0
+     readonly property bool evenSpacing: dockHover.hovered && focusedHere && !clickedWhileHovered
+     // Click on a workspace: it gets its extra room right away (neighbors move away),
+     // until the mouse leaves the workspaces
+@@ -202,7 +216,7 @@
+     // tiles to the left of it move gapShift to the left, to the right of it to the right, it itself
+     // stays. Before, tile width and margin animated separately and were supposed to cancel out - the
+     // row layout did not apply both in the same tick, the active icon trembled (measured ~0.5 px).
+-    readonly property int focusedId: Hyprland.focusedMonitor?.activeWorkspace?.id ?? -1
++    readonly property int focusedId: barMonitor?.activeWorkspace?.id ?? -1
+     property real evenK: evenSpacing ? 1 : 0
+     readonly property real gapShift: focusedHere ? 10 * (1 - evenK) * (1 - foldK) : 0
+ 
+@@ -505,18 +519,22 @@
+         return list;
+     }
+ 
+-    // Own copy of Hyprland.workspaces (sorted by id): new workspaces grow in,
++    // Own copy of this monitor's workspaces (hereWorkspaces, sorted by id): new workspaces grow in,
+     // vanished ones stay with leaving=true until they are faded out (dropWorkspace)
+     function syncWorkspaces() {
+-        const ids = Hyprland.workspaces.values.map((w) => w.id);
++        const ids = hereWorkspaces.map((w) => w.id);
+         const live = {};
+-        for (const id of ids) live[id] = true;
++        for (const w of hereWorkspaces) live[w.id] = w.name;
+         const known = {};
+         for (let i = 0; i < wsModel.count; i++) {
+             const e = wsModel.get(i);
+             known[e.wsId] = true;
+-            if (e.leaving === !!live[e.wsId])
+-                wsModel.setProperty(i, "leaving", !live[e.wsId]);
++            if (e.leaving === (live[e.wsId] !== undefined))
++                wsModel.setProperty(i, "leaving", live[e.wsId] === undefined);
++
++            // renamed: the tile shows the name (a leaving one keeps its last)
++            if (live[e.wsId] !== undefined && e.wsName !== live[e.wsId])
++                wsModel.setProperty(i, "wsName", live[e.wsId]);
+ 
+         }
+         for (const id of ids) {
+@@ -528,6 +546,7 @@
+                 j++;
+             wsModel.insert(j, {
+                 "wsId": id,
++                "wsName": live[id],
+                 "leaving": false
+             });
+         }
+@@ -582,13 +601,7 @@
+         id: wsModel
+     }
+ 
+-    Connections {
+-        function onValuesChanged() {
+-            workspaceWidget.syncWorkspaces();
+-        }
+-
+-        target: Hyprland.workspaces
+-    }
++    onHereWorkspacesChanged: syncWorkspaces()
+ 
+     // Do not animate at start (otherwise all workspaces would grow in at the same time)
+     property bool wsAnimReady: false
+diff --color -ruN a/quickshell/common/WorkspaceNumbers.js b/quickshell/common/WorkspaceNumbers.js
+--- a/quickshell/common/WorkspaceNumbers.js
++++ b/quickshell/common/WorkspaceNumbers.js
+@@ -12,3 +12,12 @@
+     const tens = Math.floor(n / 10);
+     return (tens > 1 ? d[tens] : "") + "十" + d[n % 10];
+ }
++
++// A workspace name in Japanese numerals: "2" -> 二, "2-3" (row 2, column 3) -> 二-三;
++// parts that are not numbers stay as they are. The U+FEFF marks shell-hub's engine adds
++// (they keep names unique across monitors) are left out.
++function kanjiName(name) {
++    return String(name).replace(/\uFEFF/g, "").split("-").map((p) => {
++        return /^[0-9]+$/.test(p) ? kanjiNumber(parseInt(p)) : p;
++    }).join("-");
++}
+diff --color -ruN a/quickshell/windows/overview/OverviewBoard.qml b/quickshell/windows/overview/OverviewBoard.qml
+--- a/quickshell/windows/overview/OverviewBoard.qml
++++ b/quickshell/windows/overview/OverviewBoard.qml
+@@ -1,6 +1,7 @@
+ import "../../common"
+ import "../../services"
+ import QtQuick
++import Quickshell
+ 
+ Item {
+     id: board
+@@ -133,7 +134,8 @@
+ 
+     Repeater {
+         id: cards
+-        model: board.view.slotIds
++        // shell-hub: slotIds follows the workspaces now; ScriptModel keeps the cards that stay
++        model: ScriptModel { values: board.view.slotIds }
+ 
+         delegate: WorkspaceCard {
+             view: board.view
+diff --color -ruN a/quickshell/windows/overview/OverviewView.qml b/quickshell/windows/overview/OverviewView.qml
+--- a/quickshell/windows/overview/OverviewView.qml
++++ b/quickshell/windows/overview/OverviewView.qml
+@@ -21,7 +21,19 @@
+     property string phase: "closed"
+     readonly property bool shown: phase !== "closed"
+     readonly property bool interactive: phase === "opening" || phase === "open"
+-    readonly property var slotIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
++    // shell-hub: every monitor numbers its own workspaces (ids 111, 121 … named "1", "2" …), so the
++    // cards are this monitor's workspaces (id > 0) by id, plus one card that opens a new workspace:
++    // the next row of the workspace engine (slot * 100 + (last row + 1) * 10 + 1), or one past the
++    // highest id when ids are plain 1..N.
++    readonly property var hereIds: Hyprland.workspaces.values.filter(w => w.id > 0
++        && (!view.monitor || w.monitor?.name === view.monitor.name)).map(w => w.id).sort((a, b) => a - b)
++    readonly property int newWsId: {
++        const last = hereIds.length ? hereIds[hereIds.length - 1] : 0;
++        if (last >= 100)
++            return last % 100 < 90 ? Math.floor(last / 10) * 10 + 11 : -1;
++        return Math.max(0, ...Hyprland.workspaces.values.map(w => w.id)) + 1;
++    }
++    readonly property var slotIds: newWsId > 0 ? hereIds.concat([newWsId]) : hereIds
+     readonly property int columns: board.columns
+     // The card with the workspaces and the desktop cover fade independently.
+     property real reveal: 0
+@@ -65,6 +77,14 @@
+         }) ?? null;
+     }
+ 
++    // shell-hub: the name without the engine's U+FEFF marks; the new card by the name it will get
++    function workspaceName(id) {
++        const ws = workspaceById(id);
++        if (ws)
++            return String(ws.name).replace(/\uFEFF/g, "");
++        return id >= 100 ? String(Math.floor(id % 100 / 10)) : String(id);
++    }
++
+     // Real, visible windows of a workspace. Without IPC data (just created) it counts too.
+     readonly property var ignoredClasses: ["xwaylandvideobridge", "ueberzug"]
+ 
+@@ -449,7 +469,9 @@
+             go(selectedId, null);
+         } else if (key >= Qt.Key_0 && key <= Qt.Key_9) {
+             // 1..9 and 0 = 10, like the workspace keys
+-            go(key === Qt.Key_0 ? 10 : key - Qt.Key_0, null);
++            // shell-hub: the card with that name ("1", "2" …) on this monitor
++            const name = String(key === Qt.Key_0 ? 10 : key - Qt.Key_0);
++            go(slotIds.find(id => workspaceName(id) === name) ?? -1, null);
+         } else if (key === Qt.Key_Tab || key === Qt.Key_Backtab) {
+             // No tabs: just swallow
+         } else {
+diff --color -ruN a/quickshell/windows/overview/WorkspaceCard.qml b/quickshell/windows/overview/WorkspaceCard.qml
+--- a/quickshell/windows/overview/WorkspaceCard.qml
++++ b/quickshell/windows/overview/WorkspaceCard.qml
+@@ -25,7 +25,8 @@
+     readonly property real previewInset: MachineConfig.px(4)
+     readonly property real monitorAspect: geom ? geom.w / geom.h : view.width / Math.max(1, view.height)
+     readonly property color surfaceColor: Qt.tint(WalColors.color0, WalColors.withAlpha(WalColors.color7, 0.055))
+-    readonly property string label: qsTr("Workspace %1").arg(wsId)
++    // shell-hub: by name ("1", "2-3"), not by id (111, 123 with the per-monitor workspace engine)
++    readonly property string label: qsTr("Workspace %1").arg(view.workspaceName(wsId))
+ 
+     // Unchanged window lists keep their screencopy session and their mouse grab.
+     readonly property string winKey: view.windowsOn(wsId).map(win => win.address).join(",")
+@@ -94,7 +95,7 @@
+ 
+         Text {
+             anchors.centerIn: parent
+-            text: WorkspaceNumbers.kanjiNumber(card.wsId)
++            text: WorkspaceNumbers.kanjiName(card.view.workspaceName(card.wsId))
+             visible: card.wins.length === 0
+             color: WalColors.withAlpha(WalColors.color7, 0.18)
+             font.family: Theme.fontDisplay
+@@ -159,7 +160,7 @@
+                     - (monitorLabel.visible ? monitorLabel.width + 14 : 8)
+                     - (card.current || card.activeElsewhere ? MachineConfig.px(12) : 0)))
+                 anchors.verticalCenter: parent.verticalCenter
+-                text: card.width < MachineConfig.px(155) ? String(card.wsId) : card.label
++                text: card.width < MachineConfig.px(155) ? card.view.workspaceName(card.wsId) : card.label
+                 elide: Text.ElideRight
+                 font.family: Theme.fontUi
+                 font.pixelSize: Theme.sizeBody

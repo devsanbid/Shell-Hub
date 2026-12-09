@@ -1,0 +1,147 @@
+id = "hyde"
+name = "HyDE"
+group = "shell"
+parent = ""
+requires = ["hyde-themes"]   # HyDE's default theme (Catppuccin Mocha), anime-checked; ~/.config/hyde/themes rides on the hyde link
+upstream = "HyDE-Project/HyDE"
+commit = "cc824554ac63417d58253ea6764dc0045d963dce"
+license = "GPL-3.0"
+toolkit = "waybar + rofi + dunst + wallbash (no Quickshell); python/bash/lua helper scripts (hyde-shell)"
+description = "HyDE: waybar/rofi/dunst theme framework with wallbash color generation and the hyde-shell script runner, on a Lua Hyprland config."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Waybar themes colored from your wallpaper"
+notes = """
+- Only the Hyprland-facing and shell-facing parts are taken: hypr, hyde, waybar, rofi, dunst, wlogout under ~/.config, plus ~/.local/share/{hypr,hyde,wallbash,waybar}, ~/.local/lib/hyde and the three ~/.local/bin launchers (hyde-shell, hyde-ipc, hydectl). Not taken (shared apps stay the user's): kitty, fish, zsh, starship, gtk-3.0, qt5ct/qt6ct, Kvantum, nwg-look, xsettingsd, dconf, fastfetch, Code/VSCodium, dolphin, spotify, MangoHud, satty, swaync, uwsm, pypr, menus, .gtkrc-2.0, .zshenv. Without HyDE's gtk/qt/icon theming, wallbash recolors only waybar, rofi, dunst, wlogout and hyprlock; HyDE's GTK theme "Wallbash-Gtk" and icon themes are not installed.
+- The user already has rofi and wlogout configs: while HyDE is active these two paths are the HyDE ones (the user's are hidden, not deleted, if the switcher backs them up like any owned path).
+- Needs the hyde-shell runtime, both under ~/.local/state/hyde (runtime data, not owned; set up 2026-12-07, see [deps].local): python_env (uv venv from lib/hyde's pyproject + uv.lock, what `hyde-shell pyinit` does) and lua_env (HyDE's pyutils/lua_env.py with the rocks in lua_env.json: luasec, argparse, dkjson, luasocket, luafilesystem, lgi). toml.lua and json.lua are bundled in luautils, no rock. Fedora's luarocks puts compiled rocks in lua_env/lib64, which HyDE never looks in: fedora-lua-lib64.patch adds that path in hyde-shell, luautils/init.lua and share/hypr/hyde.lua. Also waybar >= 0.15 and the dnf list below. hyprquery (hyq) is still missing: only theme.switch.sh needs it (it stops early without it).
+- Login startup is HyDE's own lua/start_up.lua, which launches everything through `hyde-shell app` (app2unit -> systemd-run transient units; nothing is written to ~/.config/systemd). The switcher's [run].start starts the same processes directly through `hyde-shell <script>` and plain commands, without app2unit/transient units, and leaves out the optional tray applets (nm-applet, udiskie, blueman, battery notifier).
+- hyde-shell and its Lua tree resolve everything from XDG dirs, so they work with the symlinked store. State and caches (~/.local/state/hyde, ~/.cache/hyde) are runtime data, not owned.
+- Package-manager scripts (pm.sh, system.update.py) already cover dnf; no patch needed. polkitkdeauth.sh already tries /usr/libexec/hyprpolkitagent.
+- No [[settings]]: the config is config.toml (no TOML adapter) plus Lua; `hyde-shell` has its own config tooling.
+- Themes: HyDE downloads them from HyDE-Project/hyde-gallery / hyde-themes, which include anime themes. Here the one theme comes from the hyde-themes component (Catppuccin Mocha, checked image by image, one wallpaper deleted). theme.import.py (also behind `hydectl theme import` and the waybar menu's "theme-import") is off ([anime] patch). theme.patch.sh is left: it only installs a theme the user names by URL.
+- theme.switch.sh (theme menu SUPER+SHIFT+T, wallbash toggle) rewrites GTK/Qt/xsettingsd/kitty, ~/.gtkrc-2.0, ~/.Xresources, ~/.Xdefaults, ~/.themes and dconf; those paths are in data/runtime_files.toml so each profile gets its own copy back. no-flatpak-theme.patch drops its `flatpak --user override` and `flatpak remote-add flathub` (they would outlive the profile). Not run at login.
+- HyDE ships waybar/style.css as generated on its author's machine (@import "/home/khing/.local/share/waybar/styles/defaults.css"); its installer regenerates it, a staged copy can't, and waybar exits at that import (journal: hyde-Hyprland-bar.service, a systemd-run unit, restarting every second). waybar-style-paths.patch makes `waybar.py --watch` regenerate style.css through HyDE's own update_style() when an absolute @import is missing.
+- hypridle.conf sources ./hypridle/* (optional extra listeners) and nothing creates that folder, so hypridle logged a glob error at login: hypridle-folder.patch adds a comment-only hypridle/README.conf.
+"""
+
+# per-monitor-workspaces.patch: #kanji/#roman workspace modules per output, no default glyph, icons for U+FEFF-marked names (shell-hub's per-monitor workspace numbering)
+patches = ["hyde/fedora-lua-lib64.patch", "hyde/no-flatpak-theme.patch", "hyde/hypridle-folder.patch", "hyde/waybar-style-paths.patch", "hyde/per-monitor-workspaces.patch"]
+
+[anime]
+patches = ["hyde/no-theme-import.patch"]
+note = "theme.import.py (hydectl theme import) is off: it downloads HyDE-Project/hyde-gallery, whose themes and previews include anime ones. The theme comes from the anime-checked hyde-themes component."
+
+[[files]]
+from = "Configs/.config/hyde"
+to = "hyde"
+
+[[files]]
+from = "Configs/.config/waybar"
+to = "waybar"
+
+[[files]]
+from = "Configs/.config/rofi"
+to = "rofi"
+
+[[files]]
+from = "Configs/.config/dunst"
+to = "dunst"
+
+[[files]]
+from = "Configs/.config/wlogout"
+to = "wlogout"
+
+[[files]]
+from = "Configs/.local/share/hypr"
+to = "~/.local/share/hypr"
+
+[[files]]
+from = "Configs/.local/lib/hyde"
+to = "~/.local/lib/hyde"
+
+[[files]]
+from = "Configs/.local/share/hyde"
+to = "~/.local/share/hyde"
+
+[[files]]
+from = "Configs/.local/share/wallbash"
+to = "~/.local/share/wallbash"
+
+[[files]]
+from = "Configs/.local/share/waybar"
+to = "~/.local/share/waybar"
+
+[[files]]
+from = "Configs/.local/bin/hyde-shell"
+to = "~/.local/bin/hyde-shell"
+
+[[files]]
+from = "Configs/.local/bin/hyde-ipc"
+to = "~/.local/bin/hyde-ipc"
+
+[[files]]
+from = "Configs/.local/bin/hydectl"
+to = "~/.local/bin/hydectl"
+
+[hypr]
+from = "Configs/.config/hypr"
+format = "lua"
+entry = "hyprland.lua"
+common = true
+
+[run]
+start = [
+  "hyde-shell wallpaper.sh --start --global",
+  "hyde-shell waybar.py --watch",
+  "dunst",
+  "hypridle",
+  "hyprsunset",
+  "wl-paste --type text --watch cliphist store",
+  "wl-paste --type image --watch cliphist store",
+  "wl-clip-persist --clipboard regular",
+  "hyde-shell config.lua",
+]
+stop = [
+  "^awww-daemon",   # wallpaper.sh starts it
+  "waybar.py",
+  "^waybar$",
+  "wallpaper.sh --start",
+  "^dunst$",
+  "^hypridle$",
+  "^hyprsunset$",
+  "wl-clip-persist",
+  "hyde/config.lua",
+  "hyde-shell app",
+  "^wl-paste --type (text|image) --watch cliphist store",
+]
+# hyde-shell execs the named script from ~/.local/lib/hyde
+[run.spawns]
+"hyde-shell wallpaper.sh --start --global" = "$HOME/.local/lib/hyde/wallpaper.sh --start --global"
+"hyde-shell waybar.py --watch" = "python3 $HOME/.local/lib/hyde/waybar.py --watch"
+"hyde-shell config.lua" = "lua $HOME/.local/lib/hyde/config.lua"
+
+[daemons]
+notifications = true   # dunst
+polkit = false         # polkitkdeauth.sh just execs hyprpolkitagent (systemd unit / fallback)
+idle = true            # hypridle
+wallpaper = true       # wallpaper.sh drives awww/swww/hyprpaper itself
+clipboard = true       # wl-paste | cliphist + wl-clip-persist
+osd = false
+lock = true            # hyde-shell lock-session -> hyprlock
+bar = true
+
+[deps]
+dnf = ["uv", "lua-devel", "openssl-devel", "gcc", "dolphin", "dunst", "eza", "ffmpegthumbs", "fish", "kde-cli-tools", "luarocks", "parallel", "qt5-qtimageformats", "satty", "starship", "udiskie", "wf-recorder", "xsettingsd", "ImageMagick", "NetworkManager", "awww", "bat", "blueman", "bluez", "brightnessctl", "cava", "cliphist", "fastfetch", "firefox", "fzf", "gobject-introspection-devel", "google-noto-emoji-fonts", "grim", "hypridle", "hyprland", "hyprlock", "hyprpicker", "hyprpolkitagent", "hyprsunset", "jq", "kf6-kimageformats", "kitty", "kvantum", "kvantum-qt5", "libnotify", "lsd", "lua", "network-manager-applet", "nwg-displays", "nwg-look", "pamixer", "pavucontrol", "pipewire", "pipewire-alsa", "pipewire-gstreamer", "pipewire-jack-audio-connection-kit", "pipewire-pulseaudio", "playerctl", "python3-gobject", "python3-requests", "qt5-qtgraphicaleffects", "qt5-qtquickcontrols2", "qt5-qtwayland", "qt5ct", "qt6-qtwayland", "qt6ct", "rofi", "slurp", "unzip", "uwsm", "waybar", "wireplumber", "wlogout", "xdg-desktop-portal-gtk", "xdg-desktop-portal-hyprland", "xdg-user-dirs", "zsh"]
+copr = [{ repo = "leloubil/wl-clip-persist", packages = ["wl-clip-persist"] }, { repo = "erikreider/swayosd", packages = ["swayosd"] }]
+local = [
+  { name = "HyDE python env", method = "uv venv ~/.local/state/hyde/python_env; VIRTUAL_ENV=~/.local/state/hyde/python_env uv sync --project ~/.config/shell-hub/profiles/hyde/home/.local/lib/hyde --active --link-mode copy --locked", url = "https://github.com/HyDE-Project/HyDE", notes = "what `hyde-shell pyinit` does, without its notifications; --locked keeps the store's uv.lock as it is. 809 MB (PySide6 for xdg-prefs). Done 2026-12-07" },
+  { name = "HyDE lua env", method = "python3 ~/.config/shell-hub/profiles/hyde/home/.local/lib/hyde/pyutils/lua_env.py create", url = "https://github.com/HyDE-Project/HyDE", notes = "rocks from pyutils/lua_env.json (luasec, argparse, dkjson, luasocket, luafilesystem, lgi) into ~/.local/state/hyde/lua_env with Fedora's luarocks; needs lua-devel, openssl-devel, gobject-introspection-devel, gcc. Done 2026-12-07" },
+  { name = "hyprquery (hyq)", method = "cmake build: cmake -B build -DCMAKE_INSTALL_PREFIX=~/.local && cmake --build build && cmake --install build (needs hyprlang-devel, nlohmann-json, hyprutils-devel)", url = "https://github.com/HyDE-Project/hyprquery", notes = "REQUIRED by theme.switch.sh (needs --dump support, newer than v0.6.8 tag => build from git master). Not in Fedora/known COPR." },
+  { name = "wttrbar", method = "cargo install wttrbar --root ~/.local", url = "https://github.com/bjesus/wttrbar", notes = "waybar weather module (optional)" },
+  { name = "Nerd fonts (CaskaydiaCove, JetBrainsMono, Mononoki)", method = "download release tarballs to ~/.local/share/fonts; fc-cache -f", url = "https://github.com/ryanoasis/nerd-fonts/releases/download/v3.4.0/", notes = "HyDE's own archive step does this (restore_fnt / archives.toml); also MapleMono and Cantarell, Noto Sans CJK" },
+  { name = "Bibata-Modern-Ice cursor", method = "extract to ~/.local/share/icons", url = "https://github.com/ful1e5/Bibata_Cursor/releases/download/v2.0.7/Bibata-Modern-Ice.tar.xz", notes = "archives.toml also installs to /usr/local (sudo); skip that" },
+  { name = "ddcui", method = "cmake build or skip", url = "https://github.com/rockowitz/ddcui", notes = "optional GUI for external monitor brightness" },
+  { name = "spotify / spicetify-cli", method = "flatpak spotify; spicetify via go install or install script to ~/.spicetify", url = "https://github.com/spicetify/cli", notes = "optional" },
+  { name = "libinput-gestures", method = "pip --user or git clone + make install prefix ~/.local", url = "https://github.com/bulletmark/libinput-gestures", notes = "optional (libinput-gestures.toml dot)" }
+]
+missing = ["hyprquery", "wttrbar", "swayosd-git"]

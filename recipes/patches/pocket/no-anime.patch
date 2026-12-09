@@ -1,0 +1,21 @@
+diff -ruN a/home/.config/quickshell/WallpaperPicker.qml b/home/.config/quickshell/WallpaperPicker.qml
+--- a/home/.config/quickshell/WallpaperPicker.qml	2026-12-07 00:40:04.294898683 -0800
++++ b/home/.config/quickshell/WallpaperPicker.qml	2026-12-07 04:13:31.612514411 -0800
+@@ -33,7 +33,7 @@
+     readonly property string wallsDir:  home + "/Pictures/wallpapers"
+     readonly property string thumbsDir: home + "/.cache/wallpaper-thumbs"
+ 
+-    // "anime-9o9yw1.jpg.jpg" -> "~/Pictures/wallpapers/anime-9o9yw1.jpg"
++    // "dark-gwmxp3.jpg.jpg" -> "~/Pictures/wallpapers/dark-gwmxp3.jpg"
+     function originalOf(thumbName) { return root.wallsDir + "/" + String(thumbName).replace(/\.jpg$/, "") }
+     function apply(thumbName) {
+         Quickshell.execDetached([root.home + "/.config/hypr/set-wallpaper.sh", root.originalOf(thumbName)])
+@@ -44,7 +44,7 @@
+     // picker opens. Warm it takes ~30 ms (it only checks dates).
+     Process {
+         id: thumbsProc
+-        command: ["bash", root.home + "/.config/quickshell/scripts/wall-thumbs.sh"]
++        command: ["bash", root.home + "/.config/quickshell/pocket/scripts/wall-thumbs.sh"]
+         onExited: {
+             // If the cache did not exist yet, the model's watcher never sees it
+             // being born and it has to be re-pointed by hand once.

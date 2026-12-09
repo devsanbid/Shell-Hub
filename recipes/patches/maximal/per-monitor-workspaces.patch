@@ -1,0 +1,186 @@
+--- a/shell/modules/bar/Workspaces.qml
++++ b/shell/modules/bar/Workspaces.qml
+@@ -9,8 +9,8 @@
+     id: root
+     property HyprlandMonitor monitor
+     readonly property int activeId: monitor?.activeWorkspace?.id ?? 1
+-    readonly property var wsList: Hyprland.workspaces.values.filter(w => w.id > 0)
+-    readonly property int shown: Math.max(6, activeId, ...wsList.map(w => w.id))
++    // shell-hub: only this monitor's own workspaces that exist (have windows or are on screen), by id
++    readonly property var wsList: Hyprland.workspaces.values.filter(w => w.id > 0 && w.monitor === root.monitor).sort((a, b) => a.id - b.id)
+     readonly property int pill: 30
+ 
+     height: 36
+@@ -19,12 +19,10 @@
+     color: Theme.chip
+     Behavior on width { Anim { duration: Theme.slow; easing.type: Theme.springy } }
+ 
+-    function ws(id) { return wsList.find(w => w.id === id) ?? null; }
+-
+     // indicator: leading edge moves fast, trailing edge lags -> stretch
+     Item {
+         id: ind
+-        readonly property Item target: rep.itemAt(root.activeId - 1)
++        readonly property Item target: rep.itemAt(root.wsList.findIndex(w => w.id === root.activeId))
+         property real l: target ? target.x + row.x : 4
+         property real r: target ? target.x + row.x + target.width : 4 + root.pill
+         property bool goingRight: true
+@@ -57,13 +55,13 @@
+ 
+         Repeater {
+             id: rep
+-            model: root.shown
++            model: ScriptModel { values: root.wsList }
+ 
+             Item {
+                 id: cell
+-                required property int index
+-                readonly property int wid: index + 1
+-                readonly property HyprlandWorkspace w: root.ws(wid)
++                required property var modelData
++                readonly property HyprlandWorkspace w: modelData
++                readonly property int wid: w?.id ?? -1
+                 readonly property int windows: w?.toplevels?.values?.length ?? 0
+                 readonly property bool isActive: wid === root.activeId
+                 readonly property bool urgent: w?.urgent ?? false
+@@ -75,7 +73,7 @@
+                 Txt {
+                     anchors.centerIn: parent
+                     anchors.verticalCenterOffset: cell.windows > 0 && !cell.isActive ? -3 : 0
+-                    text: cell.wid
++                    text: cell.w?.name ?? ""
+                     font.family: Theme.mono
+                     font.pixelSize: cell.isActive ? 14 : 12
+                     font.weight: cell.isActive ? Font.Black : Font.Bold
+@@ -124,6 +122,10 @@
+     MouseArea {
+         anchors.fill: parent
+         acceptedButtons: Qt.NoButton
+-        onWheel: w => Hyprland.dispatch(`hl.dsp.focus({ workspace = "e${w.angleDelta.y > 0 ? "-" : "+"}1" })`)
++        // shell-hub: m (this monitor's existing workspaces), not e (it steps across monitors); up stops at its first one
++        onWheel: w => {
++            if (w.angleDelta.y < 0 || root.wsList.some(x => x.id < root.activeId))
++                Hyprland.dispatch(`hl.dsp.focus({ workspace = "m${w.angleDelta.y > 0 ? "-" : "+"}1" })`);
++        }
+     }
+ }
+--- a/shell/modules/WorkspaceOsd.qml
++++ b/shell/modules/WorkspaceOsd.qml
+@@ -44,7 +44,7 @@
+             anchors.horizontalCenter: parent.horizontalCenter
+             anchors.top: parent.top
+             anchors.topMargin: 10
+-            text: win.wsId
++            text: Hyprland.focusedWorkspace?.name ?? win.wsId
+             font.pixelSize: 110
+             font.weight: Font.Black
+             glow: false
+--- a/shell/modules/Switcher.qml
++++ b/shell/modules/Switcher.qml
+@@ -142,7 +142,8 @@
+                                     font.weight: card.cur ? Font.Bold : Font.Medium
+                                     color: card.cur ? Theme.text : Theme.subtext
+                                 }
+-                                Keycap { text: card.ipc?.workspace?.id ?? "?"; visible: (card.ipc?.workspace?.id ?? 0) > 0 }
++                                // shell-hub: the window's workspace by its name (ids like 111 or 211 are the workspace engine's)
++                                Keycap { text: String(card.ipc?.workspace?.name || (card.ipc?.workspace?.id ?? "?")).replace(/\uFEFF/g, ""); visible: (card.ipc?.workspace?.id ?? 0) > 0 }
+                             }
+                         }
+                     }
+--- a/shell/modules/bar/ActiveWindow.qml
++++ b/shell/modules/bar/ActiveWindow.qml
+@@ -49,7 +49,8 @@
+             }
+             Txt {
+                 id: titleTxt
+-                text: root.has ? root.title : Hyprland.focusedWorkspace ? "Workspace " + Hyprland.focusedWorkspace.id : ""
++                // shell-hub: an empty workspace by its name (ids like 111 or 211 are the workspace engine's)
++                text: root.has ? root.title : Hyprland.focusedWorkspace ? "Workspace " + String(Hyprland.focusedWorkspace.name || Hyprland.focusedWorkspace.id).replace(/\uFEFF/g, "") : ""
+                 font.pixelSize: 12
+                 color: Theme.subtext
+                 width: Math.min(implicitWidth, root.maxWidth - 30)
+--- a/shell/modules/Overview.qml
++++ b/shell/modules/Overview.qml
+@@ -19,7 +19,30 @@
+     readonly property real monH: (mon?.height ?? 1080) / (mon?.scale ?? 1)
+     readonly property real monX: mon?.x ?? 0
+     readonly property real monY: mon?.y ?? 0
+-    readonly property int count: Math.min(10, Math.max(6, ...Hyprland.workspaces.values.filter(w => w.id > 0).map(w => w.id)))
++    // shell-hub: ids like 111 or 211 are the workspace engine's (monitor slot * 100 + row * 10
++    // + column), not cells 1..10. The cells are this monitor's workspaces in id order, plus one
++    // empty one to go to or drop a window on: the engine's next row after the last one with
++    // windows (S*100 + (row + 1)*10 + 1), or with plain ids the lowest free id. sel is an id;
++    // the arrow keys move by cell and the digit keys pick the n-th cell.
++    readonly property var wsIds: {
++        const mine = Hyprland.workspaces.values.filter(w => w.id > 0 && w.monitor === mon);
++        const ids = mine.map(w => w.id);
++        let free = 0;
++        if (Math.max(0, ...ids) >= 100) {
++            const last = Math.max(0, ...mine.filter(w => w.toplevels.values.length > 0).map(w => w.id));
++            if (last >= 100 && last % 100 < 90)
++                free = Math.floor(last / 10) * 10 + 11;
++        } else if (ids.length > 0) {
++            const used = Hyprland.workspaces.values.map(w => w.id);
++            free = 1;
++            while (used.includes(free))
++                free++;
++        }
++        if (free > 0 && !ids.includes(free))
++            ids.push(free);
++        return ids.sort((a, b) => a - b);
++    }
++    readonly property int count: wsIds.length
+     readonly property int cols: count > 8 ? 5 : count > 6 ? 4 : 3
+     readonly property real cellW: Math.min((width - 160 - (cols - 1) * 22) / cols, 420)
+     readonly property real s: cellW / monW
+@@ -34,17 +57,18 @@
+     }
+ 
+     function go(id) { Hyprland.dispatch(`hl.dsp.focus({ workspace = ${id} })`); Shell.close(); }
++    function step(d) { const i = Math.max(0, wsIds.indexOf(sel)); sel = wsIds[Math.max(0, Math.min(count - 1, i + d))] ?? sel; }
+ 
+     Item {
+         id: keys
+         anchors.fill: parent
+         Keys.onPressed: e => {
+-            if (e.key === Qt.Key_Right || e.key === Qt.Key_L) root.sel = Math.min(root.count, root.sel + 1);
+-            else if (e.key === Qt.Key_Left || e.key === Qt.Key_H) root.sel = Math.max(1, root.sel - 1);
+-            else if (e.key === Qt.Key_Down || e.key === Qt.Key_J) root.sel = Math.min(root.count, root.sel + root.cols);
+-            else if (e.key === Qt.Key_Up || e.key === Qt.Key_K) root.sel = Math.max(1, root.sel - root.cols);
++            if (e.key === Qt.Key_Right || e.key === Qt.Key_L) root.step(1);
++            else if (e.key === Qt.Key_Left || e.key === Qt.Key_H) root.step(-1);
++            else if (e.key === Qt.Key_Down || e.key === Qt.Key_J) root.step(root.cols);
++            else if (e.key === Qt.Key_Up || e.key === Qt.Key_K) root.step(-root.cols);
+             else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) root.go(root.sel);
+-            else if (e.key >= Qt.Key_1 && e.key <= Qt.Key_9) root.go(e.key - Qt.Key_0);
++            else if (e.key >= Qt.Key_1 && e.key <= Qt.Key_9) { if (root.wsIds[e.key - Qt.Key_1]) root.go(root.wsIds[e.key - Qt.Key_1]); }
+             else if (e.key === Qt.Key_Escape || e.key === Qt.Key_Tab) Shell.close();
+             else return;
+             e.accepted = true;
+@@ -70,12 +94,15 @@
+             spacing: 22
+ 
+             Repeater {
+-                model: root.count
++                model: ScriptModel { values: root.wsIds }
+ 
+                 Item {
+                     id: cell
+                     required property int index
+-                    readonly property int wid: index + 1
++                    required property int modelData
++                    readonly property int wid: modelData
++                    // shell-hub: the name without the U+FEFF marks; one not made yet gets the name the engine will give it (its row)
++                    readonly property string wsName: String(ws?.name ?? "").replace(/\uFEFF/g, "") || String(wid >= 100 ? Math.floor(wid % 100 / 10) : wid)
+                     readonly property HyprlandWorkspace ws: Hyprland.workspaces.values.find(w => w.id === wid) ?? null
+                     readonly property var wins: (ws?.toplevels?.values ?? [])
+                     readonly property bool current: Hyprland.focusedWorkspace?.id === wid
+@@ -91,7 +118,7 @@
+ 
+                     Txt {
+                         id: label
+-                        text: (cell.current ? "● " : "") + "Workspace " + cell.wid + (cell.wins.length ? "  ·  " + cell.wins.length : "")
++                        text: (cell.current ? "● " : "") + "Workspace " + cell.wsName + (cell.wins.length ? "  ·  " + cell.wins.length : "")
+                         font.pixelSize: 12; font.weight: Font.Bold
+                         color: cell.current ? Theme.primary : Theme.subtext
+                     }

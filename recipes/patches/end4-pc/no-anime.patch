@@ -1,0 +1,530 @@
+--- a//welcome.qml
++++ b//welcome.qml
+@@ -42,18 +42,6 @@
+     color: Appearance.m3colors.m3background
+ 
+     Process {
+-        id: konachanWallProc
+-        property string status: ""
+-        command: ["bash", "-c", Quickshell.shellPath("scripts/colors/random/random_konachan_wall.sh")]
+-        stdout: SplitParser {
+-            onRead: data => {
+-                console.log(`Konachan wall proc output: ${data}`);
+-                konachanWallProc.status = data.trim();
+-            }
+-        }
+-    }
+-
+-    Process {
+         id: translationProc
+         property string locale: ""
+         command: [Directories.aiTranslationScriptPath, translationProc.locale]
+@@ -296,21 +284,6 @@
+                     RowLayout {
+                         Layout.alignment: Qt.AlignHCenter
+                         RippleButtonWithIcon {
+-                            id: rndWallBtn
+-                            visible: Config.options.policies.weeb === 1
+-                            Layout.alignment: Qt.AlignHCenter
+-                            buttonRadius: Appearance.rounding.small
+-                            materialIcon: "ifl"
+-                            mainText: konachanWallProc.running ? Translation.tr("Be patient...") : Translation.tr("Random: Konachan")
+-                            onClicked: {
+-                                console.log(konachanWallProc.command.join(" "));
+-                                konachanWallProc.running = true;
+-                            }
+-                            StyledToolTip {
+-                                text: Translation.tr("Random SFW Anime wallpaper from Konachan\nImage is saved to ~/Pictures/Wallpapers")
+-                            }
+-                        }
+-                        RippleButtonWithIcon {
+                             materialIcon: "wallpaper"
+                             StyledToolTip {
+                                 text: Translation.tr("Pick wallpaper image on your system")
+@@ -361,34 +334,6 @@
+                         Layout.fillWidth: true
+ 
+                         ContentSubsection {
+-                            title: "Weeb"
+-
+-                            ConfigSelectionArray {
+-                                currentValue: Config.options.policies.weeb
+-                                onSelected: newValue => {
+-                                    Config.options.policies.weeb = newValue;
+-                                }
+-                                options: [
+-                                    {
+-                                        displayName: Translation.tr("No"),
+-                                        icon: "close",
+-                                        value: 0
+-                                    },
+-                                    {
+-                                        displayName: Translation.tr("Yes"),
+-                                        icon: "check",
+-                                        value: 1
+-                                    },
+-                                    {
+-                                        displayName: Translation.tr("Closet"),
+-                                        icon: "ev_shadow",
+-                                        value: 2
+-                                    }
+-                                ]
+-                            }
+-                        }
+-
+-                        ContentSubsection {
+                             title: "AI"
+ 
+                             ConfigSelectionArray {
+--- a//services/LauncherSearch.qml
++++ b//services/LauncherSearch.qml
+@@ -77,12 +77,6 @@
+             }
+         },
+         {
+-            action: "konachanwallpaper",
+-            execute: () => {
+-                Quickshell.execDetached([Quickshell.shellPath("scripts/colors/random/random_konachan_wall.sh")]);
+-            }
+-        },
+-        {
+             action: "light",
+             execute: () => {
+                 Quickshell.execDetached([Directories.wallpaperSwitchScriptPath, "--mode", "light", "--noswitch"]);
+--- a//services/OnlineWallpapers.qml
++++ b//services/OnlineWallpapers.qml
+@@ -13,7 +13,7 @@
+     property string resolution: "1080p"      // "1080p" | "2K" | "4K"
+     property string query:      ""           // empty keyword = random
+     property string colorGroup: ""           // naive: "" = all | "red"|"orange"|"yellow"|"green"|"blue"|"purple"
+-    property string category:   "general"    // wallhaven: "general"|"anime"|"people" / unsplash: "nature"|"city"|...
++    property string category:   "general"    // wallhaven: "general" / unsplash: "nature"|"city"|...
+     property string purity:     "sfw"        // wallhaven: "sfw"|"sketchy"|"nsfw"
+     property bool   loading:    false
+     property bool   appending:  false 
+@@ -66,8 +66,8 @@
+     // ─── Purity wallhaven ───
+     readonly property var purityMap: ({
+         "sfw":     "100",
+-        "sketchy": "110",
+-        "nsfw":    "111",
++        "sketchy": "100",   // shell-hub: safe-for-work only
++        "nsfw":    "100",
+     })
+ 
+     function fetch() {
+--- a//services/WallhavenSearch.qml
++++ b//services/WallhavenSearch.qml
+@@ -23,7 +23,7 @@
+     property int lastPage: 1
+ 
+     // Search parameters
+-    property string categories: "111" // general,anime,people (all enabled)
++    property string categories: "100" // general only (shell-hub: no anime/people)
+     property string purity: "100" // sfw
+     property string sorting: "relevance"
+     property string order: "desc"
+@@ -54,8 +54,8 @@
+         // Expressive stores API keys in the keyring (set via launcher "/wallhaven <key>").
+         // Fall back to a Config key so a manually-entered value still works.
+         apiKey = KeyringStorage.keyringData?.apiKeys?.wallhaven ?? cfg.wallhavenApiKey ?? ""
+-        categories = cfg.wallhavenCategories || "111"
+-        purity = cfg.wallhavenPurity || "100"
++        categories = "100"
++        purity = "100"
+         sorting = cfg.wallhavenSorting || "relevance"
+         order = cfg.wallhavenOrder || "desc"
+         ratios = cfg.wallhavenRatios || ""
+@@ -107,9 +107,8 @@
+             params.push("q=" + encodeURIComponent(currentQuery))
+         }
+ 
+-        params.push("categories=" + categories)
+-        var safePurity = (purity === "000") ? "100" : purity
+-        params.push("purity=" + safePurity)
++        params.push("categories=100")
++        params.push("purity=100")
+         params.push("sorting=" + sorting)
+         params.push("order=" + order)
+ 
+--- a//scripts/presets.sh
++++ b//scripts/presets.sh
+@@ -31,7 +31,7 @@
+   | del(.profile.onlinePresets, .profile.uploadGuideSeen)
+   | del(.hyprland.input, .hyprland.autostartApps, .hyprland.general.layout)
+   | del(.dock.pinnedApps, .launcher.pinnedApps, .tray.pinnedItems)
+-  | del(.sidebar.booru, .wallpaperSelector.userPath)
++  | del(.wallpaperSelector.userPath)
+   | walk(if type == "object" then with_entries(select(.key | test("^(.*api[-_]?key|secret|password|token|username|e-?mail)$"; "i") | not)) else . end)'
+ 
+ SHARE_FILTER='with_entries(select(.key as $k | ["appearance","background","bar","calendar","crosshair","dock","interactions","launcher","light","lock","media","notifications","osd","osk","overlay","overview","panelFamily","profile","regionSelector","resources","settings","sidebar","tray","wallpaperSelector","windows","hyprland"] | index($k)))
+--- a//scripts/ai/gemini-categorize-wallpaper.sh
++++ b//scripts/ai/gemini-categorize-wallpaper.sh
+@@ -54,7 +54,7 @@
+         "responseMimeType": "text/x.enum",
+         "responseSchema": {
+             "type": "string",
+-            "enum": [ "abstract", "anime", "city", "minimalist", "landscape", "plants", "person", "space" ]
++            "enum": [ "abstract", "city", "minimalist", "landscape", "plants", "person", "space" ]
+         },
+         "temperature": 0
+     }
+--- a//modules/ii/wallpaperSelector/WallhavenSettingsPopup.qml
++++ b//modules/ii/wallpaperSelector/WallhavenSettingsPopup.qml
+@@ -213,43 +213,6 @@
+                         }
+                     }
+ 
+-                    RippleButton {
+-                        implicitHeight: 32
+-                        buttonRadius: height / 2
+-                        leftPadding: 14
+-                        rightPadding: 14
+-                        toggled: WallhavenSearch.categories.charAt(1) === "1"
+-                        colBackgroundToggled: Appearance.colors.colPrimary
+-                        onClicked: {
+-                            var cats = WallhavenSearch.categories
+-                            WallhavenSearch.categories = cats.charAt(0) + (cats.charAt(1) === "1" ? "0" : "1") + cats.charAt(2)
+-                            root.dirty = true
+-                        }
+-                        contentItem: StyledText {
+-                            text: Translation.tr("Anime")
+-                            font.pixelSize: Appearance.font.pixelSize.smaller
+-                            color: parent.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1
+-                        }
+-                    }
+-
+-                    RippleButton {
+-                        implicitHeight: 32
+-                        buttonRadius: height / 2
+-                        leftPadding: 14
+-                        rightPadding: 14
+-                        toggled: WallhavenSearch.categories.charAt(2) === "1"
+-                        colBackgroundToggled: Appearance.colors.colPrimary
+-                        onClicked: {
+-                            var cats = WallhavenSearch.categories
+-                            WallhavenSearch.categories = cats.charAt(0) + cats.charAt(1) + (cats.charAt(2) === "1" ? "0" : "1")
+-                            root.dirty = true
+-                        }
+-                        contentItem: StyledText {
+-                            text: Translation.tr("People")
+-                            font.pixelSize: Appearance.font.pixelSize.smaller
+-                            color: parent.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1
+-                        }
+-                    }
+                 }
+             }
+ 
+@@ -287,44 +250,6 @@
+                         }
+                     }
+ 
+-                    RippleButton {
+-                        implicitHeight: 32
+-                        buttonRadius: height / 2
+-                        leftPadding: 14
+-                        rightPadding: 14
+-                        toggled: WallhavenSearch.purity.charAt(1) === "1"
+-                        colBackgroundToggled: Appearance.colors.colPrimary
+-                        onClicked: {
+-                            var p = WallhavenSearch.purity
+-                            WallhavenSearch.purity = p.charAt(0) + (p.charAt(1) === "1" ? "0" : "1") + p.charAt(2)
+-                            root.dirty = true
+-                        }
+-                        contentItem: StyledText {
+-                            text: Translation.tr("Sketchy")
+-                            font.pixelSize: Appearance.font.pixelSize.smaller
+-                            color: parent.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1
+-                        }
+-                    }
+-
+-                    RippleButton {
+-                        visible: WallhavenSearch.apiKey.length > 0
+-                        implicitHeight: 32
+-                        buttonRadius: height / 2
+-                        leftPadding: 14
+-                        rightPadding: 14
+-                        toggled: WallhavenSearch.purity.charAt(2) === "1"
+-                        colBackgroundToggled: Appearance.m3colors.m3error
+-                        onClicked: {
+-                            var p = WallhavenSearch.purity
+-                            WallhavenSearch.purity = p.charAt(0) + p.charAt(1) + (p.charAt(2) === "1" ? "0" : "1")
+-                            root.dirty = true
+-                        }
+-                        contentItem: StyledText {
+-                            text: "NSFW"
+-                            font.pixelSize: Appearance.font.pixelSize.smaller
+-                            color: parent.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1
+-                        }
+-                    }
+                 }
+             }
+ 
+--- a//modules/ii/wallpaperSelector/WallpaperSelectorContent.qml
++++ b//modules/ii/wallpaperSelector/WallpaperSelectorContent.qml
+@@ -26,7 +26,6 @@
+     property var quickDirs: [
+         { icon: "home",       name: "Home   ",       path: `${Directories.home}`,                alwaysVisible: Config.options.wallpaperSelector.showHomePath },
+         { icon: "wallpaper",  name: "Wallpapers   ", path: `${Directories.pictures}/Wallpapers`, alwaysVisible: true },
+-        { icon: "imagesmode", name: "Homework   ",   path: `${Directories.pictures}/homework`,   alwaysVisible: Config.options.policies.weeb },
+         { icon: "casino",     name: "Random   ",     path: `${Directories.pictures}/Random`,     alwaysVisible: true },
+         { 
+             icon: "image",     
+--- a//modules/ii/sidebarLeft/SidebarHomePage.qml
++++ b//modules/ii/sidebarLeft/SidebarHomePage.qml
+@@ -50,8 +50,6 @@
+             if (root.liveMatches.length > 0) return Translation.tr("%1 live now").arg(root.liveMatches.length);
+             if (root.nextMatch) return `${root.nextMatch.home.name} – ${root.nextMatch.away.name} · ${Qt.formatDateTime(new Date(root.nextMatch.date), "ddd HH:mm")}`;
+             return Translation.tr("No matches");
+-        case "anime":
+-            return Translation.tr("Browse images");
+         default:
+             return "";
+         }
+--- a//modules/ii/sidebarLeft/SidebarLeftContent.qml
++++ b//modules/ii/sidebarLeft/SidebarLeftContent.qml
+@@ -13,8 +13,6 @@
+     anchors.fill: parent
+     property bool aiChatEnabled: Config.options.policies.ai !== 0
+     property bool translatorEnabled: Config.options.sidebar.translator.enable
+-    property bool animeEnabled: Config.options.policies.weeb !== 0
+-    property bool animeCloset: Config.options.policies.weeb === 2
+     property bool mediaEnabled: Config.options.sidebar.media.enable
+     property bool footballEnabled: Config.options.sidebar.football.enable
+ 
+@@ -22,8 +20,7 @@
+         ...(root.aiChatEnabled ? [{"key": "ai", "icon": "neurology", "name": Translation.tr("Intelligence")}] : []),
+         ...(root.translatorEnabled ? [{"key": "translator", "icon": "translate", "name": Translation.tr("Translator")}] : []),
+         ...(root.mediaEnabled ? [{"key": "media", "icon": "music_note", "name": Translation.tr("Media")}] : []),
+-        ...(root.footballEnabled ? [{"key": "sports", "icon": "sports", "name": Translation.tr("Sports")}] : []),
+-        ...((root.animeEnabled && !root.animeCloset) ? [{"key": "anime", "icon": "bookmark_heart", "name": Translation.tr("Anime")}] : [])
++        ...(root.footballEnabled ? [{"key": "sports", "icon": "sports", "name": Translation.tr("Sports")}] : [])
+     ]
+     readonly property var pageKeys: ["home", ...root.featurePages.map(page => page.key)]
+     property string currentKey: "home"
+@@ -31,7 +28,7 @@
+     readonly property var currentPage: root.featurePages.find(page => page.key === root.currentKey) ?? null
+     property bool restored: false
+     property int direction: 1
+-    readonly property bool glassPage: ["media", "sports", "ai", "anime", "translator"].includes(root.currentKey)
++    readonly property bool glassPage: ["media", "sports", "ai", "translator"].includes(root.currentKey)
+ 
+     function goTo(key) {
+         if (root.pageKeys.indexOf(key) < 0) key = "home"
+@@ -148,7 +145,7 @@
+ 
+             WindowGlass {
+                 anchors.fill: parent
+-                glassEnabled: root.currentKey === "sports" || root.currentKey === "ai" || root.currentKey === "anime" || root.currentKey === "translator"
++                glassEnabled: root.currentKey === "sports" || root.currentKey === "ai" || root.currentKey === "translator"
+                 cardRadius: pagesBox.radius
+             }
+ 
+@@ -209,7 +206,6 @@
+                 PageSlot { pageKey: "translator"; enabledPage: root.translatorEnabled; page: translator }
+                 PageSlot { pageKey: "media"; enabledPage: root.mediaEnabled; page: media }
+                 PageSlot { pageKey: "sports"; enabledPage: root.footballEnabled; page: football }
+-                PageSlot { pageKey: "anime"; enabledPage: root.animeEnabled && !root.animeCloset; page: anime }
+             }
+         }
+ 
+@@ -236,9 +232,5 @@
+             id: football
+             FootballPage {}
+         }
+-        Component {
+-            id: anime
+-            Anime {}
+-        }
+     }
+ }
+--- a//modules/ii/settings/DashboardSettingsCatalog.qml
++++ b//modules/ii/settings/DashboardSettingsCatalog.qml
+@@ -188,7 +188,6 @@
+         "desktop:Text alignment": { type: "select", get: () => Config.options.background.widgets.customText.alignment, set: v => { Config.options.background.widgets.customText.alignment = v; }, options: [{ displayName: Translation.tr("Left"), icon: "format_align_left", value: "left" }, { displayName: Translation.tr("Center"), icon: "format_align_center", value: "center" }, { displayName: Translation.tr("Right"), icon: "format_align_right", value: "right" }] },
+         "desktop:Text color": { type: "select", get: () => Config.options.background.widgets.customText.color, set: v => { Config.options.background.widgets.customText.color = v; }, get options() { return ["primary", "secondary", "tertiary", "primaryContainer", "secondaryContainer", "tertiaryContainer", "layer1", "layer0"].map(name => ({ value: name, color: Appearance.getColorFromName(name) })); } },
+         "interface:AI policy": { type: "select", get: () => Config.options.policies.ai, set: v => { Config.options.policies.ai = v; }, options: [{ displayName: Translation.tr("No"), icon: "close", value: 0 }, { displayName: Translation.tr("Yes"), icon: "check", value: 1 }, { displayName: Translation.tr("Local"), icon: "sync_saved_locally", value: 2 }] },
+-        "interface:Weeb policy": { type: "select", get: () => Config.options.policies.weeb, set: v => { Config.options.policies.weeb = v; }, options: [{ displayName: Translation.tr("No"), icon: "close", value: 0 }, { displayName: Translation.tr("Yes"), icon: "check", value: 1 }, { displayName: Translation.tr("Closet"), icon: "ev_shadow", value: 2 }] },
+         "interface:Overview order horizontal": { type: "select", get: () => Config.options.overview.orderRightLeft, set: v => { Config.options.overview.orderRightLeft = v; }, options: [{ displayName: Translation.tr("Left to right"), icon: "arrow_forward", value: 0 }, { displayName: Translation.tr("Right to left"), icon: "arrow_back", value: 1 }] },
+         "interface:Overview order vertical": { type: "select", get: () => Config.options.overview.orderBottomUp, set: v => { Config.options.overview.orderBottomUp = v; }, options: [{ displayName: Translation.tr("Top-down"), icon: "arrow_downward", value: 0 }, { displayName: Translation.tr("Bottom-up"), icon: "arrow_upward", value: 1 }] },
+         "interface:Hot corner bottom-left": { type: "select", get: () => Config.options.sidebar.cornerOpen.bottomLeftAction, set: v => { Config.options.sidebar.cornerOpen.bottomLeftAction = v; }, get options() { return GlobalStates.hotCornerOptions; } },
+@@ -360,8 +359,7 @@
+                 { type: "toggle", key: "interface:Follow Album Colors", title: Translation.tr("Album colors"), icon: "palette" },
+                 { type: "toggle", key: "interface:Enable Translator", title: Translation.tr("Translator"), icon: "translate" },
+                 { type: "toggle", key: "interface:Enable Football", title: Translation.tr("Football"), icon: "sports_soccer", kw: "soccer parlay fixtures corners goals stats", action: { icon: "settings", tip: Translation.tr("Football sounds and alerts settings"), group: Translation.tr("General"), section: Translation.tr("Sounds") } },
+-                { type: "select", key: "interface:AI policy", title: Translation.tr("AI"), icon: "smart_toy" },
+-                { type: "select", key: "interface:Weeb policy", title: Translation.tr("Weeb"), icon: "playing_cards" }
++                { type: "select", key: "interface:AI policy", title: Translation.tr("AI"), icon: "smart_toy" }
+             ]
+         },
+         {
+--- a//modules/ii/settings/pages/InterfaceConfig.qml
++++ b//modules/ii/settings/pages/InterfaceConfig.qml
+@@ -315,43 +315,6 @@
+                         }
+                     }
+ 
+-                    Rectangle {
+-                        Layout.fillWidth: true
+-                        implicitHeight: weebCol.implicitHeight + 24
+-                        radius: Appearance.rounding.normal
+-                        color: Appearance.colors.colLayer1
+-                        border.width: 1
+-                        border.color: "transparent"
+-
+-                        ColumnLayout {
+-                            id: weebCol
+-                            anchors { fill: parent; margins: 12 }
+-                            spacing: 8
+-
+-                            MaterialSymbol {
+-                                text: "playing_cards"
+-                                iconSize: Appearance.font.pixelSize.huge
+-                                color: Appearance.colors.colPrimary
+-                            }
+-                            StyledText {
+-                                text: Translation.tr("Weeb")
+-                                font.pixelSize: Appearance.font.pixelSize.normal
+-                                font.weight: Font.Medium
+-                                color: Appearance.colors.colOnLayer1
+-                            }
+-                            ConfigSelectionArray {
+-                                Layout.fillWidth: false
+-                                Layout.alignment: Qt.AlignRight
+-                                currentValue: Config.options.policies.weeb
+-                                onSelected: newValue => { Config.options.policies.weeb = newValue }
+-                                options: [
+-                                    { displayName: Translation.tr("No"), icon: "close", value: 0 },
+-                                    { displayName: Translation.tr("Yes"), icon: "check", value: 1 },
+-                                    { displayName: Translation.tr("Closet"), icon: "ev_shadow", value: 2 }
+-                                ]
+-                            }
+-                        }
+-                    }
+                 }
+             }
+ 
+--- a//modules/ii/bar/LeftSidebarButton.qml
++++ b//modules/ii/bar/LeftSidebarButton.qml
+@@ -11,7 +11,6 @@
+     property bool vertical: Config.options.bar.vertical
+     property bool aiChatEnabled: Config.options.policies.ai !== 0
+     property bool translatorEnabled: Config.options.sidebar.translator.enable
+-    property bool animeEnabled: Config.options.policies.weeb !== 0
+     property bool isMaterial: Config.options.bar.cornerStyle === 3 || Config.options.bar.cornerStyle === 4
+     property real buttonPadding: 5
+     readonly property color iconColor: {
+@@ -19,7 +18,7 @@
+         return Appearance.colors[`col${name.charAt(0).toUpperCase()}${name.slice(1)}`] ?? Appearance.colors.colOnLayer0
+     }
+ 
+-    visible: aiChatEnabled || translatorEnabled || animeEnabled
++    visible: aiChatEnabled || translatorEnabled
+ 
+     implicitWidth: 32
+     implicitHeight: 32
+@@ -42,13 +41,6 @@
+         function onResponseFinished() {
+             if (GlobalStates.sidebarLeftOpen) return;
+             root.showPing = true;
+-        }
+-    }
+-    Connections {
+-        target: Booru
+-        function onResponseFinished() {
+-            if (GlobalStates.sidebarLeftOpen) return;
+-            root.showPing = true;
+         }
+     }
+     Connections {
+--- a//modules/ii/background/widgets/clock/CookieClock.qml
++++ b//modules/ii/background/widgets/clock/CookieClock.qml
+@@ -53,11 +53,9 @@
+         if (!Config.options.background.widgets.clock.cookie.aiStyling) return;
+         if (category === "") return;
+         print("[Cookie clock] Setting clock preset for category: " + category)
+-        // "abstract", "anime", "city", "minimalist", "landscape", "plants", "person", "space"
++        // "abstract", "city", "minimalist", "landscape", "plants", "person", "space"
+         if (category == "abstract") {
+             applyStyle(9, "none", "fill", "medium", "dot", "bubble")
+-        } else if (category == "anime") {
+-            applyStyle(7, "none", "fill", "bold", "dot", "bubble")
+         } else if (category == "city" || category == "space") {
+             applyStyle(23, "full", "hollow", "thin", "classic", "bubble")
+         } else if (category == "minimalist") {
+--- a//modules/common/Config.qml
++++ b//modules/common/Config.qml
+@@ -82,7 +82,6 @@
+ 
+             property JsonObject policies: JsonObject {
+                 property int ai: 1 // 0: No | 1: Yes | 2: Local
+-                property int weeb: 1 // 0: No | 1: Open | 2: Closet
+             }
+ 
+             property JsonObject ai: JsonObject {
+@@ -926,14 +925,6 @@
+                 property JsonObject ai: JsonObject {
+                     property bool textFadeIn: false
+                 }
+-                property JsonObject booru: JsonObject {
+-                    property bool allowNsfw: false
+-                    property string defaultProvider: "yandere"
+-                    property int limit: 20
+-                    property JsonObject zerochan: JsonObject {
+-                        property string username: "[unset]"
+-                    }
+-                }
+                 property JsonObject cornerOpen: JsonObject {
+                     property bool enable: true
+                     property bool bottom: false
+@@ -1029,7 +1020,7 @@
+                 property int changeInterval: 0 
+                 property string sortMode: "time"
+                 property string wallhavenApiKey: "" // fallback; keyring ("/wallhaven <key>") takes precedence
+-                property string wallhavenCategories: "111"
++                property string wallhavenCategories: "100"
+                 property string wallhavenPurity: "100"
+                 property string wallhavenSorting: "relevance"
+                 property string wallhavenOrder: "desc"
+--- a//modules/common/Directories.qml
++++ b//modules/common/Directories.qml
+@@ -26,9 +26,6 @@
+     property string favicons: FileUtils.trimFileProtocol(`${Directories.cache}/media/favicons`)
+     property string coverArt: FileUtils.trimFileProtocol(`${Directories.cache}/media/coverart`)
+     property string tempImages: "/tmp/quickshell/media/images"
+-    property string booruPreviews: FileUtils.trimFileProtocol(`${Directories.cache}/media/boorus`)
+-    property string booruDownloads: FileUtils.trimFileProtocol(Directories.pictures  + "/homework")
+-    property string booruDownloadsNsfw: FileUtils.trimFileProtocol(Directories.pictures + "/homework/🌶️")
+     property string latexOutput: FileUtils.trimFileProtocol(`${Directories.cache}/media/latex`)
+     property string shellConfig: FileUtils.trimFileProtocol(`${Directories.config}/illogical-impulse`)
+     property string shellConfigName: "config.json"
+@@ -63,7 +60,6 @@
+         Quickshell.execDetached(["mkdir", "-p", `${shellConfig}`])
+         Quickshell.execDetached(["mkdir", "-p", `${favicons}`])
+         Quickshell.execDetached(["bash", "-c", `rm -rf '${coverArt}'; mkdir -p '${coverArt}'`])
+-        Quickshell.execDetached(["bash", "-c", `rm -rf '${booruPreviews}'; mkdir -p '${booruPreviews}'`])
+         Quickshell.execDetached(["bash", "-c", `rm -rf '${latexOutput}'; mkdir -p '${latexOutput}'`])
+         Quickshell.execDetached(["bash", "-c", `rm -rf '${cliphistDecode}'; mkdir -p '${cliphistDecode}'`])
+         Quickshell.execDetached(["mkdir", "-p", `${aiChats}`])
+--- a//modules/common/Persistent.qml
++++ b//modules/common/Persistent.qml
+@@ -74,11 +74,6 @@
+                 }
+             }
+ 
+-            property JsonObject booru: JsonObject {
+-                property bool allowNsfw: false
+-                property string provider: "yandere"
+-            }
+-
+             property JsonObject idle: JsonObject {
+                 property bool inhibit: false
+             }
+--- a//defaults/ai/README.md
++++ b//defaults/ai/README.md
+@@ -1,5 +1,4 @@
+ ## A note about sources of the prompts
+ 
+ - `ii-` prefixed ones are from illogical impulse
+-- The Acchan one is from [Nyarch Assistant](https://github.com/NyarchLinux/NyarchAssistant) (GPLv3). I know there's already the Imouto one but this one's very 😭💢
+ - `w-` prefixed ones... I don't remember what w stands for but these prompts are [*cough cough*] inspired by certain apps

@@ -1,0 +1,57 @@
+diff -ruN a/.config/hypr/hyprland.conf b/.config/hypr/hyprland.conf
+--- a/.config/hypr/hyprland.conf	2026-12-07 04:06:55.381238692 -0800
++++ b/.config/hypr/hyprland.conf	2026-12-07 04:06:55.382132518 -0800
+@@ -288,7 +288,7 @@
+ 
+ # System
+ bind = SUPER, L, exec, qs -c noctalia-shell ipc call lockScreen lock
+-bind = SUPER, S, exec, hyprshot -m region --clipboard
++bind = SUPER, S, exec, sh -c "grim -g \"\$(slurp)\" - | wl-copy"
+ bind = $mainMod, space, exec, rofi -show drun
+ 
+ # Scroll through existing workspaces
+@@ -308,8 +308,8 @@
+ #################
+ ### BRIGHTNESS ###
+ #################
+-bind = , XF86MonBrightnessUp, exec, /usr/local/bin/lightctl up
+-bind = , XF86MonBrightnessDown, exec, /usr/local/bin/lightctl down
++bind = , XF86MonBrightnessUp, exec, brightnessctl set 5%+
++bind = , XF86MonBrightnessDown, exec, brightnessctl set 5%-
+ 
+ 
+ #################
+@@ -362,5 +362,5 @@
+ gesture = 3, pinchout, special, scratch
+ 
+ 
+-source = /home/rainz/.config/hypr/noctalia/noctalia-colors.conf
++source = ~/.config/hypr/noctalia/noctalia-colors.conf
+ 
+diff --color -ruN a/.config/noctalia/settings.json b/.config/noctalia/settings.json
+--- a/.config/noctalia/settings.json	2026-12-07 04:06:55.384656434 -0800
++++ b/.config/noctalia/settings.json	2026-12-07 04:06:55.385530930 -0800
+@@ -423,7 +423,7 @@
+         "animationDisabled": false,
+         "animationSpeed": 1,
+         "autoStartAuth": false,
+-        "avatarImage": "/home/rainz/.face",
++        "avatarImage": "",
+         "boxRadiusRatio": 1,
+         "clockFormat": "hh\\nmmHH:mm:ss ",
+         "clockStyle": "digital",
+@@ -570,11 +570,11 @@
+             "normal": true
+         },
+         "sounds": {
+-            "criticalSoundFile": "/home/rainz/Downloads/pull-out-551.ogg",
++            "criticalSoundFile": "",
+             "enabled": true,
+             "excludedApps": "discord,firefox,chrome,chromium,edge",
+-            "lowSoundFile": "/home/rainz/Downloads/pull-out-551.ogg",
+-            "normalSoundFile": "/home/rainz/Downloads/pull-out-551.ogg",
++            "lowSoundFile": "",
++            "normalSoundFile": "",
+             "separateSounds": false,
+             "volume": 0.5
+         }

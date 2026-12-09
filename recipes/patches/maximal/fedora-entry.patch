@@ -1,0 +1,21 @@
+diff --color -ruN a/scripts/start.sh b/scripts/start.sh
+--- a/scripts/start.sh	2026-12-07 04:04:39.952791443 -0800
++++ b/scripts/start.sh	2026-12-07 04:04:39.958743753 -0800
+@@ -17,7 +17,7 @@
+ [ -f "$R/generated/colors.json" ] || "$R/scripts/wallpaper.sh" --reapply >/dev/null
+ 
+ # Session essentials (only if missing)
+-pgrep -f polkit-gnome-authentication-agent-1 >/dev/null || /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
++# shell-hub: no polkit-gnome on Fedora; the switcher starts hyprpolkitagent
+ pgrep -f "wl-paste --type text"  >/dev/null || wl-paste --type text  --watch cliphist store &
+ pgrep -f "wl-paste --type image" >/dev/null || wl-paste --type image --watch cliphist store &
+ pgrep -x gnome-keyring-d >/dev/null || gnome-keyring-daemon --start --components=secrets >/dev/null 2>&1 &
+diff --color -ruN a/.shellhub-hypr/hyprland.lua b/.shellhub-hypr/hyprland.lua
+--- a/.shellhub-hypr/hyprland.lua	1969-12-31 16:00:00.000000000 -0800
++++ b/.shellhub-hypr/hyprland.lua	2026-12-07 04:04:39.959418044 -0800
+@@ -0,0 +1,5 @@
++-- shell-hub entry for maximal-shell. The rice expects to live at
++-- ~/.config/hypr/rices/maximal (its init.lua requires "rices.maximal.*"),
++-- so shell-hub stages the whole repo there and loads its init.lua directly
++-- instead of upstream's rice-switcher snippet.
++dofile((os.getenv("HOME") or "") .. "/.config/hypr/rices/maximal/init.lua")

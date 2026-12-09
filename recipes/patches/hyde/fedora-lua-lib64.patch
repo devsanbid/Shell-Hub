@@ -1,0 +1,32 @@
+--- a/Configs/.local/bin/hyde-shell	2026-12-07 14:36:52.698814713 -0800
++++ b/Configs/.local/bin/hyde-shell	2026-12-07 14:36:52.713218497 -0800
+@@ -326,7 +326,8 @@
+             fi
+             unset __hyde_lua_ver_file
+             export LUA_PATH="$l_env/share/lua/$lua_ver/?.lua;$l_env/share/lua/$lua_ver/?/init.lua;$LUA_PATH"
+-            export LUA_CPATH="$l_env/lib/lua/$lua_ver/?.so;$LUA_CPATH"
++            # shell-hub: Fedora's luarocks puts compiled modules in lib64
++            export LUA_CPATH="$l_env/lib/lua/$lua_ver/?.so;$l_env/lib64/lua/$lua_ver/?.so;$LUA_CPATH"
+             exec lua "$dir/${1}.lua" "${@:2}"
+         elif [[ -f "$dir/${1}.sh" ]]; then
+             exec bash "$dir/${1}.sh" "${@:2}"
+--- a/Configs/.local/lib/hyde/luautils/init.lua	2026-12-07 14:36:52.701369047 -0800
++++ b/Configs/.local/lib/hyde/luautils/init.lua	2026-12-07 14:36:52.713261427 -0800
+@@ -44,3 +44,5 @@
+         HYDE_STATE_HOME ..
+             "/lua_env/lib/lua/" ..
+                 lua_version .. "/?.so;" .. HYDE_STATE_HOME .. "/lua_env/lib/lua/" .. lua_version .. "/?/init.so;"
++-- shell-hub: Fedora's luarocks puts compiled modules in lib64
++package.cpath = package.cpath .. HYDE_STATE_HOME .. "/lua_env/lib64/lua/" .. lua_version .. "/?.so;"
+--- a/Configs/.local/share/hypr/hyde.lua	2026-12-07 14:36:52.703022118 -0800
++++ b/Configs/.local/share/hypr/hyde.lua	2026-12-07 14:36:52.713286687 -0800
+@@ -41,6 +41,9 @@
+ 	.. ";"
+ 	.. hyde.path.state
+ 	.. "/hyde/lua_env/lib/lua/5.5/?.so" -- virtual env shared objects
++	.. ";"
++	.. hyde.path.state
++	.. "/hyde/lua_env/lib64/lua/5.5/?.so" -- shell-hub: Fedora's luarocks uses lib64
+ 
+ -- Let's call it early so we can use it in other files
+ local utils = require("hyde.utils")

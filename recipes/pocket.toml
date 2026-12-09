@@ -1,0 +1,140 @@
+# pocket-dots: Quickshell rice (bar + notch + panels, pywal colors) with a Lua Hyprland config; its Pokemon content is removed.
+id = "pocket"
+name = "pocket-dots"
+group = "shell"
+parent = ""
+upstream = "diegoMalagrida/pocket-dots"
+commit = "f1480297f2f7b2f806675ee362fbecc5218d5a9a"
+license = "GPL-3.0"
+toolkit = "quickshell (Qt6/QML)"
+description = "Quickshell rice: bar, notch, control panel, wallpaper picker, pywal colors, Spanish/English/Italian/Portuguese. Upstream is Pokemon-themed; all of that is removed here."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Bar with a notch, control panel and wallpaper picker"
+notes = """
+- Upstream drops the QML straight into ~/.config/quickshell; here it is quickshell/pocket and runs as `qs -c pocket`. fedora-paths.patch rewrites every
+  ~/.config/quickshell/ path (reload.sh, scripts, hypr scripts, poke tools), makes reload.sh's fallback `qs -c pocket -n`, drops the
+  `uwsm app --` prefix from the terminal/file-manager binds, makes hyprlock's wallpaper path ~ based instead of /home/diego, and adds
+  hypr/hypridle.conf (install.sh copies hypridle.d/normal.conf there).
+- Upstream starts the shell from a systemd user unit (quickshell.service); the unit is NOT taken, so run.start launches `qs -c pocket --no-duplicate`
+  directly and reload.sh (Super+G) first tries the missing unit and then falls back to a direct start. Other units (bt-agent, sync-language,
+  wl_shimeji, poke-mood) are not taken: Bluetooth pairing agent and language sync are therefore off.
+- Settings live in ~/.config/quickshell-rice.json (outside the shell dir on purpose): not owned, used by the settings center.
+- hyprtoolkit.conf in hypr/ is a dangling link into /home/diego/.cache/wal (wal regenerates it). Colors come from pywal (`wal`, pip --user pywal).
+- Kept tools: wallfx, wall-triage, energy-desktop, remote-mode, battery-report under ~/.local/bin. Not taken: every poke-* tool (Pokemon), wl_shimeji
+  (desktop-mascot gimmick), wrappers that shadow system programs (code, vlc, thunar, cava, slurp...),
+  kitty/yazi/btop/gtk/qt/vesktop/spicetify/mpv configs, system/ (sddm, nftables; sudo), zsh/oh-my-zsh.
+- Anime: the only anime references were a wallpaper filename in a WallpaperPicker.qml comment (no-anime.patch); wallpaper images were already removed
+  from the clone, awww-start.sh sets a default only if images exist in ~/Pictures/wallpapers (add your own).
+- All Pokémon content is removed (user's call: Pokémon counts as anime). no-poke-theme.patch: the poke-theme integration (ShellState's
+  pokeTheme switch/probe and worn-pokémon state, the Control Center "Pokémon" tile (the calendar tile moves up one), Settings > Terminal
+  "Themed Pokémon" row, the notch's worn-pokémon sprite, set-wallpaper.sh's worn-file cleanup and `poke-theme rank` call; --paleta-de stays).
+  no-pokemon.patch: the Pokémon team (notch panel PokeTeamPanel, Control Center strip PokeTeamStrip with its HP bar, Super+Shift+O,
+  GlobalShortcut "poke", IPC notch.poke and notch.variocolor, the evolution and shiny notch faces with their queue/timers/sizes, the
+  half-hourly `poke-team sync` timer, the poke-leader-shimeji call, type colors/names (Colors.typeInk, pokemon-types.js, I18n.pokeType),
+  the pokeball icon), the Super+O Pokédex (bind, window rule, hypr/scripts/pokemon-popup.*), the Pokémon pixel clock font (the clock now
+  uses the interface font), 81 now-unused team/Pokédex strings in each of translations-en/it/pt.js, i18n-check.py's poke-team reader,
+  and Pokémon mentions in comments. The Control Center keeps one spacer where the team strip was (its height is fixed at 526).
+  All poke-* tools are no longer staged. The quickshell README.md/README.en.md (upstream design notes, largely about the team and
+  Pokédex) are not staged either.
+"""
+# per-monitor-workspaces.patch: no persistent 1..3, notch/launcher/Stage Manager show names, notch wheel m+-1, overview map cells are this monitor's workspaces (shell-hub's per-monitor workspace numbering)
+patches = ["pocket/fedora-paths.patch", "pocket/vesktop-only-if-installed.patch", "pocket/dynamic-cursors-only-if-loaded.patch", "pocket/no-hypr-wallpaper.patch", "pocket/per-monitor-workspaces.patch"]
+# survey: start_cmd = "systemctl --user start quickshell.service   (unit runs /usr/bin/qs --no-duplicate; WantedBy=graphical-session.target, expects uwsm). Plain: qs --no-duplicate"
+
+[[files]]
+from = "home/.config/quickshell"
+to = "quickshell/pocket"
+
+[[files]]
+from = "home/.config/wal"
+to = "wal"
+
+[[files]]
+from = "home/.local/bin/battery-report"
+to = "~/.local/bin/battery-report"
+
+[[files]]
+from = "home/.local/bin/energy-desktop"
+to = "~/.local/bin/energy-desktop"
+
+[[files]]
+from = "home/.local/bin/remote-mode"
+to = "~/.local/bin/remote-mode"
+
+[[files]]
+from = "home/.local/bin/wall-triage"
+to = "~/.local/bin/wall-triage"
+
+[[files]]
+from = "home/.local/bin/wallfx"
+to = "~/.local/bin/wallfx"
+
+[hypr]
+format = "lua"
+from = "home/.config/hypr"
+entry = "hyprland.lua"
+common = true
+
+[run]
+# hyprland.start does not fire on reload: run what hyprland.lua's start handler and the systemd units ran.
+start = [
+  "qs -c pocket --no-duplicate",
+  "$HOME/.config/hypr/awww-start.sh",
+  "wl-paste --type text --watch cliphist store",
+  "wl-paste --type image --watch cliphist store",
+  "$HOME/.config/hypr/scripts/dynamic-cursors.sh",
+  "hypridle",
+]
+stop = [
+  "qs -c pocket",
+  "wl-paste --type (text|image) --watch cliphist store",
+  "^hypridle",
+  "^awww-daemon",
+  "hypr/awww-hotplug.sh",
+]
+# awww-start.sh starts awww-daemon and restores the wallpaper; dynamic-cursors.sh
+# updates a cursor repo; both exit.
+oneshot = ["$HOME/.config/hypr/awww-start.sh", "$HOME/.config/hypr/scripts/dynamic-cursors.sh"]
+
+[daemons]
+notifications = true   # quickshell NotificationServer (ShellState.qml)
+polkit = false         # hyprpolkitagent (systemd user unit / fallback); the shell has no agent
+idle = true            # hypridle (hypridle.conf from hypridle.d/normal.conf)
+wallpaper = true       # awww-daemon via awww-start.sh
+clipboard = true       # wl-paste --watch cliphist store
+osd = true
+lock = true            # hyprlock
+bar = true
+
+[anime]
+patches = ["pocket/no-anime.patch", "pocket/no-poke-theme.patch", "pocket/no-pokemon.patch"]
+delete = [
+  "home/.local/bin/poke-*",
+  "home/.config/quickshell/PokeTeamPanel.qml",
+  "home/.config/quickshell/PokeTeamStrip.qml",
+  "home/.config/quickshell/HpBar.qml",
+  "home/.config/quickshell/ShinySparkle.qml",
+  "home/.config/quickshell/pokemon-types.js",
+  "home/.config/quickshell/README.md",
+  "home/.config/quickshell/README.en.md",
+  "home/.config/hypr/scripts/pokemon-popup.*",
+]
+note = "wallpaper filename reference in a comment (images were already removed); all Pokémon content: the Pokémon theme (poke-theme, its Control Center tile, Settings switch, notch sprite, set-wallpaper.sh hooks), poke-plymouth, the Pokémon team (notch panel, Control Center strip, Super+Shift+O, evolution/shiny notch faces, poke-team sync, IPC), the Super+O Pokédex (pokemon-popup), every poke-* tool, the Pokémon pixel clock font, type colors/names and their translation strings; the quickshell READMEs (mostly about the team)"
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/quickshell-rice.json"
+
+[deps]
+dnf = ["adw-gtk3-theme", "cbonsai", "gnome-keyring", "google-noto-sans-fonts", "google-rubik-fonts", "imv", "sddm", "tesseract-langpack-spa", "timg", "tlp", "twitter-twemoji-fonts", "wf-recorder", "ydotool", "NetworkManager", "Thunar", "adwaita-mono-fonts", "adwaita-sans-fonts", "awww", "bluez", "brightnessctl", "cava", "cliphist", "cmake", "diffutils", "fastfetch", "fira-code-fonts", "fontawesome-fonts-all", "fontconfig", "gcc", "git", "google-noto-color-emoji-fonts", "google-noto-sans-cjk-fonts", "grim", "hypridle", "hyprland", "hyprlock", "hyprpicker", "hyprpolkitagent", "hyprsunset", "jetbrains-mono-fonts", "jq", "kitty", "libavif", "libnotify", "make", "meson", "mpv", "nftables", "nm-connection-editor", "pavucontrol", "pipewire", "pipewire-alsa", "pipewire-pulseaudio", "playerctl", "pulseaudio-utils", "python3-dbus", "python3-gobject", "python3-numpy", "python3-pillow", "qt5ct", "qt6-qtquicktimeline", "qt6-qtsensors", "qt6ct", "quickshell", "slurp", "tmux", "upower", "uwsm", "wl-clipboard", "xdg-desktop-portal-hyprland", "xdg-user-dirs", "yazi", "zsh"]
+copr = [{ repo = "sdegler/hyprland", packages = ["hyprland-devel", "hyprshot", "satty"] }]
+local = [
+  { name = "JetBrainsMono Nerd Font", method = "download tar.xz to ~/.local/share/fonts/JetBrainsMonoNF, then fc-cache -f", url = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz", notes = "Not packaged in Fedora; jetbrains-mono-fonts (non-Nerd) is installed but lacks glyphs." },
+  { name = "Nerd Fonts Symbols Only", method = "download tar.xz to ~/.local/share/fonts/NerdSymbols, then fc-cache -f", url = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/NerdFontsSymbolsOnly.tar.xz", notes = "" },
+  { name = "python-colorthief / pywal", method = "pip install --user colorthief pywal", url = "https://pypi.org/project/pywal/", notes = "Palette from wallpaper (pywal drives GTK/Qt/kitty/hyprlock colors)." },
+  { name = "bibata cursor theme", method = "download release tarball to ~/.local/share/icons", url = "https://github.com/ful1e5/Bibata_Cursor", notes = "" },
+  { name = "hypr-dynamic-cursors plugin", method = "installer clones to ~/.local/share/hypr-dynamic-cursors, scripts/dynamic-cursors.sh builds it against the running Hyprland (needs hyprland-devel, cmake, gcc)", url = "https://github.com/VirtCode/hypr-dynamic-cursors", notes = "" },
+  { name = "oh-my-zsh + powerlevel10k + zsh-autosuggestions/syntax-highlighting", method = "git clone --depth=1 into ~/.oh-my-zsh as listed in packages/git-repos.txt", url = "https://github.com/ohmyzsh/ohmyzsh", notes = "" },
+  { name = "bluetui / impala (TUIs)", method = "cargo install bluetui impala", url = "https://github.com/pythops/bluetui", notes = "Used by the bar's network/bluetooth shortcuts; impala at https://github.com/pythops/impala." }
+]
+missing = ["xdg-desktop-portal-luminous", "pipes.sh/unimatrix/tty-clock/lavat", "spotify/vesktop/google-chrome/vscode/spicetify", "sddm-silent-theme", "pacman-specific (reflector, paccache, pacman-contrib, expac, pkgfile)"]

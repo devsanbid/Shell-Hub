@@ -1,0 +1,17 @@
+diff -ruN a/screen-shot-and-record/ScreenShotCaptureCommon.qml b/screen-shot-and-record/ScreenShotCaptureCommon.qml
+--- a/screen-shot-and-record/ScreenShotCaptureCommon.qml	2026-12-07 00:40:53.403946152 -0800
++++ b/screen-shot-and-record/ScreenShotCaptureCommon.qml	2026-12-07 20:38:36.650537035 -0800
+@@ -132,9 +132,11 @@
+                 Quickshell.execDetached(["sh", "-c", editCmd])
+             }
+         } else if (host.target === "search") {
++            // shell-hub: uguu.se no longer resolves. litterbox.catbox.moe keeps the image for 1 h
++            // and answers with its URL as plain text.
+             const searchCmd = useFrozenSource
+-                ? `${buildFrozenCropCmd(frozenSourceFile, cropGeometry, geometry, tempFile, false)} && rm -f '${frozenSourceFile}' && xdg-open \"https://lens.google.com/uploadbyurl?url=$(curl -sF files[]=@'${tempFile}' https://uguu.se/upload | jq -r '.files[0].url')\"`
+-                : `grim -g '${geometry}' '${tempFile}' && xdg-open \"https://lens.google.com/uploadbyurl?url=$(curl -sF files[]=@'${tempFile}' https://uguu.se/upload | jq -r '.files[0].url')\"`
++                ? `${buildFrozenCropCmd(frozenSourceFile, cropGeometry, geometry, tempFile, false)} && rm -f '${frozenSourceFile}' && xdg-open \"https://lens.google.com/uploadbyurl?url=$(curl -sF reqtype=fileupload -F time=1h -F fileToUpload=@'${tempFile}' https://litterbox.catbox.moe/resources/internals/api.php)\"`
++                : `grim -g '${geometry}' '${tempFile}' && xdg-open \"https://lens.google.com/uploadbyurl?url=$(curl -sF reqtype=fileupload -F time=1h -F fileToUpload=@'${tempFile}' https://litterbox.catbox.moe/resources/internals/api.php)\"`
+             Logger.d("ScreenShot", "[Panel] Executing search command:", searchCmd)
+             Quickshell.execDetached(["sh", "-c", searchCmd])
+         } else if (host.target === "ocr") {

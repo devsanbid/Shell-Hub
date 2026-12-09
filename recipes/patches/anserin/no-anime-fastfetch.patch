@@ -1,0 +1,36 @@
+diff -ruN a/config/anserin/settings.json b/config/anserin/settings.json
+--- a/config/anserin/settings.json	2026-12-07 12:55:44.380319575 -0800
++++ b/config/anserin/settings.json	2026-12-07 12:55:44.380674438 -0800
+@@ -135,7 +135,7 @@
+   },
+   "fastfetch": {
+     "mode": "ascii",
+-    "ascii": "berserk.txt",
++    "ascii": "vampire-teeth.txt",
+     "pic": "Mark.png",
+     "random": true,
+     "randomMode": "ascii",
+diff -ruN a/src/quickshell/services/system/TerminalAppearance.qml b/src/quickshell/services/system/TerminalAppearance.qml
+--- a/src/quickshell/services/system/TerminalAppearance.qml	2026-12-07 12:55:44.381934926 -0800
++++ b/src/quickshell/services/system/TerminalAppearance.qml	2026-12-07 12:55:44.382256038 -0800
+@@ -40,7 +40,7 @@
+     // the last refusal for each inf desktop action's keys (panKeys, navigateKeys, moveKeys, resizeKeys)
+     property var keysError: ({})
+     readonly property string fastfetchDir: Caching.home + "/.config/anserin/fastfetch"
+-    readonly property var fastfetchDefaults: ({ mode: "ascii", ascii: "berserk.txt", pic: "Mark.png", random: true, randomMode: "ascii", auto: true, hideLogo: false })
++    readonly property var fastfetchDefaults: ({ mode: "ascii", ascii: "vampire-teeth.txt", pic: "Mark.png", random: true, randomMode: "ascii", auto: true, hideLogo: false })
+     readonly property var fastfetchSettings: Object.assign({}, fastfetchDefaults, Config.getSetting("fastfetch", fastfetchDefaults))
+     property string fastfetchError: ""
+ 
+diff -ruN a/src/scripts/fastfetch.py b/src/scripts/fastfetch.py
+--- a/src/scripts/fastfetch.py	2026-12-07 12:55:44.383373086 -0800
++++ b/src/scripts/fastfetch.py	2026-12-07 12:55:44.383701598 -0800
+@@ -16,7 +16,7 @@
+ import unicodedata
+ 
+ ROOT = Path(__file__).resolve().parents[2]
+-DEFAULTS = dict(mode='ascii', ascii='berserk.txt', pic='Mark.png', random=True, randomMode='ascii',
++DEFAULTS = dict(mode='ascii', ascii='vampire-teeth.txt', pic='Mark.png', random=True, randomMode='ascii',
+                 auto=True, hideLogo=False)
+ FOLDERS = dict(ascii='ascii', pic='pngs')
+ EXTENSIONS = dict(ascii={'.txt'}, pic={'.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.avif'})

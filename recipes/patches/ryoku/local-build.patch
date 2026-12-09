@@ -1,0 +1,171 @@
+diff -ruN a/ryoku/hyprland/modules/env.lua b/ryoku/hyprland/modules/env.lua
+--- a/ryoku/hyprland/modules/env.lua	2026-12-07 00:40:54.756718856 -0800
++++ b/ryoku/hyprland/modules/env.lua	2026-12-07 15:01:32.208882738 -0800
+@@ -69,14 +69,14 @@
+ -- injects that path (ipc/daemon.go setupQmlImportPath) -- so the configs it
+ -- supervises resolve the imports while `qs -c hub` from a keybind does not.
+ -- Set it for the session so both paths behave the same.
+-hl.env("QML_IMPORT_PATH",  os.getenv("HOME") .. "/.local/lib/qt6/qml")
++hl.env("QML_IMPORT_PATH",  os.getenv("HOME") .. "/.local/lib/ryoku/qt6/qml")
+ 
+ -- The shell daemon registers as the PolicyKit1 authentication agent, so an
+ -- administrator password is asked for on a Ryoku island instead of the stock
+ -- agent's grey dialog. The daemon reads it at startup; without it the daemon
+ -- leaves the slot alone.
+ hl.env("RYOKU_POLKIT_AGENT", "1")
+-hl.env("QML2_IMPORT_PATH", os.getenv("HOME") .. "/.local/lib/qt6/qml")
++hl.env("QML2_IMPORT_PATH", os.getenv("HOME") .. "/.local/lib/ryoku/qt6/qml")
+ 
+ -- deploy.sh builds the ryoku-* binaries into ~/.local/bin; put it first so the
+ -- session runs them, not the package's /usr/bin copies. Inert on a package
+diff -ruN a/ryoku/shell/ipc/daemon.go b/ryoku/shell/ipc/daemon.go
+--- a/ryoku/shell/ipc/daemon.go	2026-12-07 00:40:54.806004299 -0800
++++ b/ryoku/shell/ipc/daemon.go	2026-12-07 15:01:32.209231580 -0800
+@@ -435,9 +435,9 @@
+ 	dirs := []string{shellRoot}
+ 	exe, _ := os.Executable()
+ 	if strings.HasPrefix(exe, home+string(os.PathSeparator)) {
+-		dirs = append(dirs, filepath.Join(home, ".local", "lib", "qt6", "qml"))
++		dirs = append(dirs, filepath.Join(home, ".local", "lib", "ryoku", "qt6", "qml"))
+ 	} else if _, err := os.Stat("/usr/lib/qt6/qml/Ryoku/Blobs/qmldir"); err != nil {
+-		dirs = append(dirs, filepath.Join(home, ".local", "lib", "qt6", "qml"))
++		dirs = append(dirs, filepath.Join(home, ".local", "lib", "ryoku", "qt6", "qml"))
+ 	}
+ 	prefix := strings.Join(dirs, string(os.PathListSeparator))
+ 	for _, name := range []string{"QML2_IMPORT_PATH", "QML_IMPORT_PATH"} {
+diff -ruN a/ryoku/shell/plugin/CMakeLists.txt b/ryoku/shell/plugin/CMakeLists.txt
+--- a/ryoku/shell/plugin/CMakeLists.txt	2026-12-07 00:40:54.828446955 -0800
++++ b/ryoku/shell/plugin/CMakeLists.txt	2026-12-07 15:01:32.208664496 -0800
+@@ -16,7 +16,10 @@
+ set(CMAKE_CXX_STANDARD_REQUIRED ON)
+ set(CMAKE_AUTOMOC ON)
+ 
+-find_package(Qt6 6.5 REQUIRED COMPONENTS Concurrent Quick ShaderTools Multimedia Quick3D)
++find_package(Qt6 6.5 REQUIRED COMPONENTS Concurrent Quick ShaderTools Multimedia)
++# shell-hub: Ryoku.Spatial3D needs Qt Quick 3D's development files (Fedora:
++# qt6-qtquick3d-devel); without them only Ryoku.Blobs is built.
++find_package(Qt6 6.5 QUIET OPTIONAL_COMPONENTS Quick3D)
+ find_package(Threads REQUIRED)
+ 
+ qt_standard_project_setup(REQUIRES 6.5)
+@@ -57,6 +60,7 @@
+     INSTALL_RPATH "$ORIGIN"
+     BUILD_WITH_INSTALL_RPATH ON)
+ 
++if(TARGET Qt6::Quick3D)
+ qt_add_qml_module(ryoku-spatial3d
+     URI Ryoku.Spatial3D
+     VERSION 1.0
+@@ -74,6 +78,7 @@
+ set_target_properties(ryoku-spatial3dplugin PROPERTIES
+     INSTALL_RPATH "$ORIGIN"
+     BUILD_WITH_INSTALL_RPATH ON)
++endif()
+ 
+ qt_add_shaders(ryoku-blobs "blob_shaders"
+     BATCHABLE
+diff -ruN a/ryoku/shell/quickshell/inir/GlobalStates.qml b/ryoku/shell/quickshell/inir/GlobalStates.qml
+--- a/ryoku/shell/quickshell/inir/GlobalStates.qml	2026-12-07 15:01:32.203005508 -0800
++++ b/ryoku/shell/quickshell/inir/GlobalStates.qml	2026-12-07 15:01:32.209400872 -0800
+@@ -129,7 +129,7 @@
+     // here the same way the compositor binds do. An action preselects the front
+     // tool (matching ryoshot's RYOSHOT_ACTION); omit it for the plain tool.
+     function launchRegionCapture(action): void {
+-        const qmlPath = Quickshell.env("HOME") + "/.local/lib/qt6/qml"
++        const qmlPath = Quickshell.env("HOME") + "/.local/lib/ryoku/qt6/qml"
+         const args = ["env", "QML_IMPORT_PATH=" + qmlPath, "QML2_IMPORT_PATH=" + qmlPath]
+         if (action && action.length > 0)
+             args.push("RYOSHOT_ACTION=" + action)
+diff -ruN a/ryoku/shell/quickshell/shell/modules/stage/StageBackdrop.qml b/ryoku/shell/quickshell/shell/modules/stage/StageBackdrop.qml
+--- a/ryoku/shell/quickshell/shell/modules/stage/StageBackdrop.qml	2026-12-07 00:40:54.933350236 -0800
++++ b/ryoku/shell/quickshell/shell/modules/stage/StageBackdrop.qml	2026-12-07 15:01:32.208788237 -0800
+@@ -89,20 +89,23 @@
+                 active: root.spatial
+                 visible: status === Loader.Ready
+ 
+-                sourceComponent: Component {
+-                    StageSpatialScene {
+-                        backgroundPath: root.url
+-                        depthPath: root.depthUrl
+-                        mattePath: root.mode === "parallax"
+-                            ? StageBackend.layerUrlFor(root.wallpaperPath, 0) : ""
+-                        textureSize: Qt.size(root.width, root.height)
+-                        stretch: root.wallpaperFit === "Fill"
+-                        screenName: root.screenName
+-                        layered: root.layered
+-                        pointerX: root.cursorNX
+-                        pointerY: root.cursorNY
+-                        mode: root.mode
+-                    }
++                // shell-hub: loaded by URL instead of as an inline component, so a
++                // missing Ryoku.Spatial3D plugin (it needs qt6-qtquick3d-devel to
++                // build) only leaves the depth scene out instead of failing the shell.
++                source: "StageSpatialScene.qml"
++                onLoaded: {
++                    const s = sceneLoader.item;
++                    s.backgroundPath = Qt.binding(() => root.url);
++                    s.depthPath = Qt.binding(() => root.depthUrl);
++                    s.mattePath = Qt.binding(() => root.mode === "parallax"
++                        ? StageBackend.layerUrlFor(root.wallpaperPath, 0) : "");
++                    s.textureSize = Qt.binding(() => Qt.size(root.width, root.height));
++                    s.stretch = Qt.binding(() => root.wallpaperFit === "Fill");
++                    s.screenName = Qt.binding(() => root.screenName);
++                    s.layered = Qt.binding(() => root.layered);
++                    s.pointerX = Qt.binding(() => root.cursorNX);
++                    s.pointerY = Qt.binding(() => root.cursorNY);
++                    s.mode = Qt.binding(() => root.mode);
+                 }
+             }
+         }
+diff -ruN a/ryoku/shell/ryogami/daemon/process.go b/ryoku/shell/ryogami/daemon/process.go
+--- a/ryoku/shell/ryogami/daemon/process.go	2026-12-07 00:40:54.953927519 -0800
++++ b/ryoku/shell/ryogami/daemon/process.go	2026-12-07 15:01:32.209347131 -0800
+@@ -354,7 +354,7 @@
+ // Without a home-built Ryoku.Ryogami the picker is the packaged one, so the
+ // packaged Ryoku.Ui goes first: an older home copy would hide singletons it needs.
+ func pickerImportDirs() string {
+-	local := filepath.Join(home(), ".local", "lib", "qt6", "qml")
++	local := filepath.Join(home(), ".local", "lib", "ryoku", "qt6", "qml")
+ 	system := []string{"/usr/lib/qt6/qml", "/usr/lib64/qt6/qml"}
+ 	dirs := append([]string{local}, system...)
+ 	if _, err := os.Stat(filepath.Join(local, "Ryoku", "Ryogami", "qmldir")); err != nil {
+diff -ruN a/ryoku/shell/scripts/ryoku-reload-cover b/ryoku/shell/scripts/ryoku-reload-cover
+--- a/ryoku/shell/scripts/ryoku-reload-cover	2026-12-07 00:40:54.966616837 -0800
++++ b/ryoku/shell/scripts/ryoku-reload-cover	2026-12-07 15:01:32.209052529 -0800
+@@ -5,9 +5,9 @@
+ # /usr/lib/qt6/qml; a checkout deploy installs it under ~/.local. Begin can
+ # run straight from a compositor autostart, whose environment may carry
+ # neither, so put the home module dir on the path before launching qs.
+-if [[ -d "$HOME/.local/lib/qt6/qml" ]]; then
+-    export QML_IMPORT_PATH="${QML_IMPORT_PATH:+$QML_IMPORT_PATH:}$HOME/.local/lib/qt6/qml"
+-    export QML2_IMPORT_PATH="${QML2_IMPORT_PATH:+$QML2_IMPORT_PATH:}$HOME/.local/lib/qt6/qml"
++if [[ -d "$HOME/.local/lib/ryoku/qt6/qml" ]]; then
++    export QML_IMPORT_PATH="${QML_IMPORT_PATH:+$QML_IMPORT_PATH:}$HOME/.local/lib/ryoku/qt6/qml"
++    export QML2_IMPORT_PATH="${QML2_IMPORT_PATH:+$QML2_IMPORT_PATH:}$HOME/.local/lib/ryoku/qt6/qml"
+ fi
+ 
+ state="${XDG_RUNTIME_DIR:-/tmp}/ryoku-reload-cover.json"
+diff -ruN a/ryoku/shell/scripts/ryoku-session-intro b/ryoku/shell/scripts/ryoku-session-intro
+--- a/ryoku/shell/scripts/ryoku-session-intro	2026-12-07 00:40:54.966616837 -0800
++++ b/ryoku/shell/scripts/ryoku-session-intro	2026-12-07 15:01:32.209139360 -0800
+@@ -22,7 +22,7 @@
+ set -uo pipefail
+ 
+ state="${XDG_STATE_HOME:-$HOME/.local/state}/ryoku"
+-qml_env=(QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml" QML2_IMPORT_PATH="$HOME/.local/lib/qt6/qml")
++qml_env=(QML_IMPORT_PATH="$HOME/.local/lib/ryoku/qt6/qml" QML2_IMPORT_PATH="$HOME/.local/lib/ryoku/qt6/qml")
+ welcome_version=19
+ 
+ log_intro() {
+diff -ruN a/ryoku/wm/binds.go b/ryoku/wm/binds.go
+--- a/ryoku/wm/binds.go	2026-12-07 00:40:54.969071614 -0800
++++ b/ryoku/wm/binds.go	2026-12-07 15:01:32.208969859 -0800
+@@ -118,7 +118,7 @@
+ // emitting providers concatenate into a spawn command.
+ const IrisCloseCheck = `jq -e '(.barStyle // "qsbar") == "iris" and .inir.closeConfirm.enabled == true' "${XDG_CONFIG_HOME:-$HOME/.config}/ryoku/shell.json" >/dev/null 2>&1`
+ 
+-const QmlEnv = `env QML_IMPORT_PATH="$HOME/.local/lib/qt6/qml" QML2_IMPORT_PATH="$HOME/.local/lib/qt6/qml"`
++const QmlEnv = `env QML_IMPORT_PATH="$HOME/.local/lib/ryoku/qt6/qml" QML2_IMPORT_PATH="$HOME/.local/lib/ryoku/qt6/qml"`
+ 
+ // catalogue is the shipped set, in the order the legend presents it. The four
+ // move-workspace-to-screen chords carry their modifiers in canonical order

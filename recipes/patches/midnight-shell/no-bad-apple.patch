@@ -1,0 +1,65 @@
+diff -ruN a/modules/nexus/pages/panels/UtilitiesPanel.qml b/modules/nexus/pages/panels/UtilitiesPanel.qml
+--- a/modules/nexus/pages/panels/UtilitiesPanel.qml	2026-12-07 12:57:24.949818782 -0800
++++ b/modules/nexus/pages/panels/UtilitiesPanel.qml	2026-12-07 12:57:24.950193664 -0800
+@@ -180,14 +180,6 @@
+         }
+ 
+         ToggleRow {
+-            text: qsTr("Bad Apple")
+-            subtext: qsTr("Play the Bad Apple animation")
+-            disabled: !Config.utilities.cards.quickToggles
+-            checked: root.isToggleOn("badapple")
+-            onToggled: root.setToggleOn("badapple", checked)
+-        }
+-
+-        ToggleRow {
+             text: qsTr("Pause video wallpaper")
+             subtext: qsTr("Pause or resume the video wallpaper")
+             disabled: !Config.utilities.cards.quickToggles
+diff -ruN a/modules/utilities/cards/Toggles.qml b/modules/utilities/cards/Toggles.qml
+--- a/modules/utilities/cards/Toggles.qml	2026-12-07 12:57:24.951360412 -0800
++++ b/modules/utilities/cards/Toggles.qml	2026-12-07 12:57:24.951685684 -0800
+@@ -36,6 +36,11 @@
+             if (item.id === "vpn")
+                 return GlobalConfig.utilities.vpn.selectedProvider.length > 0;
+ 
++            // shell-hub: the Bad Apple!! (Touhou) animation is removed; the
++            // plugin's default list still names it
++            if (item.id === "badapple")
++                return false;
++
+             return true;
+         });
+     }
+@@ -173,20 +178,6 @@
+                         }
+                     }
+                 }
+-                DelegateChoice {
+-                    roleValue: "badapple"
+-                    delegate: Toggle {
+-                        icon: "nutrition"
+-                        isToggle: false
+-                        inactiveOnColour: Colours.palette.m3onSurfaceVariant
+-                        onClicked: {
+-                            if (BadApplePlayer.shouldPlay)
+-                                BadApplePlayer.stop();
+-                            else
+-                                BadApplePlayer.play();
+-                        }
+-                    }
+-                }
+                 DelegateChoice {
+                     roleValue: "wallpaper"
+                     delegate: Toggle {
+diff -ruN a/shell.qml b/shell.qml
+--- a/shell.qml	2026-12-07 12:57:24.952801782 -0800
++++ b/shell.qml	2026-12-07 12:57:24.953118034 -0800
+@@ -38,7 +38,6 @@
+ 
+     Background {}
+     DesktopLyricsOverlay {}
+-    BadAppleOverlay {}
+ 
+     Drawers {}
+     AreaPicker {}

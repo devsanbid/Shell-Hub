@@ -1,0 +1,33 @@
+diff -ruN a/panacea/shell.qml b/panacea/shell.qml
+--- a/panacea/shell.qml	2026-12-07 20:33:25.673411126 -0800
++++ b/panacea/shell.qml	2026-12-07 20:33:34.154505525 -0800
+@@ -149,7 +149,9 @@
+             property bool   recMic: false        // микрофон
+             property string recMicDevice: ""     // "" = микрофон по умолчанию
+             // менеджер паролей: предлагать сохранять пароли из буфера обмена
+-            property bool   vaultCapture: true
++            // shell-hub: off by default (no clipboard watcher until it is switched on in
++            // Settings > Launcher or in the shell-hub settings centre)
++            property bool   vaultCapture: false
+             // проводник отдельным окном Hyprland, а не страницей пилюли
+             property bool   filesWindow: false
+             // Показывать файлы с точки. По умолчанию да: в домашнем каталоге
+@@ -444,7 +446,7 @@
+         nightLight: false, nightTemp: 4000, nightAuto: false,
+         nightStart: "22:00", nightEnd: "07:00",
+         ccLayout: "", filesWindow: false, filesHidden: true, filesMode: "list",
+-        vaultCapture: true,
++        vaultCapture: false,
+         vibrance: 50, mouseSens: 0, mouseRaw: false,
+         keyboardLayouts: "us,ru", keyboardVariants: ",", keyboardOptions: "grp:alt_shift_toggle",
+         recFps: 60, recDir: "~/Videos", recSysAudio: false, recMic: false, recMicDevice: "",
+@@ -3660,7 +3662,8 @@
+ 
+     Process {
+         id: pClipWatch
+-        running: root.cfg.featVault
++        // shell-hub: the watcher runs only while the offer to save passwords is on
++        running: root.cfg.featVault && root.cfg.vaultCapture
+         // печатаем только первую строку: многострочный текст паролем не бывает
+         command: ["sh", "-c",
+             "wl-paste --type text --watch sh -c "

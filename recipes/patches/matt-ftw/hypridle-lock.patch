@@ -1,0 +1,13 @@
+diff -ruN a/.config/hypr/hypridle.conf b/.config/hypr/hypridle.conf
+--- a/.config/hypr/hypridle.conf	2026-12-07 13:58:51.091484626 -0800
++++ b/.config/hypr/hypridle.conf	2026-12-07 13:58:51.098276652 -0800
+@@ -1,6 +1,7 @@
+-source = ~/.config/hypr/configs/launcher.conf
++# shell-hub: configs/launcher.conf moved to old/ upstream (the source line failed and hypridle
++# exited); its $launcher-pass-lock (a Bitwarden vicinae extension) isn't defined there either.
+ 
+-$lock_cmd = $launcher-pass-lock && pidof hyprlock || hyprlock
++$lock_cmd = pidof hyprlock || hyprlock
+ $suspend_cmd = systemctl suspend || loginctl suspend
+ 
+ general {

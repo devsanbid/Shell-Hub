@@ -1,0 +1,22 @@
+diff -ruN a/backend/cmd/ambxst/main.go b/backend/cmd/ambxst/main.go
+--- a/backend/cmd/ambxst/main.go	2026-12-07 18:41:53.705235256 -0800
++++ b/backend/cmd/ambxst/main.go	2026-12-07 18:44:42.602081706 -0800
+@@ -244,7 +244,8 @@
+ 		cleanupOrphans()
+ 	}
+ 
+-	runDetached("pkill -f 'dunst|mako|swaync'")
++	// shell-hub: exact program names; -f with this regex also hit any process whose arguments mention them
++	runDetached("pkill -x dunst; pkill -x mako; pkill -x swaync")
+ 	runDetached("pkill -f 'easyeffects.*gapplication-service' ; nohup easyeffects --gapplication-service >/dev/null 2>&1 &")
+ 
+ 	if iconTheme, err := exec.Command("gsettings", "get", "org.gnome.desktop.interface", "icon-theme").Output(); err == nil {
+@@ -362,7 +363,7 @@
+ 	exec.Command("pkill", "-f", `tail -f .*ambxst_ipc\.pipe`).Run()
+ 	exec.Command("pkill", "-f", "axctl.*daemon").Run()
+ 	exec.Command("pkill", "-f", "axctl subscribe").Run()
+-	exec.Command("pkill", "-f", "qs.*shell.qml").Run()
++	exec.Command("pkill", "-f", `(^|/)(qs|quickshell) .*\.local/src/ambxst/shell\.qml`).Run() // shell-hub: was qs.*shell.qml (any Quickshell shell)
+ 	exec.Command("pkill", "-f", "wl-paste --watch").Run()
+ 	_ = os.Remove(ipcPipePath())
+ 	_ = os.Remove("/tmp/ambxst_ipc.pipe")

@@ -1,0 +1,54 @@
+--- a/fabric/hyprland/widgets.py	2026-12-07 17:06:09.384741363 -0800
++++ b/fabric/hyprland/widgets.py	2026-12-07 17:06:21.179440889 -0800
+@@ -74,10 +74,11 @@
+             for workspace in json.loads(
+                 self.connection.send_command("j/workspaces").reply.decode()
+             )
++            if "id" in workspace  # shell-hub: Hyprland 0.57 special workspaces have none
+         )
+         active_workspace = json.loads(
+             self.connection.send_command("j/activeworkspace").reply.decode()
+-        )["id"]
++        ).get("id")
+ 
+         for id in open_workspaces:
+             self.workspace_created(id)
+@@ -88,21 +89,29 @@
+     def on_monitor(self, _, event: HyprlandEvent):
+         if len(event.data) != 2:
+             return
++        if not event.data[1].lstrip("-").isdigit():  # shell-hub: no id (special workspace, Hyprland 0.57)
++            return
+         return self.workspace_activated(int(event.data[1]))
+ 
+     def on_workspace(self, _, event: HyprlandEvent):
+         if len(event.data) != 2:
+             return
++        if not event.data[0].lstrip("-").isdigit():  # shell-hub: no id (special workspace, Hyprland 0.57)
++            return
+         return self.workspace_activated(int(event.data[0]))
+ 
+     def on_create_workspace(self, _, event: HyprlandEvent):
+         if len(event.data) != 2:
+             return
++        if not event.data[0].lstrip("-").isdigit():  # shell-hub: no id (special workspace, Hyprland 0.57)
++            return
+         return self.workspace_created(int(event.data[0]))
+ 
+     def on_destroy_workspace(self, _, event: HyprlandEvent):
+         if len(event.data) != 2:
+             return
++        if not event.data[0].lstrip("-").isdigit():  # shell-hub: no id (special workspace, Hyprland 0.57)
++            return
+         return self.workspace_destroyed(int(event.data[0]))
+ 
+     def on_urgent(self, _, event: HyprlandEvent):
+@@ -116,6 +125,8 @@
+             return logger.warning(
+                 f"[Workspaces] received urgent signal, but data received ({event.data[0]}) is incorrect, skipping..."
+             )
++        if "id" not in raw_workspace:  # shell-hub: a special workspace (Hyprland 0.57)
++            return
+         return self.urgent(int(raw_workspace["id"]))
+ 
+     # override signals from super class

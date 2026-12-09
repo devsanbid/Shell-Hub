@@ -1,0 +1,47 @@
+id = "hyprimgl"
+name = "AppImage launcher"
+group = "addon"
+parent = ""
+upstream = "0xbad4/hyprimgl-appimage-launcher"
+commit = "72eaf2aadd5f34efc20a4c03c387f49541cd4d80"
+license = "MIT"
+toolkit = "Quickshell (QML) popup + python3 stdlib helper (add-on, not a full shell)"
+description = "Quickshell AppImage launcher: floating search box over ~/Applications (SUPER+A). Works under any shell; nothing resident."
+status = "staged"
+tagline = "AppImage launcher on Super+A"
+notes = """Add-on, attach = all. Upstream's install.sh writes a ~/.local/bin/hyprimgl wrapper; here the bind runs `flock -n $XDG_RUNTIME_DIR/hyprimgl.lock qs -p ~/.config/quickshell/hyprimgl` directly, so only quickshell/hyprimgl is owned. The float/center window rule (title ^hyprimgl$) is in [hypr].lua. SUPER+A is upstream's key and may collide with a shell's own bind (add-on binds are applied after the shell's). Scan folder is ~/Applications (APPIMAGE_DIR overrides). Needs FUSE or --appimage-extract-and-run for AppImages to start. Not tested via `addon enable` (not written yet)."""
+
+[addon]
+attach = "all"
+
+[[files]]
+from = "src"
+to = "quickshell/hyprimgl"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "A"
+cmd = 'flock -n "${XDG_RUNTIME_DIR:-/tmp}/hyprimgl.lock" qs -p "$HOME/.config/quickshell/hyprimgl"'
+desc = "AppImage launcher"
+
+[hypr]
+lua = """
+hl.window_rule({
+  name  = "hyprimgl",
+  match = { title = "^hyprimgl$" },
+  float = true,
+  center = true,
+  rounding = 12,
+  border_size = 2,
+})
+"""
+
+[run]
+start = []
+stop = ["qs -p .*quickshell/hyprimgl"]
+
+[deps]
+dnf = ["file", "hyprland", "python3", "qt6-qtdeclarative", "quickshell"]
+copr = [{ repo = "errornointernet/quickshell", packages = ["quickshell"] }]
+local = []
+missing = []

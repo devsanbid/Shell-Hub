@@ -1,0 +1,41 @@
+# Noctalia v4: the QML shell (qs -c noctalia-shell) that matt-ftw and r7rainz
+# target. Not the v5 native `noctalia` binary the noctalia recipe uses.
+id = "noctalia-v4"
+name = "Noctalia v4 (QML)"
+group = "component"
+upstream = "noctalia-dev/noctalia-shell"
+commit = "d85ad414baffd12ea6cf4c88ae5def8e96ec3753"   # tag v4.7.6, the version the matt-ftw/r7rainz IPC patches were read from
+# noctalia-qs-types.patch: v4.7.6 uses types of noctalia-qs (Noctalia's Quickshell fork) that
+# Fedora's quickshell-git lacks: PwAudioSpectrum (the audio visualizer stays idle), Quickshell.Niri
+# and Quickshell.DWL (Niri and Mango backends left empty; shell-hub runs it on Hyprland only),
+# Region per-corner states (blur regions get plain round corners).
+# per-monitor-workspaces.patch: Hyprland service sorts by id, skips special workspaces, click/scroll by id (shell-hub's per-monitor workspace numbering)
+patches = ["noctalia-v4/noctalia-qs-types.patch", "noctalia-v4/per-monitor-workspaces.patch"]
+license = "MIT"
+toolkit = "Quickshell (Qt6/QML)"
+description = "Noctalia v4.7.6 QML shell, staged as ~/.config/quickshell/noctalia-shell for the profiles that require it"
+status = "staged"
+notes = """
+A component: never switched to on its own. Profiles list it in `requires`, which layers
+its staged tree under theirs, so ~/.config/quickshell/noctalia-shell is linked only
+while such a profile is active (instead of a hand-made clone every other shell sees).
+Runs on Quickshell; untested on the quickshell-git build install-deps.sh swaps to.
+Settings live in ~/.config/noctalia/settings.json, which the requiring profiles own.
+The Talia mascot images (a cartoon owl) are kept.
+ANIME REMOVAL (patches/noctalia-v4/no-wallhaven-anime.patch): the Wallhaven source had
+general+anime+people on by default; the anime checkbox is removed from the Wallhaven
+settings popup, the defaults are "100", and the query never asks for the anime
+category whatever settings.json says.
+PLUGIN STORE (patches/noctalia-v4/no-removed-plugins.patch): the shell's plugin store fetches
+registry.json from noctalia-dev/noctalia-plugins on GitHub and installs plugins from there, which
+would bring back kaomoji-provider (deleted from shell-hub's noctalia-plugins copy); it is dropped
+from the store list. The shell itself has no self-updater.
+"""
+
+[anime]
+patches = ["noctalia-v4/no-wallhaven-anime.patch", "noctalia-v4/no-removed-plugins.patch", "noctalia-v4/no-anime-strings.patch"]
+note = "Wallhaven anime category (UI toggle, settings default, service), plugins removed from the noctalia-plugins copy, and the now-unused 'categories-anime' string in all 23 translations"
+
+[[files]]
+from = "."
+to = "quickshell/noctalia-shell"

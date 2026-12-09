@@ -1,0 +1,22 @@
+# Fallback single-owner daemons: started when the active profile doesn't run
+# its own, stopped when it does. Override per user in ~/.config/shell-hub/daemons.toml.
+# `match` is a program pattern (rules in shellhub/procs.py).
+[notifications]
+start = "swaync"
+match = "(^|/)swaync$"
+
+[polkit]
+start = "/usr/libexec/hyprpolkitagent"
+match = "hyprpolkitagent"
+
+[idle]
+start = "hypridle"
+match = "(^|/)hypridle"
+
+[wallpaper]
+start = "awww-daemon"
+match = "awww-daemon"
+
+[clipboard]
+start = "wl-paste --watch cliphist store"
+match = "wl-paste --watch cliphist"

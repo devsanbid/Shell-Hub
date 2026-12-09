@@ -1,0 +1,12 @@
+upstream/
+reference/
+build/
+__pycache__/
+*.pyc
+video/.venv/
+video/out/
+video/assets/
+video/physics/node_modules/
+video/physics/sim.json
+video/cuts.json
+video/v3/node_modules/

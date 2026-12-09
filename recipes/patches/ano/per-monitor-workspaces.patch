@@ -1,0 +1,482 @@
+--- a/shell/modules/bar/Bar.qml
++++ b/shell/modules/bar/Bar.qml
+@@ -83,8 +83,9 @@
+             const specialWs = mon?.lastIpcObject.specialWorkspace.name;
+             if (specialWs?.length > 0)
+                 Hypr.dispatch(Hypr.usingLua ? `hl.dsp.workspace.toggle_special("${specialWs.slice(8)}")` : `togglespecialworkspace ${specialWs.slice(8)}`);
+-            else if (angleDelta.y < 0 || (GlobalConfig.bar.workspaces.perMonitorWorkspaces ? mon.activeWorkspace?.id : Hypr.activeWsId) > 1)
+-                Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ workspace = "r${angleDelta.y > 0 ? "-" : "+"}1" })` : `workspace r${angleDelta.y > 0 ? "-" : "+"}1`);
++            else if (angleDelta.y < 0 || Hypr.workspaces.values.some(w => w.id > 0 && w.monitor === mon && w.id < (mon?.activeWorkspace?.id ?? 0)))
++                // shell-hub: m (this monitor's existing workspaces), not r (r+1 makes id + 1); up stops at its first one
++                Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ workspace = "m${angleDelta.y > 0 ? "-" : "+"}1" })` : `workspace m${angleDelta.y > 0 ? "-" : "+"}1`);
+         } else if (y < screen.height / 2 && Config.bar.scrollActions.volume) {
+             // Volume scroll on top half
+             if (angleDelta.y > 0)
+diff --color -ruN a/shell/modules/bar/components/workspaces/ActiveIndicator.qml b/shell/modules/bar/components/workspaces/ActiveIndicator.qml
+--- a/shell/modules/bar/components/workspaces/ActiveIndicator.qml
++++ b/shell/modules/bar/components/workspaces/ActiveIndicator.qml
+@@ -10,16 +10,13 @@
+     id: root
+ 
+     required property int activeWsId
++    required property var wsIds
+     required property Repeater workspaces
+     required property Item mask
+     required property bool fullscreen
+ 
+-    readonly property int currentWsIdx: {
+-        let i = activeWsId - 1;
+-        while (i < 0)
+-            i += Config.bar.workspaces.shown;
+-        return i % Config.bar.workspaces.shown;
+-    }
++    // shell-hub: position in this monitor's list, not id modulo `shown`
++    readonly property int currentWsIdx: Math.max(0, wsIds.indexOf(activeWsId))
+ 
+     property real leading: workspaces.count > 0 ? workspaces.itemAt(currentWsIdx)?.y ?? 0 : 0
+     property real trailing: workspaces.count > 0 ? workspaces.itemAt(currentWsIdx)?.y ?? 0 : 0
+diff --color -ruN a/shell/modules/bar/components/workspaces/OccupiedBg.qml b/shell/modules/bar/components/workspaces/OccupiedBg.qml
+--- a/shell/modules/bar/components/workspaces/OccupiedBg.qml
++++ b/shell/modules/bar/components/workspaces/OccupiedBg.qml
+@@ -11,37 +11,38 @@
+ 
+     required property Repeater workspaces
+     required property var occupied
+-    required property int groupOffset
++    required property var wsIds // shell-hub: this monitor's workspace ids, in bar order
+ 
+     property list<var> pills: []
+ 
+-    onOccupiedChanged: {
+-        if (!occupied)
++    // shell-hub: runs of occupied neighbors in the bar's list; start/end are list positions
++    function updatePills() {
++        if (!occupied || !wsIds)
+             return;
+         let count = 0;
+-        const start = groupOffset;
+-        const end = start + Config.bar.workspaces.shown;
+-        for (const [ws, occ] of Object.entries(occupied)) {
+-            if (ws > start && ws <= end && occ) {
+-                const isFirstInGroup = Number(ws) === start + 1;
+-                const isLastInGroup = Number(ws) === end;
+-                if (isFirstInGroup || !occupied[ws - 1]) {
+-                    if (pills[count])
+-                        pills[count].start = ws;
+-                    else
+-                        pills.push(pillComp.createObject(root, {
+-                            start: ws
+-                        }));
+-                    count++;
+-                }
+-                if ((isLastInGroup || !occupied[ws + 1]) && pills[count - 1])
+-                    pills[count - 1].end = ws;
++        for (let i = 0; i < wsIds.length; i++) {
++            if (!occupied[wsIds[i]])
++                continue;
++            if (i === 0 || !occupied[wsIds[i - 1]]) {
++                if (pills[count])
++                    pills[count].start = i;
++                else
++                    pills.push(pillComp.createObject(root, {
++                        start: i
++                    }));
++                count++;
+             }
++            if ((i === wsIds.length - 1 || !occupied[wsIds[i + 1]]) && pills[count - 1])
++                pills[count - 1].end = i;
+         }
+         if (pills.length > count)
+             pills.splice(count, pills.length - count).forEach(p => p.destroy());
+     }
+ 
++    onOccupiedChanged: updatePills()
++    onWsIdsChanged: updatePills()
++    Component.onCompleted: updatePills()
++
+     Repeater {
+         model: ScriptModel {
+             values: root.pills.filter(p => p)
+@@ -52,15 +53,8 @@
+ 
+             required property var modelData
+ 
+-            readonly property Workspace start: root.workspaces.count > 0 ? root.workspaces.itemAt(getWsIdx(modelData.start)) ?? null : null // qmllint disable incompatible-type
+-            readonly property Workspace end: root.workspaces.count > 0 ? root.workspaces.itemAt(getWsIdx(modelData.end)) ?? null : null // qmllint disable incompatible-type
+-
+-            function getWsIdx(ws: int): int {
+-                let i = ws - 1;
+-                while (i < 0)
+-                    i += Config.bar.workspaces.shown;
+-                return i % Config.bar.workspaces.shown;
+-            }
++            readonly property Workspace start: root.workspaces.count > 0 ? root.workspaces.itemAt(modelData.start) ?? null : null // qmllint disable incompatible-type
++            readonly property Workspace end: root.workspaces.count > 0 ? root.workspaces.itemAt(modelData.end) ?? null : null // qmllint disable incompatible-type
+ 
+             anchors.horizontalCenter: root.horizontalCenter
+ 
+diff --color -ruN a/shell/modules/bar/components/workspaces/Workspace.qml b/shell/modules/bar/components/workspaces/Workspace.qml
+--- a/shell/modules/bar/components/workspaces/Workspace.qml
++++ b/shell/modules/bar/components/workspaces/Workspace.qml
+@@ -12,15 +12,15 @@
+     id: root
+ 
+     required property int index
++    required property int modelData // shell-hub: the workspace id (Workspaces.wsIds)
+     required property int activeWsId
+     required property var occupied
+-    required property int groupOffset
+ 
+     readonly property bool isWorkspace: true // Flag for finding workspace children
+     // Unanimated prop for others to use as reference
+     readonly property int size: implicitHeight + (hasWindows ? Tokens.padding.extraSmall : 0)
+ 
+-    readonly property int ws: groupOffset + index + 1
++    readonly property int ws: modelData
+     readonly property bool isOccupied: occupied[ws] ?? false
+     readonly property bool hasWindows: isOccupied && Config.bar.workspaces.showWindows
+ 
+@@ -38,7 +38,10 @@
+         animate: true
+         text: {
+             const ws = Hypr.workspaces.values.find(w => w.id === root.ws);
+-            const wsName = !ws || ws.name == root.ws ? root.ws : ws.name[0];
++            // shell-hub: names like "2" or "2-3" in full (the id is 121 or 123)
++            // the engine's U+FEFF marks (they keep names unique across monitors) are left out
++            const plainName = ws ? String(ws.name).replace(/\uFEFF/g, "") : "";
++            const wsName = !ws || plainName == root.ws ? root.ws : /^\d+(-\d+)?$/.test(plainName) ? plainName : plainName[0];
+             let displayName = wsName.toString();
+             if (Config.bar.workspaces.capitalisation.toLowerCase() === "upper") {
+                 displayName = displayName.toUpperCase();
+diff --color -ruN a/shell/modules/bar/components/workspaces/Workspaces.qml b/shell/modules/bar/components/workspaces/Workspaces.qml
+--- a/shell/modules/bar/components/workspaces/Workspaces.qml
++++ b/shell/modules/bar/components/workspaces/Workspaces.qml
+@@ -23,7 +23,14 @@
+             occ[ws.id] = ws.lastIpcObject.windows > 0;
+         return occ;
+     }
+-    readonly property int groupOffset: Math.floor((activeWsId - 1) / Config.bar.workspaces.shown) * Config.bar.workspaces.shown
++    // shell-hub: the workspaces that exist on this bar's monitor (the focused
++    // one without perMonitorWorkspaces), by id, instead of `shown` slots by
++    // number: per-monitor ids like 111, 121, 211 are no group of 1..shown.
++    readonly property var wsIds: {
++        const mon = GlobalConfig.bar.workspaces.perMonitorWorkspaces ? Hypr.monitorFor(screen) : Hypr.focusedMonitor;
++        const ids = Hypr.workspaces.values.filter(w => w.id > 0 && w.monitor === mon).map(w => w.id).sort((a, b) => a - b);
++        return ids.length > 0 ? ids : [activeWsId];
++    }
+ 
+     property real blur: onSpecial ? 1 : 0
+ 
+@@ -56,7 +63,7 @@
+             sourceComponent: OccupiedBg {
+                 workspaces: workspaces
+                 occupied: root.occupied
+-                groupOffset: root.groupOffset
++                wsIds: root.wsIds
+             }
+         }
+ 
+@@ -69,12 +76,11 @@
+             Repeater {
+                 id: workspaces
+ 
+-                model: Config.bar.workspaces.shown
++                model: root.wsIds
+ 
+                 Workspace {
+                     activeWsId: root.activeWsId
+                     occupied: root.occupied
+-                    groupOffset: root.groupOffset
+                 }
+             }
+         }
+@@ -86,6 +92,7 @@
+ 
+             sourceComponent: ActiveIndicator {
+                 activeWsId: root.activeWsId
++                wsIds: root.wsIds
+                 workspaces: workspaces
+                 mask: layout
+                 fullscreen: root.fullscreen
+diff --color -ruN a/shell/modules/island/Island.qml b/shell/modules/island/Island.qml
+--- a/shell/modules/island/Island.qml
++++ b/shell/modules/island/Island.qml
+@@ -278,14 +278,20 @@
+     // ── Bureaux ──
+     readonly property HyprlandMonitor hyprMon: Hyprland.monitorFor(screen)
+     readonly property int wsId: hyprMon?.activeWorkspace?.id ?? 1
++    // shell-hub: ids like 111 or 211 are the workspace engine's, not numbers to show.
++    // The beads count this monitor's workspaces in id order (wsIds), wsPos is the
++    // active one's place in that list and wsName its name (U+FEFF marks left out).
++    readonly property var wsIds: Hypr.workspaces.values.filter(w => w.id > 0 && w.monitor === hyprMon).map(w => w.id).sort((a, b) => a - b)
++    readonly property int wsPos: wsIds.indexOf(wsId) + 1 || 1
++    readonly property string wsName: String(hyprMon?.activeWorkspace?.name || wsPos).replace(/\uFEFF/g, "")
+     readonly property int wsLast: {
+-        let max = wsId;
++        let max = wsPos;
+         // Bureaux dynamiques : jusqu'au dernier bureau occupé (fenêtres réelles),
+         // les bureaux vides déjà quittés ne comptent plus
+         for (const t of Hypr.toplevels.values) {
+-            const id = t.workspace?.id ?? 0;
+-            if (id > max && t.workspace?.monitor?.name === hyprMon?.name)
+-                max = id;
++            const pos = wsIds.indexOf(t.workspace?.id ?? 0) + 1;
++            if (pos > max)
++                max = pos;
+         }
+         return Math.max(max, 3);
+     }
+@@ -589,13 +595,14 @@
+     readonly property bool btEarbuds: btConnected.some(d => /pod|bud|tws|\bbx|cetw/i.test(d?.name ?? ""))
+ 
+     // ── Capsule au repos : teinte contextuelle, bureaux occupés, météo diurne/nocturne, horloge ──
++    // shell-hub: keyed by place on this monitor (see wsIds), not by id
+     readonly property var wsOccupied: {
+         const map = {};
+-        map[wsId] = true;
++        map[wsPos] = true;
+         for (const t of Hypr.toplevels.values) {
+-            const id = t.workspace?.id ?? 0;
+-            if (id > 0 && t.workspace?.monitor?.name === hyprMon?.name)
+-                map[id] = true;
++            const pos = wsIds.indexOf(t.workspace?.id ?? 0) + 1;
++            if (pos > 0)
++                map[pos] = true;
+         }
+         return map;
+     }
+@@ -3154,7 +3161,7 @@
+                 Item {
+                     id: idleWsWrap
+ 
+-                    readonly property bool compactNum: root.wsLast > 5 || root.wsId > 5
++                    readonly property bool compactNum: root.wsLast > 5 || root.wsPos > 5
+ 
+                     anchors.verticalCenter: parent.verticalCenter
+                     visible: Island.workspaces
+@@ -3204,7 +3211,7 @@
+ 
+                                     required property int index
+                                     readonly property int wsNum: index + 1
+-                                    readonly property bool isCurrent: wsNum === root.wsId
++                                    readonly property bool isCurrent: wsNum === root.wsPos
+                                     readonly property bool isOccupied: !!root.wsOccupied[wsNum]
+ 
+                                     anchors.verticalCenter: parent.verticalCenter
+@@ -3245,8 +3252,11 @@
+                                         anchors.margins: -2
+                                         cursorShape: Qt.PointingHandCursor
+                                         onClicked: {
+-                                            if (wsBead.wsNum !== root.wsId)
+-                                                Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ workspace = ${wsBead.wsNum} })` : `workspace ${wsBead.wsNum}`);
++                                            // shell-hub: the workspace at this place on the monitor, by its real id
++                                            // (the padding beads up to 3 have none)
++                                            const id = root.wsIds[wsBead.index] ?? 0;
++                                            if (id > 0 && wsBead.wsNum !== root.wsPos)
++                                                Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ workspace = ${id} })` : `workspace ${id}`);
+                                         }
+                                     }
+                                 }
+@@ -3259,7 +3269,7 @@
+ 
+                             anchors.centerIn: parent
+                             visible: idleWsWrap.compactNum
+-                            text: `${root.wsId}`
++                            text: root.wsName
+                             color: root.idleAccent
+                             font.pointSize: 7.8
+                             font.weight: Font.Bold
+@@ -6299,7 +6309,7 @@
+                 anchors.left: parent.left
+                 anchors.leftMargin: 22
+                 anchors.verticalCenter: parent.verticalCenter
+-                text: I18n.tr("Bureau %1").arg(root.wsId)
++                text: I18n.tr("Bureau %1").arg(root.wsName)
+                 color: root.fg
+                 font.pointSize: 10.5
+                 font.weight: Font.DemiBold
+@@ -6316,7 +6326,7 @@
+ 
+                     Rectangle {
+                         required property int index
+-                        readonly property bool current: index + 1 === root.wsId
++                        readonly property bool current: index + 1 === root.wsPos
+ 
+                         anchors.verticalCenter: parent.verticalCenter
+                         width: current ? 24 : 8
+@@ -11905,7 +11915,7 @@
+                     Rectangle {
+                         id: infoWsTrack
+ 
+-                        readonly property bool compactNum: root.wsLast > 5 || root.wsId > 5
++                        readonly property bool compactNum: root.wsLast > 5 || root.wsPos > 5
+ 
+                         anchors.verticalCenter: parent.verticalCenter
+                         visible: Island.workspaces
+@@ -11942,7 +11952,7 @@
+ 
+                                     required property int index
+                                     readonly property int wsNum: index + 1
+-                                    readonly property bool isCurrent: wsNum === root.wsId
++                                    readonly property bool isCurrent: wsNum === root.wsPos
+                                     readonly property bool isOccupied: !!root.wsOccupied[wsNum]
+ 
+                                     anchors.verticalCenter: parent.verticalCenter
+@@ -11966,8 +11976,11 @@
+                                         anchors.margins: -2
+                                         cursorShape: Qt.PointingHandCursor
+                                         onClicked: {
+-                                            if (iWsBead.wsNum !== root.wsId)
+-                                                Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ workspace = ${iWsBead.wsNum} })` : `workspace ${iWsBead.wsNum}`);
++                                            // shell-hub: the workspace at this place on the monitor, by its real id
++                                            // (the padding beads up to 3 have none)
++                                            const id = root.wsIds[iWsBead.index] ?? 0;
++                                            if (id > 0 && iWsBead.wsNum !== root.wsPos)
++                                                Hypr.dispatch(Hypr.usingLua ? `hl.dsp.focus({ workspace = ${id} })` : `workspace ${id}`);
+                                         }
+                                     }
+                                 }
+@@ -11979,7 +11992,7 @@
+ 
+                             anchors.centerIn: parent
+                             visible: infoWsTrack.compactNum
+-                            text: `${root.wsId}`
++                            text: root.wsName
+                             color: root.idleAccent
+                             font.pointSize: 7.8
+                             font.weight: Font.Bold
+diff --color -ruN a/shell/modules/missioncontrol/WorkspaceHud.qml b/shell/modules/missioncontrol/WorkspaceHud.qml
+--- a/shell/modules/missioncontrol/WorkspaceHud.qml
++++ b/shell/modules/missioncontrol/WorkspaceHud.qml
+@@ -23,14 +23,20 @@
+             required property ShellScreen modelData
+             readonly property HyprlandMonitor monitor: Hyprland.monitorFor(modelData)
+             readonly property int activeId: monitor?.activeWorkspace?.id ?? 1
+-            readonly property int lastId: {
+-                let max = activeId;
++            // shell-hub: ids like 111 or 211 are the workspace engine's, not numbers to show.
++            // The dots count this monitor's workspaces in id order (wsIds), activePos is
++            // the active one's place in that list and activeName its name (U+FEFF marks left out).
++            readonly property var wsIds: Hypr.workspaces.values.filter(w => w.id > 0 && w.monitor === monitor).map(w => w.id).sort((a, b) => a - b)
++            readonly property int activePos: wsIds.indexOf(activeId) + 1 || 1
++            readonly property string activeName: String(monitor?.activeWorkspace?.name || activePos).replace(/\uFEFF/g, "")
++            readonly property int lastPos: {
++                let max = activePos;
+                 // Bureaux dynamiques : jusqu'au dernier bureau occupé (fenêtres réelles),
+                 // les bureaux vides déjà quittés ne comptent plus
+                 for (const t of Hypr.toplevels.values) {
+-                    const id = t.workspace?.id ?? 0;
+-                    if (id > max && t.workspace?.monitor?.name === monitor?.name)
+-                        max = id;
++                    const pos = wsIds.indexOf(t.workspace?.id ?? 0) + 1;
++                    if (pos > max)
++                        max = pos;
+                 }
+                 return Math.max(max, 3);
+             }
+@@ -114,7 +120,7 @@
+ 
+                     StyledText {
+                         anchors.verticalCenter: parent.verticalCenter
+-                        text: I18n.tr("Bureau %1").arg(win.activeId)
++                        text: I18n.tr("Bureau %1").arg(win.activeName)
+                         color: "white"
+                         font.pointSize: 12
+                         font.weight: Font.DemiBold
+@@ -125,11 +131,11 @@
+                         spacing: 8
+ 
+                         Repeater {
+-                            model: win.lastId
++                            model: win.lastPos
+ 
+                             Rectangle {
+                                 required property int index
+-                                readonly property bool current: index + 1 === win.activeId
++                                readonly property bool current: index + 1 === win.activePos
+ 
+                                 anchors.verticalCenter: parent.verticalCenter
+                                 width: current ? 26 : 9
+--- a/shell/modules/windowinfo/Buttons.qml
++++ b/shell/modules/windowinfo/Buttons.qml
+@@ -87,11 +87,13 @@
+         }
+ 
+         Repeater {
+-            model: 10
++            // shell-hub: the workspaces of the window's monitor, by id, each labeled by its name
++            // (ids like 111 or 211 are the workspace engine's, not workspace numbers)
++            model: Hypr.workspaces.values.filter(w => w.id > 0 && w.monitor === (root.client?.workspace?.monitor ?? Hypr.focusedMonitor)).sort((a, b) => a.id - b.id)
+ 
+             Button {
+-                required property int index
+-                readonly property int wsId: Math.floor((Hypr.activeWsId - 1) / 10) * 10 + index + 1
++                required property var modelData
++                readonly property int wsId: modelData.id
+                 readonly property bool isCurrent: root.client?.workspace.id === wsId
+ 
+                 onClicked: {
+@@ -100,7 +102,7 @@
+ 
+                 color: isCurrent ? Glass.tile(Colours.tPalette.m3surfaceContainerHighest) : Colours.palette.m3tertiaryContainer
+                 onColor: isCurrent ? Colours.palette.m3onSurface : Colours.palette.m3onTertiaryContainer
+-                text: wsId
++                text: String(modelData.name || wsId).replace(/\uFEFF/g, "")
+                 disabled: isCurrent
+             }
+         }
+--- a/shell/modules/windowinfo/Details.qml
++++ b/shell/modules/windowinfo/Details.qml
+@@ -59,7 +59,8 @@
+ 
+     Detail {
+         icon: "workspaces"
+-        text: I18n.tr("Espace de travail : %1 (%2)").arg(root.client?.workspace.name ?? -1).arg(root.client?.workspace.id ?? -1)
++        // shell-hub: the name only; the id (111, 211 ...) is the workspace engine's
++        text: I18n.tr("Espace de travail : %1").arg(String(root.client?.workspace.name ?? -1).replace(/\uFEFF/g, ""))
+         color: Colours.palette.m3secondary
+     }
+ 
+--- a/shell/services/I18nEn.js
++++ b/shell/services/I18nEn.js
+@@ -499,6 +499,7 @@
+     "Erreur %1 · nouvel essai %2": "Error %1 · retry %2",
+     "Erreur : %1": "Error: %1",
+     "Erreur VPN": "VPN error",
++    "Espace de travail : %1": "Workspace: %1",
+     "Espace de travail : %1 (%2)": "Workspace: %1 (%2)",
+     "Espaces de travail": "Workspaces",
+     "Espaces de travail par écran": "Per-monitor workspaces",
+--- a/shell/modules/missioncontrol/McSurface.qml
++++ b/shell/modules/missioncontrol/McSurface.qml
+@@ -219,7 +219,9 @@
+             // 1…9 : aller à l'espace correspondant
+             const n = event.key - Qt.Key_1 + 1;
+             if (n >= 1 && n <= 9) {
+-                win.goToSpace(n);
++                // shell-hub: the n-th workspace of this monitor, by its real id (111, 211...)
++                if (win.spaces[n - 1])
++                    win.goToSpace(win.spaces[n - 1].id);
+                 event.accepted = true;
+             }
+         }
+@@ -327,7 +329,8 @@
+                 StyledText {
+                     anchors.horizontalCenter: parent.horizontalCenter
+                     anchors.bottom: parent.bottom
+-                    text: I18n.tr("Bureau %1").arg(space.modelData.id)
++                    // shell-hub: the name ("1", "2-3") without the U+FEFF marks, not the id
++                    text: I18n.tr("Bureau %1").arg(String(space.modelData.name || space.modelData.id).replace(/\uFEFF/g, ""))
+                     color: space.current ? "white" : Qt.alpha("white", 0.7)
+                     font.pointSize: 10
+                     font.weight: space.current ? Font.DemiBold : Font.Normal
+@@ -564,7 +567,8 @@
+ 
+                 StyledText {
+                     anchors.verticalCenter: parent.verticalCenter
+-                    text: previewLayer.t?.workspace ? I18n.tr("Bureau %1").arg(previewLayer.t.workspace.id) : ""
++                    // shell-hub: the name without the U+FEFF marks, not the id
++                    text: previewLayer.t?.workspace ? I18n.tr("Bureau %1").arg(String(previewLayer.t.workspace.name || previewLayer.t.workspace.id).replace(/\uFEFF/g, "")) : ""
+                     color: Qt.alpha("white", 0.6)
+                     font.pointSize: 11
+                 }

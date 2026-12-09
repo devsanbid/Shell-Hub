@@ -1,0 +1,73 @@
+diff -ruN a/backend/cmd/ambxst/commands.go b/backend/cmd/ambxst/commands.go
+--- a/backend/cmd/ambxst/commands.go	2026-12-07 00:40:24.602167569 -0800
++++ b/backend/cmd/ambxst/commands.go	2026-12-07 12:35:56.669690914 -0800
+@@ -37,6 +37,11 @@
+ }
+ 
+ func runUpdate() {
++	// shell-hub: the shell source is shell-hub's staged copy; the upstream installer would replace it
++	fmt.Println("Updates come through shell-hub: shell-hub stage ambxst")
++	if true {
++		return
++	}
+ 	fmt.Println("Updating Ambxst...")
+ 	cmd := exec.Command("sh", "-c", "curl -fsSL get.axeni.de/ambxst | sh")
+ 	cmd.Stdout = os.Stdout
+diff -ruN a/install.sh b/install.sh
+--- a/install.sh	2026-12-07 00:40:24.627717847 -0800
++++ b/install.sh	2026-12-07 12:35:56.669646184 -0800
+@@ -283,6 +283,9 @@
+ # === Repository Setup ===
+ setup_repo() {
+   [[ "$DISTRO" == "nixos" ]] && return
++  # shell-hub: $INSTALL_PATH is shell-hub's staged copy; cloning/resetting it from GitHub would replace it
++  log_info "Updates come through shell-hub: shell-hub stage ambxst"
++  return
+ 
+   if [[ ! -d "$INSTALL_PATH" ]]; then
+     log_info "Cloning Ambxst to $INSTALL_PATH..."
+diff -ruN a/modules/services/UpdateService.qml b/modules/services/UpdateService.qml
+--- a/modules/services/UpdateService.qml	2026-12-07 00:40:24.629514269 -0800
++++ b/modules/services/UpdateService.qml	2026-12-07 12:35:56.669757315 -0800
+@@ -49,10 +49,11 @@
+         cacheFileView.setText(JSON.stringify(data));
+     }
+ 
++    // shell-hub: no update checks against GitHub (updates come through shell-hub: shell-hub stage ambxst)
+     Timer {
+         id: startupDelay
+         interval: 2000
+-        running: true
++        running: false
+         onTriggered: {
+             if (Config.system.updateServiceEnabled) {
+                 checkUpdates();
+@@ -76,6 +77,7 @@
+     }
+ 
+     function checkUpdates() {
++        return;  // shell-hub: updates come through shell-hub
+         const xhr = new XMLHttpRequest();
+         xhr.open("GET", root.repoUrl);
+         xhr.onreadystatechange = function() {
+@@ -162,7 +164,8 @@
+                     root.saveCache();
+                 },
+                 "update": function () {
+-                    TerminalService.execDetached("ambxst update; exec $SHELL");
++                    // shell-hub: no `ambxst update` (it reinstalls from GitHub over the staged copy)
++                    Quickshell.execDetached(["notify-send", "-a", "Ambxst", "Ambxst", "Updates come through shell-hub: shell-hub stage ambxst"]);
+                 }
+             }
+         });
+diff -ruN a/modules/widgets/dashboard/controls/ShellPanel.qml b/modules/widgets/dashboard/controls/ShellPanel.qml
+--- a/modules/widgets/dashboard/controls/ShellPanel.qml	2026-12-07 00:40:24.631029780 -0800
++++ b/modules/widgets/dashboard/controls/ShellPanel.qml	2026-12-07 12:35:56.669916096 -0800
+@@ -1765,6 +1765,7 @@
+                         }
+ 
+                         ToggleRow {
++                            visible: false  // shell-hub: no update checks
+                             label: I18n.t("shell.system.update_service")
+                             checked: Config.system.updateServiceEnabled ?? true
+                             onToggled: value => {

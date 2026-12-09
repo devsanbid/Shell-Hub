@@ -1,0 +1,157 @@
+# Ambxst: Quickshell shell by Axenide with a Go backend daemon (`ambxst`) and axctl for compositor control.
+id = "ambxst"
+name = "Ambxst"
+group = "shell"
+parent = ""
+upstream = "Axenide/Ambxst"
+commit = "bbef2ed289b60f5730f3c3e04d6c72a610efae69"
+license = "AGPL-3.0"
+toolkit = "quickshell (Qt6/QML) + Go backend daemon (ambxst/axctl)"
+description = "Quickshell shell by Axenide: bar, notch, dashboard, launcher, assistant, lock screen, compositor binds written by its own daemon."
+status = "tested"   # live switch test 2026-12-07: draws, switches back cleanly, nothing left running
+tagline = "Bar with a notch, dashboard and built-in assistant"
+# The repo's committed prebuilt binaries are not staged: backend/ambxst is the unpatched daemon
+# ('ambxst update' = curl get.axeni.de/ambxst | sh; the real one is built from backend/ into ~/.local/bin),
+# modules/lockscreen/ambxst-auth is an unused PAM helper whose source (auth.c) is not in the repo.
+delete = ["backend/ambxst", "modules/lockscreen/ambxst-auth"]
+notes = """
+- The `ambxst` binary (~/.local/bin/ambxst, built from the staged backend/, see [deps].local) finds the shell through
+  paths.FindShellSource: $AMBXST_SHELL, the binary's own dir, ~/.local/share/ambxst/shell_repo (holds ~/.local/src/ambxst),
+  the cwd, then ~/.local/src/ambxst; it execs `qs -p <repo>/shell.qml`, so the whole repo is owned as ~/.local/src/ambxst.
+  It is not a ~/.config/quickshell/<id> shell. Don't use upstream's committed backend/ambxst or the release binary: both are
+  unpatched (`ambxst update` runs curl get.axeni.de/ambxst | sh).
+  No `ambxst install hyprland` is run: the profile's hypr lua loads the daemon-generated ~/.local/share/ambxst/hyprland.lua
+  (guarded, it only exists after the first start). The data binds below are the defaults for the first start; once the generated
+  file exists it rebinds the same keys (duplicates are harmless, the generated one wins).
+- Needs axctl (see deps) for layouts/binds. AMBXST generates its compositor file only when its config changes: first start may need `ambxst reload`.
+  Without axctl the daemon logs "axctl not found" and goes on: qs still loads (checked headless under a nested kwin), but the
+  bar has no workspace/window state, idle monitor, DPMS and brightness fail, and no hyprland.lua is generated.
+- On start the daemon runs `pkill -f 'dunst|mako|swaync'` and starts `easyeffects --gapplication-service` detached
+  (not a child, so [run].stop doesn't reach it).
+- No anime content found in the repo. Its self-update (ambxst update / the update notification) would replace the staged
+  ~/.local/src/ambxst with a fresh clone, so it is switched off ([anime] no-updater.patch); updates come through shell-hub.
+"""
+# survey: start_cmd = "ambxst   (autostarted by hyprland via 'ambxst install hyprland'; runs qs on the repo's shell.qml)"
+
+# per-monitor-workspaces.patch: bar keyed by workspace id, this monitor's existing ones only, name labels, wheel m+-1, overview (grid and scrolling) keyed by id with this monitor's existing workspaces, its step keys m+-1 (shell-hub's per-monitor workspace numbering)
+patches = ["ambxst/border-colour-quotes.patch", "ambxst/exact-kills.patch", "ambxst/litterbox.patch", "ambxst/per-monitor-workspaces.patch"]   # border colors were quoted twice (Hyprland rejected them);
+# exact-kills: the daemon's start-up `pkill -f 'dunst|mako|swaync'` and its quit fallback `pkill -f qs.*shell.qml` also hit
+# unrelated processes; now exact names / its own shell.qml (Go source: takes effect when ~/.local/bin/ambxst is rebuilt)
+
+[[files]]
+from = "."
+to = "~/.local/src/ambxst"
+
+[hypr]
+base = "generic"
+format = "lua"
+common = true
+lua = '''
+do
+  local f = (os.getenv("HOME") or "") .. "/.local/share/ambxst/hyprland.lua"
+  local fh = io.open(f, "r")
+  if fh then fh:close(); pcall(function() loadfile(f)() end) end
+end
+'''
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "D"
+cmd = "ambxst run dashboard"
+desc = "Ambxst dashboard"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "A"
+cmd = "ambxst run assistant"
+desc = "Ambxst assistant"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "V"
+cmd = "ambxst run clipboard"
+desc = "Ambxst clipboard"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "PERIOD"
+cmd = "ambxst run emoji"
+desc = "Ambxst emoji"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "N"
+cmd = "ambxst run notes"
+desc = "Ambxst notes"
+
+[[hypr.binds]]
+mods = "SUPER"
+key = "COMMA"
+cmd = "ambxst run wallpapers"
+desc = "Ambxst wallpapers"
+
+[[hypr.binds]]
+mods = "SUPER + SHIFT"
+key = "C"
+cmd = "ambxst run config"
+desc = "Ambxst settings"
+
+[run]
+start = [
+  "sh -c 'export PATH=\"$HOME/.local/bin:$PATH\"; exec ambxst'",
+]
+stop = [
+  "qs.*\\.local/src/ambxst/shell.qml",
+  "^ambxst$",
+  "axctl.*daemon",
+  "axctl subscribe",
+  "tail -f .*ambxst_ipc\\.pipe",
+]
+
+[daemons]
+notifications = true   # Quickshell Services.Notifications
+polkit = false
+idle = true            # modules/services/IdleService.qml
+wallpaper = true       # shell draws it (QtMultimedia)
+clipboard = true       # own Go backend (wl-paste --watch)
+osd = true
+lock = true
+bar = true
+
+[anime]
+# Not anime itself: the updater would put the unpatched upstream back over the profile.
+patches = ["ambxst/no-updater.patch"]
+note = "update checks and the in-shell Update action off (UpdateService.qml: no GitHub tag check, the notification's Update button only says 'Updates come through shell-hub: shell-hub stage ambxst'; the settings toggle is hidden); install.sh setup_repo and the Go source's runUpdate do not clone/reset ~/.local/src/ambxst. A prebuilt ambxst binary from a release still has 'ambxst update' (curl get.axeni.de/ambxst | sh): don't run it; build the binary from the staged backend/ to get the patched one."
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/ambxst/config/bar.json"
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/ambxst/config/theme.json"
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/ambxst/config/notch.json"
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/ambxst/config/workspaces.json"
+
+[[settings]]
+adapter = "json_file"
+file = "~/.config/ambxst/config/desktop.json"
+
+[deps]
+dnf = ["adw-gtk3-theme", "easyeffects", "google-noto-sans-fonts", "google-roboto-fonts", "google-roboto-mono-fonts", "kf6-syntax-highlighting", "liberation-fonts-all", "matugen", "power-profiles-daemon", "sqlite", "tesseract", "tesseract-langpack-chi_sim", "tesseract-langpack-chi_tra", "tesseract-langpack-jpn", "tesseract-langpack-kor", "tesseract-langpack-lat", "tesseract-langpack-spa", "tlomt-league-gothic-fonts", "wlsunset", "wtype", "blueman", "brightnessctl", "curl", "ddcutil", "dejavu-sans-fonts", "flatpak", "fontconfig", "fuzzel", "git", "glib2", "google-noto-color-emoji-fonts", "google-noto-sans-cjk-fonts", "gstreamer1", "gstreamer1-plugin-libav", "gstreamer1-plugins-bad-free", "gstreamer1-plugins-base", "gstreamer1-plugins-good", "hicolor-icon-theme", "hyprland", "jq", "kf6-breeze-icons", "libnotify", "network-manager-applet", "pavucontrol", "pipewire", "playerctl", "qt6-qtbase", "qt6-qtdeclarative", "qt6-qtimageformats", "qt6-qtmultimedia", "qt6-qtshadertools", "qt6-qtsvg", "qt6-qttools", "qt6-qtwayland", "quickshell", "tesseract-langpack-eng", "tmux", "unzip", "upower", "wireplumber", "zenity"]
+copr = []
+local = [
+  { name = "ambxst binary", method = "build from the staged copy's backend/ (patched runUpdate, exact kills) with the release workflow's flags; first, in a scratch copy of backend/: go get golang.org/x/net@v0.62.0 github.com/klauspost/compress@v1.20.3 golang.org/x/crypto@v0.58.1-0.20261009181718-2f1f834330b2 && go mod tidy && go mod vendor (govulncheck 2026-12-07: upstream's vendored x/net, compress and x/crypto/openpgp code was reachable); then CGO_ENABLED=0 go build -mod=vendor -trimpath -ldflags '-s -w -X main.version=1.4.2' -o ~/.local/bin/ambxst ./cmd/ambxst; echo ~/.local/src/ambxst > ~/.local/share/ambxst/shell_repo (done 2026-12-07)", url = "https://github.com/Axenide/Ambxst", notes = "Not the release ambxst-linux-amd64 or the repo's committed backend/ambxst: both have the unpatched `ambxst update` (curl | sh). `make install` uses sudo and xdg-mime (the ambxst:// mod handler); not needed to run." },
+  { name = "axctl (compositor control daemon)", method = "download axctl_linux_amd64 from the latest release (v0.0.37: no SHA256SUMS file, compare with the asset digest GitHub's API lists), install -m755 to ~/.local/bin/axctl. Don't run the upstream installer (curl get.axeni.de/axctl | sh): it sudo-installs to /usr/local/bin and sudo-adds the user to the input group", url = "https://github.com/Axenide/axctl", notes = "Used for layouts/binds, workspace state, idle monitor, DPMS, brightness; ambxst starts without it but degraded. The input group is only for modifier-alone binds (Super alone). Installed 2026-12-07: v0.0.37, sha256 b7f05b0cfa1bc06eb0b86717bddfb27b84efc4d9c1d8509b5ab35fce695ecd43 (matches GitHub's asset digest); no self-update command in it." },
+  { name = "Phosphor Icons font", method = "download web v2.1.2 zip, copy *.ttf to ~/.local/share/fonts/phosphor, fc-cache -f (upstream script does this)", url = "https://github.com/phosphor-icons/web/archive/refs/tags/v2.1.2.zip", notes = "Replaces COPR iucar/cran R-CRAN-phosphoricons. Not installed (fc-list, 2026-12-07); the shell asks for family Phosphor-Bold." },
+  { name = "Nerd Fonts Symbols Only", method = "download tar.xz to ~/.local/share/fonts/NerdSymbols, then fc-cache -f", url = "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/NerdFontsSymbolsOnly.tar.xz", notes = "Not installed (fc-list, 2026-12-07); used once as Symbols Nerd Font Mono. JetBrains Mono / Cascadia Code Nerd Fonts are installed and may cover it by fallback." },
+  { name = "Gradia (screenshot annotate)", method = "flatpak install flathub be.alexandervanhee.gradia", url = "https://flathub.org/apps/be.alexandervanhee.gradia", notes = "Upstream Fedora script does the same." },
+  { name = "gpu-screen-recorder", method = "git clone; meson setup build --prefix=$HOME/.local; ninja -C build install (or Flathub com.dec05eba.gpu_screen_recorder)", url = "https://git.dec05eba.com/gpu-screen-recorder", notes = "Not in enabled Fedora repos/COPRs. Needs libdrm-devel, libX11/libXcomposite/libXrandr/libXdamage devel, wayland, pipewire, libva, vulkan headers, ffmpeg devel (ffmpeg-free-devel)." }
+]
+missing = []

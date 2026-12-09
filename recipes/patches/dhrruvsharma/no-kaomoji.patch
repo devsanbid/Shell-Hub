@@ -1,0 +1,259 @@
+diff -ruN a/quickshell/modules/clipboard/ClipboardManager.qml b/quickshell/modules/clipboard/ClipboardManager.qml
+--- a/quickshell/modules/clipboard/ClipboardManager.qml	2026-12-07 00:40:04.337406241 -0800
++++ b/quickshell/modules/clipboard/ClipboardManager.qml	2026-12-07 12:08:32.947103436 -0800
+@@ -18,39 +18,27 @@
+     opacity: dragging ? 0 : 1
+     Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+ 
+-    // 0 = Clipboard  1 = Emoji  2 = Kaomoji
++    // 0 = Clipboard  1 = Emoji
+     property int    currentTab: 0
+     property string searchText: ""
+     property string _clipBuf:   ""
+ 
+     // ── File views ────────────────────────────────────────────────────────────
+ 
+-    // Read only while their tab is showing: parsed at startup, the ~3000
+-    // emoji and kaomoji sat in memory behind the closed panel.
++    // Read only while its tab is showing: parsed at startup, the ~3000
++    // emoji sat in memory behind the closed panel.
+     FileView {
+         id: emojiFile
+         path: root.currentTab === 1 ? Quickshell.env("HOME") + "/.config/quickshell/files/emoji.json" : ""
+         blockLoading: true
+     }
+ 
+-    FileView {
+-        id: kaomojiFile
+-        path: root.currentTab === 2 ? Quickshell.env("HOME") + "/.config/quickshell/files/kaomoji.json" : ""
+-        blockLoading: true
+-    }
+-
+     readonly property var _emojiRaw: {
+         const t = emojiFile.text()
+         if (!t || !t.trim()) return {}
+         try { return JSON.parse(t) } catch(e) { return {} }
+     }
+ 
+-    readonly property var _kaoRaw: {
+-        const t = kaomojiFile.text()
+-        if (!t || !t.trim()) return []
+-        try { return JSON.parse(t) } catch(e) { return [] }
+-    }
+-
+     readonly property var emojiAllItems: {
+         const out = []
+         for (const emoji in _emojiRaw)
+@@ -58,15 +46,6 @@
+         return out
+     }
+ 
+-    readonly property var kaoAllItems: {
+-        const out = []
+-        for (const group of _kaoRaw)
+-            for (const cat of group.categories)
+-                for (const text of cat.emoticons)
+-                    out.push({ text: text, group: group.name, category: cat.name })
+-        return out
+-    }
+-
+     // ── Clipboard data ────────────────────────────────────────────────────────
+ 
+     property var clipAllEntries: []
+@@ -88,16 +67,6 @@
+         )
+     }
+ 
+-    readonly property var kaoFiltered: {
+-        const q = searchText.trim().toLowerCase()
+-        if (!q) return kaoAllItems
+-        return kaoAllItems.filter(e =>
+-            e.text.toLowerCase().includes(q) ||
+-            e.group.toLowerCase().includes(q) ||
+-            e.category.toLowerCase().includes(q)
+-        )
+-    }
+-
+     // ── Open / Close ──────────────────────────────────────────────────────────
+ 
+     function open() {
+@@ -345,9 +314,7 @@
+                     }
+ 
+                     StyledText {
+-                        text: root.currentTab === 0 ? "Clipboard"
+-                            : root.currentTab === 1 ? "Emoji"
+-                            :                         "Kaomoji"
++                        text: root.currentTab === 0 ? "Clipboard" : "Emoji"
+                         font.pixelSize: 16
+                         font.weight: Font.SemiBold
+                         Layout.fillWidth: true
+@@ -432,8 +399,7 @@
+                     Repeater {
+                         model: [
+                             { label: "Clipboard", icon: "󰅍", idx: 0 },
+-                            { label: "Emoji",     icon: "󰞅", idx: 1 },
+-                            { label: "Kaomoji",   icon: "󰙃", idx: 2 }
++                            { label: "Emoji",     icon: "󰞅", idx: 1 }
+                         ]
+ 
+                         delegate: ClickableRect {
+@@ -525,8 +491,7 @@
+                         Layout.fillWidth: true
+                         Layout.alignment: Qt.AlignVCenter
+                         placeholderText: root.currentTab === 0 ? "Search clipboard…"
+-                                       : root.currentTab === 1 ? "Search emoji…"
+-                                       :                         "Search kaomoji…"
++                                       :                         "Search emoji…"
+                         font.pixelSize: 13
+                         font.family: "Noto Sans"
+                         color: Colors.on_surface
+@@ -540,13 +505,10 @@
+                                 root.pasteClipEntry(root.clipFiltered[Math.max(0, clipList.currentIndex)])
+                             else if (root.currentTab === 1 && root.emojiFiltered.length > 0)
+                                 root.copyText(root.emojiFiltered[Math.max(0, emojiGrid.currentIndex)].emoji)
+-                            else if (root.currentTab === 2 && root.kaoFiltered.length > 0)
+-                                root.copyText(root.kaoFiltered[Math.max(0, kaoList.currentIndex)].text)
+                         }
+                         Keys.onDownPressed: {
+-                            if (root.currentTab === 0)      clipList.forceActiveFocus()
+-                            else if (root.currentTab === 1) emojiGrid.forceActiveFocus()
+-                            else                            kaoList.forceActiveFocus()
++                            if (root.currentTab === 0) clipList.forceActiveFocus()
++                            else                       emojiGrid.forceActiveFocus()
+                         }
+                     }
+ 
+@@ -812,105 +774,6 @@
+                         }
+                     }
+                 }
+-
+-                // ── Kaomoji ───────────────────────────────────────────────────
+-
+-                ListView {
+-                    id: kaoList
+-                    anchors.fill: parent
+-                    anchors.margins: 10
+-                    anchors.bottomMargin: 6
+-                    visible: root.currentTab === 2
+-                    clip: true
+-                    spacing: 3
+-                    currentIndex: -1
+-                    model: root.currentTab === 2 ? root.kaoFiltered : []
+-
+-                    ScrollBar.vertical: StyledScrollBar {
+-                        background: Item {}
+-                        handleColor: Colors.outline
+-                        handleOpacity: 0.6
+-                    }
+-
+-                    Keys.onReturnPressed:  { if (currentIndex >= 0) root.copyText(root.kaoFiltered[currentIndex].text) }
+-                    Keys.onEscapePressed:  root.close()
+-                    Keys.onUpPressed:      { if (currentIndex <= 0) searchField.forceActiveFocus(); else decrementCurrentIndex() }
+-
+-                    delegate: Item {
+-                        width: kaoList.width; height: 46
+-                        required property int index
+-                        property var  item:  root.kaoFiltered[index]
+-                        property bool isHov: false
+-                        property bool isFoc: ListView.isCurrentItem
+-
+-                        Rectangle {
+-                            anchors.fill: parent
+-                            radius: Services.DesktopTheme.rad(10)
+-                            color: isFoc ? Colors.surface_container_high
+-                                 : isHov ? Colors.surface_container
+-                                 :         "transparent"
+-                            border.color: isFoc ? Colors.primary : "transparent"
+-                            border.width: isFoc ? 1.5 : 0
+-                            Behavior on color        { ColorAnimation { duration: 100 } }
+-                            Behavior on border.color { ColorAnimation { duration: 100 } }
+-
+-                            RowLayout {
+-                                anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+-                                spacing: 10
+-
+-                                StyledText {
+-                                    Layout.fillWidth: true
+-                                    text: item ? item.text : ""
+-                                    font { pixelSize: 14; family: "Noto Sans" }
+-                                    color: isFoc
+-                                        ? Colors.on_surface
+-                                        : Colors.on_surface_variant
+-                                    elide: Text.ElideRight
+-                                    Behavior on color { ColorAnimation { duration: 100 } }
+-                                }
+-
+-                                Rectangle {
+-                                    visible: item && item.category !== ""
+-                                    height: 18; width: catLabel.implicitWidth + 12
+-                                    radius: Services.DesktopTheme.rad(6)
+-                                    color: Colors.surface_container_high
+-                                    StyledText {
+-                                        id: catLabel
+-                                        anchors.centerIn: parent
+-                                        text: item ? item.category : ""
+-                                        font { pixelSize: 10; family: "Noto Sans" }
+-                                        color: Colors.on_surface_variant
+-                                        elide: Text.ElideRight; maximumLineCount: 1
+-                                    }
+-                                }
+-                            }
+-
+-                            MouseArea {
+-                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+-                                onEntered: { isHov = true; kaoList.currentIndex = index }
+-                                onExited:  isHov = false
+-                                onClicked: root.copyText(root.kaoFiltered[index].text)
+-                            }
+-                        }
+-                    }
+-
+-                    Column {
+-                        anchors.centerIn: parent
+-                        visible: root.kaoFiltered.length === 0
+-                        spacing: 10
+-                        MaterialIcon {
+-                            anchors.horizontalCenter: parent.horizontalCenter
+-                            text: "󰙃"; font.pixelSize: 32
+-                            color: Colors.on_surface_variant; opacity: 0.3
+-                        }
+-                        StyledText {
+-                            anchors.horizontalCenter: parent.horizontalCenter
+-                            text: "No kaomoji found"
+-                            font { pixelSize: 13; family: "Noto Sans" }
+-                            color: Colors.on_surface_variant; opacity: 0.55
+-                        }
+-                    }
+-                }
+             }
+ 
+             // ── Footer ────────────────────────────────────────────────────────
+@@ -937,9 +800,7 @@
+                     StyledText {
+                         text: root.currentTab === 0
+                             ? root.clipFiltered.length + " item" + (root.clipFiltered.length !== 1 ? "s" : "")
+-                            : root.currentTab === 1
+-                            ? root.emojiFiltered.length + " emoji"
+-                            : root.kaoFiltered.length + " kaomoji"
++                            : root.emojiFiltered.length + " emoji"
+                         font { pixelSize: 11; family: "Noto Sans" }
+                         color: Colors.on_surface_variant; opacity: 0.65
+                     }
+diff -ruN a/quickshell/shell.qml b/quickshell/shell.qml
+--- a/quickshell/shell.qml	2026-12-07 12:08:03.503656797 -0800
++++ b/quickshell/shell.qml	2026-12-07 12:08:32.946721993 -0800
+@@ -553,9 +553,9 @@
+                 focus: true
+             }
+ 
+-            // Built for each opening (the emoji and kaomoji lists, the history
+-            // and its thumbnails stayed in memory behind the closed panel), on
+-            // the tab it was last left on.
++            // Built for each opening (the emoji list, the history and its
++            // thumbnails stayed in memory behind the closed panel), on the
++            // tab it was last left on.
+             Loader {
+                 id: clipboardLoader
+                 active: false
