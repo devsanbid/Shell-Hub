@@ -8,7 +8,7 @@ all with one installer.
 ~/Videos/shell-hub-showcase-v3-github.mp4 onto this spot, and GitHub inserts
 a https://github.com/user-attachments/assets/... line. Then delete the poster
 line below. -->
-[![Shell Hub showcase](docs/media/showcase.jpg)](docs/media/showcase.jpg)
+https://github.com/user-attachments/assets/98152024-b4b3-4528-baaf-95bf3c7f8180
 
 Shell Hub covers about 60 shells, dotfiles and tools made by other people,
 credited in full [below](#credits). Shell Hub doesn't copy their projects.
