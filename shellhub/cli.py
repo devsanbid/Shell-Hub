@@ -7,7 +7,7 @@
   shell-hub adopt <id>            store the current hand-made setup as a profile
   shell-hub daemons               start fallbacks for the active profile (login)
   shell-hub setup [--undo]        common layer, ~/.local/bin link, session tweaks
-  shell-hub deps <id>... [--fmt dnf|json]   Fedora dependencies
+  shell-hub deps <id>... [--fmt dnf|json]   Dependencies (Fedora, or Arch on Arch)
   shell-hub install [--dry-run] [--uninstall]   GUI installer (libadwaita)
   shell-hub plugin list|status|build|on|off|remove <id>   Hyprland plugins (data/plugins.toml)
   shell-hub wallpaper use shells|<app>   who draws the wallpaper (data/wallpaper_engines.toml)

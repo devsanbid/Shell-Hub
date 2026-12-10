@@ -27,6 +27,7 @@ repo = "https://github.com/liixini/skwd-wall"
 sub = "Pictures and videos (it plays them), with its own picker and transitions"
 needs = ["skwd-wall-v2", "skwd-walld"]
 install = "sudo dnf copr enable piixini/skwd-wall-v2 && sudo dnf install skwd-wall-v2"
+install_arch = "yay -S --needed skwd-wall-v2 (or paru -S skwd-wall-v2)"
 # its user service (not enabled: started here, so it only runs in Hyprland);
 # it waits for the Wayland session itself (--wait-for-session)
 start = "systemctl --user start skwd-walld.service"

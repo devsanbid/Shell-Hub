@@ -41,6 +41,18 @@ if [ "$(id -u)" -eq 0 ]; then
 fi
 here="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 
+# Arch Linux / Omarchy: the Fedora block below does not apply (there is no dnf
+# or COPR). Translate the names and install with pacman/yay instead.
+if [ -r /etc/os-release ]; then
+  . /etc/os-release
+fi
+case "${ID:-}" in
+  arch|omarchy) exec bash "$here/tools/install-deps-arch.sh" "$@" ;;
+esac
+case " ${ID_LIKE:-} " in
+  *" arch "*) exec bash "$here/tools/install-deps-arch.sh" "$@" ;;
+esac
+
 # copr -> includepkgs
 declare -A COPRS=(
   [celestelove/caelestia]="caelestia-cli,caelestia-shell,python3-materialyoucolor,dart,dart-sass,cascadia-code-nerd-fonts,qtengine,material-symbols-fonts,rubik-fonts"

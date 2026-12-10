@@ -44,6 +44,7 @@ id = "rpmfusion"
 title = "RPM Fusion"
 subtitle = "Free and nonfree repos (codecs, some drivers). JaKooLit's installer always enables them"
 default = false
+systems = ["fedora"]
 root = [["bash", "-c", "rpm -q rpmfusion-free-release rpmfusion-nonfree-release >/dev/null || dnf install -y https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm"]]
 
 [[extra]]
@@ -51,6 +52,7 @@ id = "dnf-tweaks"
 title = "Faster dnf"
 subtitle = "max_parallel_downloads=5 and fastestmirror=True (dnf config-manager, not an edit of dnf.conf)"
 default = false
+systems = ["fedora"]
 root = [["dnf", "config-manager", "setopt", "max_parallel_downloads=5", "fastestmirror=True"]]
 
 [[extra]]

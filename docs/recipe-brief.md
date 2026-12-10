@@ -1,7 +1,8 @@
 # Brief: turning a draft recipe into a working profile
 
-Project: ~/Projects/shell-hub (live switcher between Hyprland shells on Fedora 45,
-Hyprland 0.57.2 from COPR sdegler/hyprland, Quickshell 0.3.2). Read first:
+Project: ~/Projects/shell-hub (live switcher between Hyprland shells on Fedora 45
+and Arch Linux / Omarchy, Hyprland 0.57.2, Quickshell 0.3.2; on Fedora from COPR
+sdegler/hyprland). Read first:
 - shellhub/recipe.py (schema docstring), shellhub/stage.py, shellhub/switch.py
 - recipes/kooldots-niri.toml (the user's live, adopted profile)
 - recipes/hypr/generic/hyprland.lua (base for shells without their own Hyprland config)

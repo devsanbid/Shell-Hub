@@ -29,7 +29,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import deps, paths
+from . import arch, deps, distro, paths
 from .recipe import Recipe
 
 SWITCHABLE = ("shell", "rice", "profile")
@@ -139,6 +139,19 @@ def load_extras(path: Path | None = None) -> list[dict]:
     return extras + plugin_extras() if path is None else extras
 
 
+def distro_name(d: str | None = None) -> str:
+    """'fedora' / 'arch' / 'unknown' for the running system (or a given id)."""
+    return d or distro.current()
+
+
+def extras_for(extras: list[dict], d: str | None = None) -> list[dict]:
+    """The extras that apply here: an extra with `systems = ["fedora"]` (or
+    ["arch"]) is only offered on those systems; without `systems` it is
+    offered everywhere."""
+    d = distro_name(d)
+    return [e for e in extras if not e.get("systems") or d in e["systems"]]
+
+
 def plugin_extras() -> list[dict]:
     """Each plugin of data/plugins.toml as an extra, off by default: its build
     dependencies go into the main install, then `shell-hub plugin build <id>`
@@ -185,6 +198,23 @@ def load_policy(path: Path | None = None) -> Policy:
 
 def _match(name: str, patterns) -> bool:
     return any(fnmatch.fnmatchcase(name, p) for p in patterns)
+
+
+def keep_for(d_name: str, keep: list[str]) -> list[str]:
+    """The uninstall keep list for a distribution: Fedora's as it is, Arch's
+    translated through data/arch_packages.toml (plus Arch's own core list)."""
+    if d_name == distro.ARCH:
+        return arch.load().keep_for_uninstall(keep)
+    return list(keep)
+
+
+def kept_packages(packages: list[str], keep: list[str], d_name: str) -> list[str]:
+    """The recorded packages an uninstall would keep on this distribution."""
+    if d_name == distro.ARCH:
+        amap = arch.load()
+        translated = amap.keep_for_uninstall(keep)
+        return sorted(p for p in packages if amap.match_keep(p, translated))
+    return sorted(p for p in packages if _match(p, keep))
 
 
 # What may reach a root command line as one argument. Recipes, the extras file
@@ -241,7 +271,7 @@ class Step:
     argv: list[str] | None          # None: nothing to run (manual / note)
     privileged: bool = False
     detail: str = ""
-    kind: str = ""                  # extra | copr | quickshell | dnf | local | flatpak | gpu | stage | setup | remove | manual
+    kind: str = ""                  # extra | copr | quickshell | dnf | aur | local | flatpak | gpu | stage | setup | remove | manual
     summary: str = ""               # short form for logs when argv is a long script
 
     @property
@@ -272,6 +302,8 @@ class Plan:
     kept: list[str] = field(default_factory=list)           # uninstall: recorded but never removed
     new_profiles: list[str] = field(default_factory=list)   # staged now, not in the store before
     files: dict[str, str] = field(default_factory=dict)     # written next to the root script
+    distro: str = ""                                        # fedora | arch | unknown
+    aur: list[str] = field(default_factory=list)            # Arch AUR packages to install
 
     @property
     def privileged(self) -> list[Step]:
@@ -371,7 +403,10 @@ def installed_flatpaks() -> set[str]:
 
 def installed_from_repo(name: str) -> str:
     """The repo id an installed package came from ('' if unknown). Read-only;
-    no repo is loaded, so it is quick and writes no metadata cache."""
+    no repo is loaded, so it is quick and writes no metadata cache. Arch has
+    no COPRs, so this is only used on Fedora."""
+    if distro.current() == distro.ARCH:
+        return ""
     try:
         out = subprocess.run(["dnf", "-q", "--disablerepo=*", "repoquery", "--installed",
                               "--qf", "%{from_repo}\n", name],
@@ -484,6 +519,32 @@ f=$1; shift
 exec "$@"
 """
 
+# Arch: quickshell and quickshell-git conflict, so a swap is a removal
+# followed by the install in one transaction. Args: old-package install-argv...
+PACMAN_SWAP_SH = r"""set -u
+old=$1; shift
+if pacman -Q -- "$old" >/dev/null 2>&1; then
+  pacman -R --noconfirm -- "$old" || exit 1
+fi
+exec "$@"
+"""
+
+# Arch: one unknown name makes pacman refuse the whole transaction, so a
+# package that is no longer in the repos is skipped (and reported) instead.
+# Args: packages...
+PACMAN_INSTALL_SH = r"""set -u
+pkgs=()
+for p in "$@"; do
+  if pacman -Si -- "$p" >/dev/null 2>&1; then
+    pkgs+=("$p")
+  else
+    echo "shell-hub: $p is not in the Arch repos, skipped" >&2
+  fi
+done
+if [ ${#pkgs[@]} -gt 0 ]; then exec pacman -S --needed --noconfirm -- "${pkgs[@]}"; fi
+exit 0
+"""
+
 # Uninstall half: drop the overrides set above, then the repo file. Args: repo file
 COPR_REMOVE_SH = r"""set -uf
 repo=$1 file=$2
@@ -502,32 +563,48 @@ def build_plan(recipes: list[Recipe], extras: list[dict], *, have: set[str] = fr
                have_flatpaks: set[str] = frozenset(), have_profiles: set[str] = frozenset(),
                policy: Policy | None = None, qs_from_repo: str = "", home: Path | None = None,
                cache: Path | None = None, project: Path | None = None, run_setup: bool = True,
-               gpu: str = "") -> Plan:
+               gpu: str = "", distro_name: str | None = None,
+               aur_helper: str | None = None) -> Plan:
     """`have`: installed package names; `copr_enabled`/`copr_present`: COPRs
     enabled / with a repo file; `have_flatpaks`, `have_profiles`: already
     there (not recorded as the installer's); `qs_from_repo`: where stable
     quickshell came from (kept for --uninstall's swap back); `gpu`: the graphics
     card chosen on the add-ons page (data/gpu_env.toml), saved before staging
-    so every profile gets the other vendors' variables turned off."""
+    so every profile gets the other vendors' variables turned off.
+
+    `distro_name` defaults to the running system. On Arch, recipe packages are
+    translated (data/arch_packages.toml), COPRs do not exist, and AUR packages
+    are installed as the user through yay/paru when one is installed."""
+    d_name = distro_name or distro.current()
+    helper = distro.aur_helper() if aur_helper is None else aur_helper
+    extras = extras_for(extras, d_name)
     policy = policy if policy is not None else load_policy()
     home = home or paths.HOME
     cache = cache or paths.CACHE.parent
     cli = str((project or paths.PROJECT) / "bin" / "shell-hub")
     present = set(copr_enabled) | set(copr_present or ())
     srcs = list(recipes) + [_ExtraRecipe(e) for e in extras]
-    d = deps.collect_from(srcs, have)
+    d = deps.collect_from(srcs, have, distro_name=d_name)
+    amap = arch.load() if d_name == distro.ARCH else None
     steps: list[Step] = []
 
     # ---- which packages
     renamed: dict[str, list[str]] = {}
-    named: set[str] = set()
-    for n in d["named"]:
-        if n in policy.rename:
-            renamed[n] = policy.rename[n]
-            named.update(policy.rename[n])
-        else:
-            named.add(n)
-    left_out = {n: policy.skip[n] for n in sorted(named) if n in policy.skip}
+    aur_named: set[str] = set()
+    if amap is not None:
+        renamed = dict(d.get("renamed", {}))
+        named = set(d["named"])
+        left_out = dict(d.get("skipped", {}))
+        aur_named = set(d.get("aur", []))
+    else:
+        named = set()
+        for n in d["named"]:
+            if n in policy.rename:
+                renamed[n] = policy.rename[n]
+                named.update(policy.rename[n])
+            else:
+                named.add(n)
+        left_out = {n: policy.skip[n] for n in sorted(named) if n in policy.skip}
     left_out.update({n: "not a valid package name: refused" for n in sorted(named) if not valid_package(n)})
     named -= set(left_out)
     want = {n for n in named if n not in have}
@@ -536,7 +613,7 @@ def build_plan(recipes: list[Recipe], extras: list[dict], *, have: set[str] = fr
     # and switch to -git (when a shell needs it) in a transaction of its own
     qs: dict = {}
     excludes: list[str] = []
-    qs_id = copr_repo_id(policy.quickshell_repo) if policy.quickshell_repo else ""
+    qs_id = copr_repo_id(policy.quickshell_repo) if policy.quickshell_repo and d_name != distro.ARCH else ""
     if QSG in named:
         want -= {QS, QSG}
         excludes = [QS, QSG]
@@ -561,62 +638,102 @@ def build_plan(recipes: list[Recipe], extras: list[dict], *, have: set[str] = fr
                               privileged=True, detail=e.get("subtitle", ""), kind="extra"))
     new_coprs: list[str] = []
     ignored: list[tuple[str, str]] = []
-    policy_coprs = {}
-    for repo, pats in policy.coprs.items():
-        if not valid_copr(repo) or not all(isinstance(p, str) and _PATTERN_RE.match(p) for p in pats):
-            ignored.append((repo, "not a valid COPR name or package list in the policy: refused"))
-        else:
-            policy_coprs[repo] = pats
-    # coprdep repos: the same limits, minus what you already have
-    copr_args = [f"{r}={','.join(limit_for(p, have))}" for r, p in policy_coprs.items() if p]
-    needs = want | ({QSG} if qs else set())
-    for repo, pats in policy_coprs.items():
-        if repo in copr_enabled or not pats:
-            continue
-        hit = sorted(p for p in needs if _match(p, pats))
-        if not hit:
-            continue
-        if repo in present:
-            ignored.append((repo, "you have it but it is disabled: enable it yourself to use it"))
-            continue
-        lim = limit_for(pats, have, hit)
-        new_coprs.append(repo)
-        steps.append(Step(f"copr:{repo}", f"Enable COPR {repo}",
-                          ["bash", "-c", COPR_ENABLE_SH, "shellhub-copr", repo, copr_repo_file(repo),
-                           copr_repo_id(repo), ",".join(lim)] + copr_args,
-                          privileged=True, kind="copr",
-                          detail=f"for {', '.join(hit)}; limited to {', '.join(lim)}"
-                                 + (" (not the packages you already have)" if lim != list(pats) else ""),
-                          summary=(f"dnf copr enable -y {repo} && dnf config-manager setopt "
-                                   f"{copr_repo_id(repo)}.includepkgs={','.join(lim)} "
-                                   "(and its coprdep repos limited the same way with gpgcheck on, "
-                                   "or disabled)")))
-    for repo in d["copr_all"]:
-        if repo in copr_enabled or repo in new_coprs or repo in policy.coprs:
-            continue
-        ignored.append((repo, "not on shell-hub's COPR list: its packages come from your other repos if they have them"))
+    if d_name != distro.ARCH:
+        policy_coprs = {}
+        for repo, pats in policy.coprs.items():
+            if not valid_copr(repo) or not all(isinstance(p, str) and _PATTERN_RE.match(p) for p in pats):
+                ignored.append((repo, "not a valid COPR name or package list in the policy: refused"))
+            else:
+                policy_coprs[repo] = pats
+        # coprdep repos: the same limits, minus what you already have
+        copr_args = [f"{r}={','.join(limit_for(p, have))}" for r, p in policy_coprs.items() if p]
+        needs = want | ({QSG} if qs else set())
+        for repo, pats in policy_coprs.items():
+            if repo in copr_enabled or not pats:
+                continue
+            hit = sorted(p for p in needs if _match(p, pats))
+            if not hit:
+                continue
+            if repo in present:
+                ignored.append((repo, "you have it but it is disabled: enable it yourself to use it"))
+                continue
+            lim = limit_for(pats, have, hit)
+            new_coprs.append(repo)
+            steps.append(Step(f"copr:{repo}", f"Enable COPR {repo}",
+                              ["bash", "-c", COPR_ENABLE_SH, "shellhub-copr", repo, copr_repo_file(repo),
+                               copr_repo_id(repo), ",".join(lim)] + copr_args,
+                              privileged=True, kind="copr",
+                              detail=f"for {', '.join(hit)}; limited to {', '.join(lim)}"
+                                     + (" (not the packages you already have)" if lim != list(pats) else ""),
+                              summary=(f"dnf copr enable -y {repo} && dnf config-manager setopt "
+                                       f"{copr_repo_id(repo)}.includepkgs={','.join(lim)} "
+                                       "(and its coprdep repos limited the same way with gpgcheck on, "
+                                       "or disabled)")))
+        for repo in d["copr_all"]:
+            if repo in copr_enabled or repo in new_coprs or repo in policy.coprs:
+                continue
+            ignored.append((repo, "not on shell-hub's COPR list: its packages come from your other repos if they have them"))
 
     if qs:
-        from_repo = []
-        if policy.quickshell_repo and (policy.quickshell_repo in copr_enabled or policy.quickshell_repo in new_coprs):
-            from_repo = [f"--from-repo={qs_id}"]
-            qs["from_repo"] = qs_id
-        if qs["action"] == "swap":
-            argv = ["dnf", "swap", "-y"] + from_repo + [QS, QSG]
-            title, detail = ("Swap quickshell for quickshell-git",
-                             "a chosen shell needs quickshell-git; both ship /usr/bin/qs. "
-                             "Undo: shell-hub install --uninstall, or sudo dnf swap quickshell-git quickshell")
+        if d_name == distro.ARCH:
+            qs_aur = bool(amap and amap.is_aur(QSG))
+            if qs_aur and not helper:
+                left_out[QSG] = "AUR package: install yay or paru (or build it by hand)"
+                qs = {}
+            else:
+                if qs["action"] == "swap":
+                    title, detail = ("Swap quickshell for quickshell-git",
+                                     "a chosen shell needs quickshell-git; both ship /usr/bin/qs. "
+                                     "Undo: shell-hub install --uninstall, or sudo pacman -S quickshell")
+                else:
+                    title, detail = "Install quickshell-git", "on its own, before the main install"
+                if qs_aur:
+                    argv = [helper, "-S", "--needed", "--noconfirm", QSG]
+                    aur_named.add(QSG)
+                else:
+                    argv = ["pacman", "-S", "--needed", "--noconfirm", QSG]
+                if qs["action"] == "swap":
+                    argv = ["bash", "-c", PACMAN_SWAP_SH, "shellhub-swap", QS, *argv]
+                steps.append(Step("quickshell-git", title, argv,
+                                  privileged=not qs_aur, detail=detail, kind="quickshell"))
         else:
-            argv = ["dnf", "install", "-y"] + from_repo + [QSG]
-            title, detail = "Install quickshell-git", "on its own, before the main install"
-        steps.append(Step("quickshell-git", title, argv, privileged=True, detail=detail, kind="quickshell"))
+            from_repo = []
+            if policy.quickshell_repo and (policy.quickshell_repo in copr_enabled or policy.quickshell_repo in new_coprs):
+                from_repo = [f"--from-repo={qs_id}"]
+                qs["from_repo"] = qs_id
+            if qs["action"] == "swap":
+                argv = ["dnf", "swap", "-y"] + from_repo + [QS, QSG]
+                title, detail = ("Swap quickshell for quickshell-git",
+                                 "a chosen shell needs quickshell-git; both ship /usr/bin/qs. "
+                                 "Undo: shell-hub install --uninstall, or sudo dnf swap quickshell-git quickshell")
+            else:
+                argv = ["dnf", "install", "-y"] + from_repo + [QSG]
+                title, detail = "Install quickshell-git", "on its own, before the main install"
+            steps.append(Step("quickshell-git", title, argv, privileged=True, detail=detail, kind="quickshell"))
 
     packages = sorted(want)
-    if packages:
-        steps.append(Step("dnf", f"Install {len(packages)} packages",
-                          ["dnf", "install", "-y", "--skip-unavailable", "--skip-broken"]
-                          + [f"--exclude={x}" for x in excludes] + packages,
-                          privileged=True, detail=" ".join(packages), kind="dnf"))
+    aur_packages = sorted(p for p in packages if p in aur_named)
+    repo_packages = sorted(p for p in packages if p not in aur_named)
+    if repo_packages:
+        if d_name == distro.ARCH:
+            steps.append(Step("dnf", f"Install {len(repo_packages)} packages",
+                              ["bash", "-c", PACMAN_INSTALL_SH, "shellhub-pacman", *repo_packages],
+                              privileged=True, detail=" ".join(repo_packages), kind="dnf",
+                              summary="pacman -S --needed --noconfirm " + shlex.join(repo_packages)))
+        else:
+            steps.append(Step("dnf", f"Install {len(packages)} packages",
+                              ["dnf", "install", "-y", "--skip-unavailable", "--skip-broken"]
+                              + [f"--exclude={x}" for x in excludes] + packages,
+                              privileged=True, detail=" ".join(packages), kind="dnf"))
+    if aur_packages:
+        if helper:
+            steps.append(Step("aur", f"Install {len(aur_packages)} AUR packages",
+                              [helper, "-S", "--needed", "--noconfirm", *aur_packages],
+                              detail=", ".join(aur_packages), kind="aur",
+                              summary=f"{helper} -S --needed --noconfirm {shlex.join(aur_packages)}"))
+        else:
+            left_out.update({p: "AUR package: install yay or paru (or build it by hand)"
+                             for p in aur_packages if p not in left_out})
 
     # ---- 3. ~/.local builds (as the user)
     for l in d["local"]:
@@ -670,7 +787,8 @@ def build_plan(recipes: list[Recipe], extras: list[dict], *, have: set[str] = fr
                           detail="common Hyprland layer, the shell-hub command, session tweaks", kind="setup"))
     return Plan(steps, d, profiles, packages, new_coprs, flatpaks=flatpaks, excludes=excludes,
                 left_out=left_out, renamed=renamed, ignored_coprs=ignored, quickshell=qs,
-                new_profiles=[r for r in profiles if r not in have_profiles])
+                new_profiles=[r for r in profiles if r not in have_profiles],
+                distro=d_name, aur=aur_packages if helper else [])
 
 
 def missing_after(plan: Plan, after: set[str]) -> list[str]:
@@ -827,15 +945,18 @@ def uninstall_plan(profiles: list[str], packages: list[str], coprs: list[str],
                    active: str | None = None, busy: set[str] = frozenset(),
                    installed: set[str] | None = None, ours: set[str] = frozenset(),
                    keep: list[str] = (), copr_enabled: set[str] = frozenset(),
-                   workdir: Path | None = None) -> Plan:
+                   workdir: Path | None = None, distro_name: str | None = None) -> Plan:
     """Removes only what the record says the installer added.
 
-    packages: removed with dnf, minus `keep` globs (core packages) and names no
-    longer installed. Every other installed package (`installed` - `ours` -
-    the removed ones, plus kept ones) goes into a protected_packages file in
-    `workdir`, so dnf refuses (and changes nothing) rather than remove a
-    package you had or installed later that depends on one of them.
-    swaps: [{"from", "to", "from_repo"}] put back with dnf swap."""
+    packages: removed with dnf (or pacman -R on Arch), minus `keep` globs (core
+    packages) and names no longer installed. On Fedora every other installed
+    package (`installed` - `ours` - the removed ones, plus kept ones) goes into
+    a protected_packages file in `workdir`, so dnf refuses (and changes
+    nothing) rather than remove a package you had or installed later that
+    depends on one of them. Arch's pacman refuses a removal that would break
+    a dependency by itself.
+    swaps: [{"from", "to", "from_repo"}] put back with dnf swap / pacman -S."""
+    d_name = distro_name or distro.current()
     store = store or paths.STORE
     steps, files = [], {}
     # installed.json is a file in your home: nothing in it reaches a root
@@ -858,20 +979,37 @@ def uninstall_plan(profiles: list[str], packages: list[str], coprs: list[str],
     for f in flatpaks:
         steps.append(Step(f"flatpak-remove:{f}", f"Remove flatpak {f}",
                           ["flatpak", "uninstall", "-y", "--user", "--noninteractive", f], kind="flatpak"))
-    kept = sorted(p for p in packages if _match(p, keep))
+    if d_name == distro.ARCH:
+        amap = arch.load()
+        keep = amap.keep_for_uninstall(keep)
+        kept = sorted(p for p in packages if amap.match_keep(p, keep))
+    else:
+        kept = sorted(p for p in packages if _match(p, keep))
     remove = sorted(p for p in set(packages) if not _match(p, keep) and (installed is None or p in installed))
     if remove:
-        if installed is None or workdir is None:
-            raise ValueError("removing packages needs the installed set and a work dir (protected list)")
-        protect = (set(installed) - set(ours) - set(remove)) | {p for p in installed if _match(p, keep)}
-        files["protected-packages.conf"] = "\n".join(sorted(protect)) + "\n"
-        pf = Path(workdir) / "protected-packages.conf"
-        rm = ["dnf", f"--setopt=protected_packages={DNF_PROTECTED_DEFAULT},glob:{pf}", "remove", "-y"] + remove
-        # a glob that matches nothing would quietly drop the protection: check first
-        steps.append(Step("dnf-remove", f"Remove {len(remove)} packages",
-                          ["bash", "-c", PROTECTED_RM_SH, "shellhub-remove", str(pf)] + rm, privileged=True,
-                          detail=" ".join(remove), kind="dnf", summary=shlex.join(rm)))
+        if d_name == distro.ARCH:
+            rm = ["pacman", "-R", "--noconfirm", "--"] + remove
+            steps.append(Step("dnf-remove", f"Remove {len(remove)} packages", rm, privileged=True,
+                              detail=" ".join(remove), kind="dnf", summary=shlex.join(rm)))
+        else:
+            if installed is None or workdir is None:
+                raise ValueError("removing packages needs the installed set and a work dir (protected list)")
+            protect = (set(installed) - set(ours) - set(remove)) | {p for p in installed if _match(p, keep)}
+            files["protected-packages.conf"] = "\n".join(sorted(protect)) + "\n"
+            pf = Path(workdir) / "protected-packages.conf"
+            rm = ["dnf", f"--setopt=protected_packages={DNF_PROTECTED_DEFAULT},glob:{pf}", "remove", "-y"] + remove
+            # a glob that matches nothing would quietly drop the protection: check first
+            steps.append(Step("dnf-remove", f"Remove {len(remove)} packages",
+                              ["bash", "-c", PROTECTED_RM_SH, "shellhub-remove", str(pf)] + rm, privileged=True,
+                              detail=" ".join(remove), kind="dnf", summary=shlex.join(rm)))
     for s in swaps:
+        if d_name == distro.ARCH:
+            steps.append(Step(f"swap-back:{s['to']}", f"Swap {s['to']} back to {s['from']}",
+                              ["bash", "-c", PACMAN_SWAP_SH, "shellhub-swap", s["to"],
+                               "pacman", "-S", "--needed", "--noconfirm", s["from"]],
+                              privileged=True, kind="quickshell",
+                              summary=f"pacman -R {shlex.join([s['to']])} && pacman -S {s['from']}"))
+            continue
         fr = str(s.get("from_repo") or "")
         # an odd repo id is not passed on: dnf then picks the repo itself
         ok = _REPO_ID_RE.match(fr) and not fr.startswith("@") and (not fr.startswith("copr:") or any(
@@ -880,6 +1018,8 @@ def uninstall_plan(profiles: list[str], packages: list[str], coprs: list[str],
                           ["dnf", "swap", "-y"] + ([f"--from-repo={fr}"] if ok else []) + [s["to"], s["from"]],
                           privileged=True, kind="quickshell"))
     for c in coprs:
+        if d_name == distro.ARCH:
+            continue
         steps.append(Step(f"copr-remove:{c}", f"Remove COPR {c}",
                           ["bash", "-c", COPR_REMOVE_SH, "shellhub-copr", c, copr_repo_file(c)],
                           privileged=True, kind="copr",
@@ -887,8 +1027,10 @@ def uninstall_plan(profiles: list[str], packages: list[str], coprs: list[str],
     # user steps first, then the privileged ones together (one pkexec):
     # packages, then swaps (a removed package may need the -git build), then COPRs
     steps.sort(key=lambda s: s.privileged)
-    return Plan(steps, {}, list(profiles), remove, list(coprs), flatpaks=list(flatpaks),
-                swaps=[dict(s) for s in swaps], kept=kept, files=files)
+    return Plan(steps, {}, list(profiles), remove,
+                list(coprs) if d_name != distro.ARCH else [],
+                flatpaks=list(flatpaks), swaps=[dict(s) for s in swaps], kept=kept,
+                files=files, distro=d_name)
 
 
 def forget(old: dict, plan: Plan, done: set[str]) -> dict:
@@ -908,11 +1050,11 @@ def installed_record_path() -> Path:
 
 
 def is_fedora(os_release: str) -> bool:
-    ids = {}
-    for line in os_release.splitlines():
-        k, _, v = line.partition("=")
-        ids[k.strip()] = v.strip().strip('"')
-    return ids.get("ID") == "fedora" or "fedora" in ids.get("ID_LIKE", "").split()
+    return distro.identify(os_release) == distro.FEDORA
+
+
+def is_arch(os_release: str) -> bool:
+    return distro.identify(os_release) == distro.ARCH
 
 
 def env_with_project(project: Path | None = None) -> dict:

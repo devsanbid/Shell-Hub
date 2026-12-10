@@ -26,7 +26,7 @@ import time
 import tomllib
 from pathlib import Path
 
-from . import paths, runtime
+from . import distro, paths, runtime
 from .recipe import DAEMONS, Recipe, check_owned, load
 from .stage import store_path, target
 
@@ -103,6 +103,14 @@ def fallbacks() -> dict:
                 log(f"  WARNING {f}: [{k}] needs `start` and a valid `match`; ignored")
                 continue
             out[k] = v
+    # The polkit agent's path differs: Fedora's hyprpolkitagent installs
+    # /usr/libexec/hyprpolkitagent, Arch's /usr/lib/hyprpolkitagent/hyprpolkitagent.
+    pol = out.get("polkit") or {}
+    if (distro.current() == distro.ARCH
+            and pol.get("start") == "/usr/libexec/hyprpolkitagent"):
+        pol = dict(pol)
+        pol["start"] = "/usr/lib/hyprpolkitagent/hyprpolkitagent"
+        out["polkit"] = pol
     return out
 
 

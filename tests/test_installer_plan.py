@@ -14,6 +14,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+os.environ.setdefault("SHELLHUB_DISTRO", "fedora")   # this file tests the Fedora plan
 
 from shellhub import deps, installer_plan as ip, paths, recipe  # noqa: E402
 

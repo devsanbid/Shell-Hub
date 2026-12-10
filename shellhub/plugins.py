@@ -33,7 +33,7 @@ import tomllib
 import urllib.request
 from pathlib import Path
 
-from . import global_layer, paths
+from . import arch, distro, global_layer, paths
 
 DATA = paths.PROJECT / "data" / "plugins.toml"
 SHARE = paths._xdg("XDG_DATA_HOME", paths.HOME / ".local" / "share") / "shell-hub"
@@ -162,13 +162,25 @@ def loaded(pid: str) -> bool:
     return any(isinstance(p, dict) and p.get("name") == pid for p in got)
 
 
-def missing_packages(pid: str) -> list[str]:
-    """Build dependencies that aren't installed (dnf and COPR packages)."""
+def _want_packages(pid: str) -> list[str]:
     p = spec(pid)
     want = list(p.get("dnf", []))
     for c in p.get("copr", []):
         want += list(c.get("packages", []))
-    if not want or not shutil.which("rpm"):
+    return want
+
+
+def missing_packages(pid: str) -> list[str]:
+    """Build dependencies that aren't installed (system packages)."""
+    want = _want_packages(pid)
+    if not want:
+        return []
+    d = distro.current()
+    if d == distro.ARCH:
+        translated, _skipped, _renamed = arch.load().translate(want)
+        return [w for w in translated
+                if subprocess.run(["pacman", "-Q", "--", w], capture_output=True).returncode != 0]
+    if d != distro.FEDORA or not shutil.which("rpm"):
         return []
     return [w for w in want
             if subprocess.run(["rpm", "-q", "--whatprovides", w], capture_output=True).returncode != 0]
@@ -180,6 +192,17 @@ def install_command(pid: str, missing: list[str] | None = None) -> str:
     missing = missing_packages(pid) if missing is None else missing
     if not missing:
         return ""
+    if distro.current() == distro.ARCH:
+        m = arch.load()
+        repo = [w for w in missing if not m.is_aur(w)]
+        aur = [w for w in missing if m.is_aur(w)]
+        cmds = []
+        if repo:
+            cmds.append("sudo pacman -S --needed --noconfirm " + " ".join(repo))
+        if aur:
+            helper = distro.aur_helper()
+            cmds.append((helper or "yay") + " -S --needed --noconfirm " + " ".join(aur))
+        return " && ".join(cmds)
     cmds = []
     for c in p.get("copr", []):
         if set(c.get("packages", [])) & set(missing):

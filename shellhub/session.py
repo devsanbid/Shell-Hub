@@ -130,6 +130,10 @@ def hide_autostart(dry: bool = False) -> list[str]:
     done = []
     d = paths.CONFIG / "autostart"
     for f, name in HIDE_AUTOSTART.items():
+        # gnome-keyring is the secret service on Arch: only hide it where oo7
+        # is installed and takes org.freedesktop.secrets (Fedora)
+        if f.startswith("gnome-keyring") and not _oo7_installed():
+            continue
         p = d / f
         if p.exists():
             continue  # the user's own entry wins

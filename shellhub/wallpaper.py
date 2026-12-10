@@ -33,6 +33,7 @@ import time
 import tomllib
 from pathlib import Path
 
+from . import distro
 from . import global_layer as G, paths
 
 DATA = paths.PROJECT / "data" / "shell_wallpapers.toml"
@@ -129,6 +130,13 @@ def engine_prepare(eid: str, g: dict | None = None) -> list[str]:
     return sorted(pairs)
 
 
+def install_hint(eid: str) -> str:
+    """How to install an engine: the Fedora command, or the Arch one."""
+    e = engines()[eid]
+    key = "install_arch" if distro.current() == distro.ARCH else "install"
+    return e.get(key) or e.get("install", "")
+
+
 def start_engine(eid: str | None = None) -> list[str]:
     """Start the app in use (its settings checked first). Returns problems."""
     eid = eid or engine()
@@ -137,7 +145,7 @@ def start_engine(eid: str | None = None) -> list[str]:
     miss = engine_missing(eid)
     if miss:
         log(f"{eid}: not installed ({', '.join(miss)} missing)")
-        return [f"{engines()[eid]['title']} isn't installed: {engines()[eid].get('install', '')}"]
+        return [f"{engines()[eid]['title']} isn't installed: {install_hint(eid)}"]
     engine_prepare(eid)
     r = subprocess.run(["sh", "-c", engines()[eid]["start"]], capture_output=True, text=True, timeout=60)
     log(f"{eid}: started" if r.returncode == 0 else f"{eid}: start FAILED {r.stderr.strip()}")
@@ -156,7 +164,7 @@ def use_engine(eid: str) -> list[str]:
     if eid != SHELLS and eid not in engines():
         raise KeyError(eid)
     if eid != SHELLS and engine_missing(eid):
-        return [f"{engines()[eid]['title']} isn't installed: {engines()[eid].get('install', '')}"]
+        return [f"{engines()[eid]['title']} isn't installed: {install_hint(eid)}"]
     old = engine()
     G.set_value("wallpaper.engine", eid)
     if old and old != eid:

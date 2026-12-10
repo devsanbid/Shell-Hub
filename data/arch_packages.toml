@@ -1,0 +1,336 @@
+# Arch Linux / Omarchy package names.
+#
+# Recipes are written against Fedora names (their [deps].dnf lists). This file
+# says what each of those names is called on Arch. A name that is not listed
+# here is used as it is: most packages (git, jq, cava, gtk4 ...) have the same
+# name in the Arch repos.
+#
+#   [rename]  Fedora name -> one or more Arch names. Arch does not split
+#             -devel packages like Fedora does, so most *-devel names map back
+#             to the runtime package, which already ships the headers.
+#   [skip]    Fedora-only package -> why Arch does not need it. Skipped names
+#             never reach pacman.
+#   aur       Arch names that are only in the AUR: installed with yay or paru
+#             as you (never as root); without one of them they are listed as
+#             manual, not silently dropped.
+#
+# Checked against the Arch/Omarchy repos and the AUR on 2026-12-10.
+
+# Arch names only in the AUR. yay or paru installs these as you (AUR packages
+# are built as your user, never by root); without one they are shown as manual.
+aur = [
+  "app2unit", "bibata-cursor-theme", "breeze-plus", "caelestia-cli", "caelestia-shell",
+  "cbonsai", "darkly", "dgop-bin", "dux-files-bin", "grimblast-git", "gtk-engine-murrine",
+  "hyprsysteminfo",
+  "libastal-4-git", "libastal-git", "libastal-gjs-git", "libastal-io-git", "libcava",
+  "libinput-gestures", "luciole-git", "montserrat-ttf", "mpvpaper", "noctalia-greeter-git",
+  "oh-my-posh", "otf-space-grotesk", "python-materialyoucolor", "python-pulsectl",
+  "pyprland", "qt6ct-kde", "quickemu", "skwd-deck", "skwd-paper", "skwd-wall-v2",
+  "swaylock-effects", "timg", "ttf-google-sans-flex-variable", "ttf-league-gothic",
+  "ttf-material-icons-git", "ttf-readex-pro", "ttf-rubik", "ttf-rubik-vf", "ttf-twemoji",
+  "vicinae", "wallust", "waypaper", "wget2", "wl-screenrec", "wlogout", "xfce-polkit",
+]
+
+[rename]
+# --- core desktop / Hyprland stack
+"HandBrake" = ["handbrake"]
+"ImageMagick" = ["imagemagick"]
+"ModemManager" = ["modemmanager"]
+"NetworkManager" = ["networkmanager"]
+"NetworkManager-libnm" = ["libnm"]
+"NetworkManager-tui" = ["networkmanager"]
+"SwayNotificationCenter" = ["swaync"]
+"SwayOSD" = ["swayosd"]
+"Thunar" = ["thunar"]
+"adw-gtk3-theme" = ["adw-gtk-theme"]
+"adwaita-cursor-theme" = ["adwaita-cursors"]
+"adwaita-mono-fonts" = ["adwaita-fonts"]
+"adwaita-sans-fonts" = ["adwaita-fonts"]
+"bibata-cursor-themes" = ["bibata-cursor-theme"]
+"breeze-cursor-theme" = ["breeze"]
+"breeze-icon-theme" = ["breeze-icons"]
+"breeze-icon-theme-fedora" = ["breeze-icons"]
+"breeze-plus-icon-theme" = ["breeze-plus"]
+"kde-connect" = ["kdeconnect"]
+"kdeconnectd" = ["kdeconnect"]
+"kf6-breeze-icons" = ["breeze-icons"]
+"kf6-kcmutils" = ["kcmutils"]
+"kf6-kconfig" = ["kconfig"]
+"kf6-kdeclarative" = ["kdeclarative"]
+"kf6-kimageformats" = ["kimageformats"]
+"kf6-kirigami" = ["kirigami"]
+"kf6-kservice" = ["kservice"]
+"kf6-kwindowsystem" = ["kwindowsystem"]
+"kf6-qqc2-desktop-style" = ["qqc2-desktop-style"]
+"kf6-syntax-highlighting" = ["syntax-highlighting"]
+"lxpolkit" = ["polkit-gnome"]
+"plasma-breeze" = ["breeze"]
+"plasma-systemsettings" = ["systemsettings"]
+"polkit-kde" = ["polkit-kde-agent"]
+"polkit-libs" = ["polkit"]
+"polkit-devel" = ["polkit"]
+
+# --- tesseract: Fedora ships language packs, Arch ships data packages
+"tesseract-langpack-chi_sim" = ["tesseract-data-chi_sim"]
+"tesseract-langpack-chi_tra" = ["tesseract-data-chi_tra"]
+"tesseract-langpack-eng" = ["tesseract-data-eng"]
+"tesseract-langpack-jpn" = ["tesseract-data-jpn"]
+"tesseract-langpack-kor" = ["tesseract-data-kor"]
+"tesseract-langpack-lat" = ["tesseract-data-lat"]
+"tesseract-langpack-por" = ["tesseract-data-por"]
+"tesseract-langpack-rus" = ["tesseract-data-rus"]
+"tesseract-langpack-spa" = ["tesseract-data-spa"]
+"tesseract-langpack-tur" = ["tesseract-data-tur"]
+
+# --- fonts
+"cascadia-code-nerd-fonts" = ["ttf-cascadia-code-nerd"]
+"cascadia-code-nf-fonts" = ["ttf-cascadia-code-nerd"]
+"dejavu-sans-fonts" = ["ttf-dejavu"]
+"fira-code-fonts" = ["ttf-fira-code"]
+"florian-karsten-space-grotesk-fonts" = ["otf-space-grotesk"]
+"fontawesome-fonts-all" = ["otf-font-awesome"]
+"google-droid-sans-fonts" = ["ttf-droid"]
+"google-material-symbols-vf-fonts" = ["ttf-material-symbols-variable"]
+"google-material-symbols-vf-outlined-fonts" = ["ttf-material-symbols-variable"]
+"google-material-symbols-vf-rounded-fonts" = ["ttf-material-symbols-variable"]
+"google-noto-color-emoji-fonts" = ["noto-fonts-emoji"]
+"google-noto-emoji-fonts" = ["noto-fonts-emoji"]
+"google-noto-fonts-common" = ["noto-fonts"]
+"google-noto-sans-cjk-fonts" = ["noto-fonts-cjk"]
+"google-noto-sans-cjk-vf-fonts" = ["noto-fonts-cjk"]
+"google-noto-sans-fonts" = ["noto-fonts"]
+"google-noto-sans-mono-fonts" = ["noto-fonts"]
+"google-noto-serif-fonts" = ["noto-fonts"]
+"google-readex-pro-fonts" = ["ttf-readex-pro"]
+"google-roboto-fonts" = ["ttf-roboto"]
+"google-roboto-mono-fonts" = ["ttf-roboto-mono"]
+"google-rubik-fonts" = ["ttf-rubik"]
+"google-rubik-vf-fonts" = ["ttf-rubik-vf"]
+"google-sans-flex-vf-fonts" = ["ttf-google-sans-flex-variable"]
+"ibm-plex-mono-fonts" = ["ttf-ibm-plex"]
+"ibm-plex-sans-fonts" = ["ttf-ibm-plex"]
+"jetbrains-mono-fonts" = ["ttf-jetbrains-mono"]
+"jetbrains-mono-nerd-fonts" = ["ttf-jetbrains-mono-nerd"]
+"julietaula-montserrat-fonts" = ["montserrat-ttf"]
+"liberation-fonts-all" = ["ttf-liberation"]
+"material-icons-fonts" = ["ttf-material-icons-git"]
+"material-symbols-fonts" = ["ttf-material-symbols-variable"]
+"nerd-fonts" = ["ttf-nerd-fonts-symbols"]
+"readex-pro-fonts" = ["ttf-readex-pro"]
+"rsms-inter-fonts" = ["inter-font"]
+"tlomt-league-gothic-fonts" = ["ttf-league-gothic"]
+"twitter-twemoji-fonts" = ["ttf-twemoji"]
+
+# --- build dependencies (Arch does not split -devel packages)
+"cairo-devel" = ["cairo"]
+"cairo-gobject-devel" = ["cairo"]
+"cli11-devel" = ["cli11"]
+"fftw-devel" = ["fftw"]
+"gcc-c++" = ["gcc"]
+"gdk-pixbuf2-devel" = ["gdk-pixbuf2"]
+"gnome-desktop4-devel" = ["gnome-desktop-4"]
+"gobject-introspection-devel" = ["gobject-introspection"]
+"graphene-devel" = ["graphene"]
+"gtk3-devel" = ["gtk3"]
+"gtk4-devel" = ["gtk4"]
+"gtk4-layer-shell-devel" = ["gtk4-layer-shell"]
+"hyprland-devel" = ["hyprland"]
+"jemalloc-devel" = ["jemalloc"]
+"json-devel" = ["json-c"]
+"libadwaita-devel" = ["libadwaita"]
+"libcava-devel" = ["libcava"]
+"libdbusmenu-devel" = ["libdbusmenu-glib"]
+"libdbusmenu-gtk3-devel" = ["libdbusmenu-gtk3"]
+"libdrm-devel" = ["libdrm"]
+"libglvnd-devel" = ["libglvnd"]
+"libglvnd-egl" = ["libglvnd"]
+"libpng-devel" = ["libpng"]
+"libqalculate-devel" = ["libqalculate"]
+"libsndfile-devel" = ["libsndfile"]
+"libsoup3-devel" = ["libsoup3"]
+"libunwind-devel" = ["libunwind"]
+"libxcb-devel" = ["libxcb"]
+"libxkbcommon-devel" = ["libxkbcommon"]
+"lua-devel" = ["lua"]
+"mesa-libgbm-devel" = ["mesa"]
+"ninja-build" = ["ninja"]
+"openssl-devel" = ["openssl"]
+"pam-devel" = ["pam"]
+"pango-devel" = ["pango"]
+"pkgconf-pkg-config" = ["pkgconf"]
+"pipewire-devel" = ["pipewire"]
+"spirv-tools-devel" = ["spirv-tools"]
+"systemd-devel" = ["systemd"]
+"wayland-devel" = ["wayland"]
+"wayland-protocols-devel" = ["wayland-protocols"]
+
+# --- Python: Arch drops the 3 in the name
+"python3" = ["python"]
+"python3-build" = ["python-build"]
+"python3-cairo" = ["python-cairo"]
+"python3-cffi" = ["python-cffi"]
+"python3-click" = ["python-click"]
+"python3-cryptography" = ["python-cryptography"]
+"python3-dbus" = ["python-dbus"]
+"python3-devel" = ["python"]
+"python3-flask" = ["python-flask"]
+"python3-fonttools" = ["python-fonttools"]
+"python3-gobject" = ["python-gobject"]
+"python3-i3ipc" = ["python-i3ipc"]
+"python3-ijson" = ["python-ijson"]
+"python3-installer" = ["python-installer"]
+"python3-jeepney" = ["python-jeepney"]
+"python3-loguru" = ["python-loguru"]
+"python3-materialyoucolor" = ["python-materialyoucolor"]
+"python3-mutagen" = ["python-mutagen"]
+"python3-numpy" = ["python-numpy"]
+"python3-pam" = ["python-pam"]
+"python3-pillow" = ["python-pillow"]
+"python3-pip" = ["python-pip"]
+"python3-psutil" = ["python-psutil"]
+"python3-pulsectl" = ["python-pulsectl"]
+"python3-pyopengl" = ["python-opengl"]
+"python3-pyquery" = ["python-pyquery"]
+"python3-pywayland" = ["python-pywayland"]
+"python3-requests" = ["python-requests"]
+"python3-rich" = ["python-rich"]
+"python3-scipy" = ["python-scipy"]
+"python3-secretstorage" = ["python-secretstorage"]
+"python3-setproctitle" = ["python-setproctitle"]
+"python3-setuptools" = ["python-setuptools"]
+"python3-virtualenv" = ["python-virtualenv"]
+"python3-watchdog" = ["python-watchdog"]
+"python3-webrtcvad" = ["python-webrtcvad"]
+"python3-websockets" = ["python-websockets"]
+"python3-wheel" = ["python-wheel"]
+"python3-xlib" = ["python-xlib"]
+"python3.12" = ["python"]
+"python3.12-devel" = ["python"]
+
+# --- Qt 5 / Qt 6
+"qt5-qtdeclarative" = ["qt5-declarative"]
+"qt5-qtgraphicaleffects" = ["qt5-graphicaleffects"]
+"qt5-qtimageformats" = ["qt5-imageformats"]
+"qt5-qtquickcontrols" = ["qt5-quickcontrols"]
+"qt5-qtquickcontrols2" = ["qt5-quickcontrols2"]
+"qt5-qtwayland" = ["qt5-wayland"]
+"qt6-qt5compat" = ["qt6-5compat"]
+"qt6-qtbase" = ["qt6-base"]
+"qt6-qtbase-devel" = ["qt6-base"]
+"qt6-qtbase-private-devel" = ["qt6-base"]
+"qt6-qtdeclarative" = ["qt6-declarative"]
+"qt6-qtdeclarative-devel" = ["qt6-declarative"]
+"qt6-qtimageformats" = ["qt6-imageformats"]
+"qt6-qtmultimedia" = ["qt6-multimedia"]
+"qt6-qtmultimedia-devel" = ["qt6-multimedia"]
+"qt6-qtpositioning" = ["qt6-positioning"]
+"qt6-qtquick3d" = ["qt6-quick3d"]
+"qt6-qtquicktimeline" = ["qt6-quicktimeline"]
+"qt6-qtsensors" = ["qt6-sensors"]
+"qt6-qtshadertools" = ["qt6-shadertools"]
+"qt6-qtshadertools-devel" = ["qt6-shadertools"]
+"qt6-qtsvg" = ["qt6-svg"]
+"qt6-qtsvg-devel" = ["qt6-svg"]
+"qt6-qttools" = ["qt6-tools"]
+"qt6-qttranslations" = ["qt6-translations"]
+"qt6-qtvirtualkeyboard" = ["qt6-virtualkeyboard"]
+"qt6-qtwayland" = ["qt6-wayland"]
+"qt6-qtwayland-devel" = ["qt6-wayland"]
+"qt6-qtwebengine" = ["qt6-webengine"]
+"qt6-qtwebsockets" = ["qt6-websockets"]
+
+# --- lots of small name differences
+"7zip" = ["7zip"]
+"astal" = ["libastal-git"]
+"astal-gjs" = ["libastal-gjs-git"]
+"astal-gtk4" = ["libastal-4-git"]
+"astal-io" = ["libastal-io-git"]
+"astal-libs" = ["libastal-git"]
+"cargo" = ["rust"]
+"cups-client" = ["cups"]
+"cups-ipptool" = ["cups"]
+"dbus-daemon" = ["dbus"]
+"dbus-tools" = ["dbus"]
+"dgop" = ["dgop-bin"]
+"dux-files" = ["dux-files-bin"]
+"fd-find" = ["fd"]
+"ffmpeg-free" = ["ffmpeg"]
+"fuse" = ["fuse2"]
+"fuse-sshfs" = ["sshfs"]
+"geoclue2" = ["geoclue"]
+"gh" = ["github-cli"]
+"glycin-gtk4-libs" = ["glycin-gtk4"]
+"glycin-libs" = ["glycin"]
+"glycin-loaders" = ["glycin"]
+"gnome-bluetooth-libs" = ["gnome-bluetooth-3.0"]
+"golang" = ["go"]
+"grimblast" = ["grimblast-git"]
+"grub2-tools" = ["grub"]
+"gstreamer1" = ["gstreamer"]
+"gstreamer1-plugin-libav" = ["gst-libav"]
+"gstreamer1-plugins-bad-free" = ["gst-plugins-bad"]
+"gstreamer1-plugins-base" = ["gst-plugins-base"]
+"gstreamer1-plugins-good" = ["gst-plugins-good"]
+"gtk-murrine-engine" = ["gtk-engine-murrine"]
+"iproute" = ["iproute2"]
+"librsvg2" = ["librsvg"]
+"librsvg2-tools" = ["librsvg"]
+"libwebp-tools" = ["libwebp"]
+"mpv-libs" = ["mpv"]
+"perl-Image-ExifTool" = ["perl-image-exiftool"]
+"pipewire-gstreamer" = ["gst-plugin-pipewire"]
+"pipewire-jack-audio-connection-kit" = ["pipewire-jack"]
+"pipewire-libs" = ["pipewire"]
+"pipewire-pulseaudio" = ["pipewire-pulse"]
+"pipewire-utils" = ["pipewire"]
+"pipx" = ["python-pipx"]
+"playerctl-libs" = ["playerctl"]
+"poppler-utils" = ["poppler"]
+"pulseaudio-libs" = ["libpulse"]
+"pulseaudio-utils" = ["libpulse"]
+"qalculate" = ["qalculate-gtk"]
+"qemu" = ["qemu-full"]
+"sane-backends" = ["sane"]
+"vim-enhanced" = ["vim"]
+"vte291" = ["vte3"]
+"vulkan-loader" = ["vulkan-icd-loader"]
+"webkit2gtk4.1" = ["webkit2gtk-4.1"]
+"wget2-wget" = ["wget2"]
+"xorg-x11-server-Xwayland" = ["xorg-xwayland"]
+"xorg-x11-xinit" = ["xorg-xinit"]
+"xrdb" = ["xorg-xrdb"]
+
+[skip]
+"breakpad" = "the quickshell-git in the Arch repos does not need it"
+"cldr-emoji-annotation" = "Fedora-only emoji annotation data; not used on Arch"
+"danksearch" = "not packaged for Arch; build it from source if you use it"
+"dms" = "DankMaterialShell, not the duxlabs fork the Dux recipe means"
+"dms-cli" = "DankMaterialShell, not the duxlabs fork the Dux recipe means"
+"greetd" = "display manager: shell-hub does not change how you log in"
+"grub2-breeze-theme" = "boot menu theme: shell-hub does not change the bootloader"
+"hyprland-contrib" = "Arch ships these tools as separate packages; the ones each recipe names are installed"
+"hyprland-plugins" = "Arch has no Fedora-style plugin bundle; shell-hub builds the plugins you choose"
+"mesa-vulkan-drivers" = "vendor-specific on Arch: install vulkan-intel, vulkan-radeon or vulkan-nouveau yourself"
+"misc" = "not a package name"
+"omarchy-splashd" = "Omarchy ships this itself; not a package"
+"omarchy-tiny-launcher" = "Omarchy ships this itself; not a package"
+"omarchy-tiny-status" = "Omarchy ships this itself; not a package"
+"python3-fabric" = "a different Fabric than the Fabric shells use (they build it into ~/.local)"
+"sddm" = "display manager: shell-hub does not change how you log in"
+"sddm-breeze" = "display manager theme"
+"xdg-desktop-portal-kde" = "KDE portal: would compete with the Hyprland/GTK portals"
+"xdg-desktop-portal-wlr" = "wlroots portal: would compete with xdg-desktop-portal-hyprland"
+
+# Never removed by --uninstall on Arch, even if the installer installed them.
+# The Fedora list in data/installer_extras.toml is translated through [rename]
+# first; these are the Arch names that need adding (or are not in that list).
+[uninstall]
+keep = [
+  "pacman", "pacman-mirrorlist", "glibc", "gcc-libs", "systemd", "systemd-libs", "systemd-sysvcompat",
+  "bash", "coreutils", "filesystem", "linux", "linux-*", "mesa", "vulkan-icd-loader", "libglvnd",
+  "bluez", "bluez-libs", "bluez-utils", "networkmanager", "pipewire", "wireplumber", "polkit",
+  "python", "python-gobject", "gtk3", "gtk4", "libadwaita", "flatpak", "git", "patch", "lua",
+  "hyprland", "hyprland-*", "hypridle", "hyprlock", "hyprpolkitagent", "aquamarine", "hyprutils",
+  "hyprlang", "hyprcursor", "hyprgraphics", "hyprtoolkit", "hyprwire", "xdg-desktop-portal*",
+  "uwsm", "quickshell", "quickshell-git", "noctalia", "noctalia-*",
+]

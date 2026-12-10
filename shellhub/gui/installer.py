@@ -22,6 +22,7 @@ gi.require_version("Adw", "1")
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango  # noqa: E402
 
+from .. import distro  # noqa: E402
 from .. import installer_plan as ip  # noqa: E402
 from .. import paths, recipe  # noqa: E402
 from . import runner as runner_mod  # noqa: E402
@@ -183,7 +184,7 @@ class InstallerWindow(Adw.ApplicationWindow):
         else:
             self.recipes = {r.id: r for r in recipe.all_recipes()}
             self.cat = ip.catalog(list(self.recipes.values()))
-            self.extras = ip.load_extras()
+            self.extras = ip.extras_for(ip.load_extras())
             self.policy = ip.load_policy()
             self.extras_on = {e["id"] for e in self.extras if e.get("default")}
             from .. import gpu
@@ -218,7 +219,8 @@ class InstallerWindow(Adw.ApplicationWindow):
         grp = Adw.PreferencesGroup()
         for icon, t, s in [
             ("view-grid-symbolic", "Pick shells, add-ons and apps",
-             "Each one is fetched from its author at a pinned version, with Fedora fixes applied."),
+             "Each one is fetched from its author at a pinned version, with the "
+             "fixes for your distribution applied."),
             ("security-high-symbolic", "Nothing of yours is deleted",
              "When a shell takes over a folder in ~/.config, what was there moves to "
              "~/.config/shell-hub/base and comes back when you switch away."),
@@ -477,17 +479,26 @@ class InstallerWindow(Adw.ApplicationWindow):
         self._build_plan()
         p, d = self.plan, self.plan.deps
         pp = Adw.PreferencesPage()
+        system = distro.label(p.distro)
+        on_arch = p.distro == distro.ARCH
+        has_coprs = bool(p.coprs or p.ignored_coprs)
 
         summ = Adw.PreferencesGroup(title="Summary")
-        for t, n in [("Profiles to set up", len(p.profiles)), ("New COPR repositories", len(p.coprs)),
-                     ("Fedora packages to install", len(p.packages)), ("Flatpaks", len(p.flatpaks)),
-                     ("Built into ~/.local", len([s for s in p.steps if s.kind == "local" and s.argv]))]:
+        rows = [("Profiles to set up", len(p.profiles))]
+        if has_coprs:
+            rows.append(("New COPR repositories", len(p.coprs)))
+        rows.append((f"{system} packages to install", len(p.packages)))
+        if on_arch and p.aur:
+            rows.append(("AUR packages to build", len(p.aur)))
+        rows += [("Flatpaks", len(p.flatpaks)),
+                 ("Built into ~/.local", len([s for s in p.steps if s.kind == "local" and s.argv]))]
+        for t, n in rows:
             r = row(t)
             r.add_suffix(Gtk.Label(label=str(n), css_classes=["dim-label"]))
             summ.add(r)
         pp.add(summ)
 
-        if p.coprs or p.ignored_coprs:
+        if has_coprs:
             g = Adw.PreferencesGroup(title="COPR repositories",
                                      description="Community repos. A new one is limited to the packages "
                                                  "Shell Hub takes from it; ones you already have are not touched.")
@@ -512,11 +523,17 @@ class InstallerWindow(Adw.ApplicationWindow):
             g.add(row(qs.title, qs.detail, lines=4))
             pp.add(g)
         if p.packages:
-            g = Adw.PreferencesGroup(title="Fedora packages",
-                                     description="Packages you already have are left out. dnf skips ones it "
-                                                 "can't find or that conflict with yours; they are listed at the end.")
-            er = row(f"{len(p.packages)} packages", "dnf install --skip-unavailable --skip-broken",
-                     cls=Adw.ExpanderRow)
+            if on_arch:
+                desc = ("Packages you already have are left out. pacman installs the ones in the Arch "
+                        "repos; an AUR package is built with yay or paru, or listed at the end if you "
+                        "have neither.")
+                cmd = "pacman -S --needed"
+            else:
+                desc = ("Packages you already have are left out. dnf skips ones it can't find or that "
+                        "conflict with yours; they are listed at the end.")
+                cmd = "dnf install --skip-unavailable --skip-broken"
+            g = Adw.PreferencesGroup(title=f"{system} packages", description=desc)
+            er = row(f"{len(p.packages)} packages", cmd, cls=Adw.ExpanderRow)
             lab = Gtk.Label(label=" ".join(p.packages), wrap=True, xalign=0, selectable=True,
                             margin_top=10, margin_bottom=10, margin_start=12, margin_end=12)
             lab.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
@@ -713,10 +730,11 @@ class InstallerWindow(Adw.ApplicationWindow):
                 r.add_suffix(badge("manual" if st.argv is None else "skipped", "warning"))
                 g.add(r)
             if missing:
+                tool = "pacman" if (self.plan and self.plan.distro == distro.ARCH) else "dnf"
                 r = row(f"{len(missing)} packages not installed",
-                        "dnf skipped them: not available, or in conflict with packages you have. "
+                        f"{tool} skipped them: not available, or in conflict with packages you have. "
                         + " ".join(missing), lines=4)
-                r.add_suffix(badge("skipped by dnf", "warning"))
+                r.add_suffix(badge(f"skipped by {tool}", "warning"))
                 g.add(r)
             box.append(g)
         if not getattr(self, "uninstalling", False):
@@ -791,22 +809,28 @@ class InstallerWindow(Adw.ApplicationWindow):
         g = Adw.PreferencesGroup(title="Added by the installer",
                                  description="Recorded in ~/.config/shell-hub/installed.json when they were "
                                              "installed. Packages you had before are never in this list, core "
-                                             "packages (Hyprland, Quickshell, Noctalia ...) are kept, and dnf stops "
-                                             "without removing anything if another package still needs one of them.")
+                                             "packages (Hyprland, Quickshell, Noctalia ...) are kept, and "
+                                             + ("pacman stops without removing anything if another package "
+                                                "still needs one of them."
+                                                if distro.current() == distro.ARCH else
+                                                "dnf stops without removing anything if another package "
+                                                "still needs one of them."))
         pk = self.record.get("packages", [])
-        kept = [p for p in pk if ip._match(p, self.policy.keep)]
+        d_now = distro.current()
+        kept = ip.kept_packages(pk, self.policy.keep, d_now)
         removable = [p for p in pk if p not in kept]
         swaps = self.record.get("swaps", [])
-        for key, title, items, extra in [
-                ("packages", "Remove Fedora packages", removable,
-                 f" (kept: {' '.join(kept)})" if kept else ""),
-                ("swaps", "Swap quickshell-git back",
-                 [f"{s.get('to', '?')} -> {s.get('from', '?')}" for s in swaps if isinstance(s, dict)], ""),
-                ("coprs", "Remove COPR repositories", self.record.get("coprs", []), ""),
-                ("flatpaks", "Remove Flatpaks", self.record.get("flatpaks", []), "")]:
-            sr = row(f"{title} ({len(items)})", (" ".join(items) or "none recorded") + extra,
+        items = [("packages", f"Remove {distro.label(d_now)} packages", removable,
+                  f" (kept: {' '.join(kept)})" if kept else ""),
+                 ("swaps", "Swap quickshell-git back",
+                  [f"{s.get('to', '?')} -> {s.get('from', '?')}" for s in swaps if isinstance(s, dict)], "")]
+        if d_now != distro.ARCH:
+            items.append(("coprs", "Remove COPR repositories", self.record.get("coprs", []), ""))
+        items.append(("flatpaks", "Remove Flatpaks", self.record.get("flatpaks", []), ""))
+        for key, title, items_, extra in items:
+            sr = row(f"{title} ({len(items_)})", (" ".join(items_) or "none recorded") + extra,
                      cls=Adw.SwitchRow, lines=3)
-            sr.set_sensitive(bool(items))
+            sr.set_sensitive(bool(items_))
             self.rm_switch[key] = sr
             g.add(sr)
         if self.record.get("local"):
@@ -817,10 +841,10 @@ class InstallerWindow(Adw.ApplicationWindow):
 
     def _confirm_uninstall(self):
         on = {k: sr.get_active() for k, sr in self.rm_switch.items()}
-        pk = self.record.get("packages", []) if on["packages"] else []
-        sw_ = self.record.get("swaps", []) if on["swaps"] else []
-        cp = self.record.get("coprs", []) if on["coprs"] else []
-        fp = self.record.get("flatpaks", []) if on["flatpaks"] else []
+        pk = self.record.get("packages", []) if on.get("packages") else []
+        sw_ = self.record.get("swaps", []) if on.get("swaps") else []
+        cp = self.record.get("coprs", []) if on.get("coprs") else []
+        fp = self.record.get("flatpaks", []) if on.get("flatpaks") else []
         installed = None
         if pk or sw_:
             from .. import deps

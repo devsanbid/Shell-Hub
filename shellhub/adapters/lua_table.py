@@ -101,8 +101,9 @@ def dump(path: str | Path) -> object:
         res = subprocess.run(["lua", "-E", "-e", DUMP], capture_output=True, text=True, timeout=10,
                              env={**os.environ, "SHELLHUB_LUA_FILE": str(path)})
     except FileNotFoundError:
-        # not in a default Fedora install (rpm needs only lua-libs)
-        raise ValueError("the `lua` command is needed to read Lua settings files: sudo dnf install lua") from None
+        from .. import distro
+        how = ("sudo pacman -S lua" if distro.current() == distro.ARCH else "sudo dnf install lua")
+        raise ValueError(f"the `lua` command is needed to read Lua settings files: {how}") from None
     except subprocess.TimeoutExpired:
         raise ValueError(f"lua took too long to load {Path(path).name}") from None
     if res.returncode != 0:

@@ -25,6 +25,7 @@ import threading
 import time
 from pathlib import Path
 
+from .. import distro
 from .. import installer_plan as ip
 from .. import paths
 
@@ -164,11 +165,12 @@ class Runner:
 
     def _report_missing(self, after: set[str]):
         # only the install's own steps ("dnf-remove"/"swap-back:" of an uninstall are not)
-        if not any(self.results.get(sid) in ("ok", "fail") for sid in ("dnf", "quickshell-git")):
+        if not any(self.results.get(sid) in ("ok", "fail") for sid in ("dnf", "aur", "quickshell-git")):
             return
         self.missing = ip.missing_after(self.plan, after)
         if self.missing:
-            self._log(f"\n== Not installed ({len(self.missing)}): dnf skipped these (not available, or in "
+            tool = "pacman" if self.plan.distro == distro.ARCH else "dnf"
+            self._log(f"\n== Not installed ({len(self.missing)}): {tool} skipped these (not available, or in "
                       f"conflict with what you have):\n{' '.join(self.missing)}\n")
 
     def _run_user(self, s: ip.Step):

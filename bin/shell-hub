@@ -3,4 +3,11 @@
 # -P: don't put the current folder on sys.path (`python3 -m` does by default),
 # so a stray shellhub/ or json.py where you run it from can't be imported.
 here="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
-PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}" exec python3 -P -m shellhub.cli "$@"
+# Prefer the interpreter that can import PyGObject: on Arch the GUI needs the
+# system Python (pacman installs python-gobject for /usr/bin/python3), while a
+# version manager's shim (mise, pyenv, asdf) may come first on PATH without it.
+py=python3
+if ! "$py" -c 'import gi' >/dev/null 2>&1 && /usr/bin/python3 -c 'import gi' >/dev/null 2>&1; then
+  py=/usr/bin/python3
+fi
+PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}" exec "$py" -P -m shellhub.cli "$@"

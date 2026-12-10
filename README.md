@@ -1,8 +1,8 @@
 # Shell Hub
 
-Switch between Hyprland shells and dotfiles on Fedora without logging out,
-change their options and keybinds from one settings window, and install them
-all with one installer.
+Switch between Hyprland shells and dotfiles on Fedora or Arch Linux / Omarchy
+without logging out, change their options and keybinds from one settings
+window, and install them all with one installer.
 
 <!-- Showcase video. To make it play here: edit this file on GitHub, drag
 ~/Videos/shell-hub-showcase-v3-github.mp4 onto this spot, and GitHub inserts
@@ -16,13 +16,14 @@ Each recipe downloads the author's own repository at a fixed commit, and
 Shell Hub's patches are applied on your PC. Anime content (wallpapers,
 characters, booru and waifu features) is taken out of every shell.
 
-> **Status:** work in progress. Fedora 45 and Hyprland 0.57 (Lua config) only.
-> Many shells have been switched to live, but expect rough edges.
+> **Status:** work in progress. Fedora 45 and Arch Linux / Omarchy with
+> Hyprland 0.57 (Lua config). Many shells have been switched to live, but
+> expect rough edges.
 
 ## Install
 
-You need Fedora with Hyprland, and you run the installer from inside your
-graphical session.
+You need Fedora or Arch Linux / Omarchy with Hyprland, and you run the
+installer from inside your graphical session.
 
 ```bash
 git clone https://github.com/Snowblind019/Shell-Hub.git
@@ -32,6 +33,12 @@ cd Shell-Hub
 ./install.sh --uninstall   # remove the profiles and packages it added
 ```
 
+On Arch, recipes' Fedora package names are translated to Arch and AUR names
+(`data/arch_packages.toml`): repo packages are installed with `pacman`, and AUR
+packages are built with `yay` or `paru` as your user. Without a helper the AUR
+packages are listed as manual, not silently dropped. COPRs do not exist on
+Arch, so that step is skipped.
+
 Shell Hub doesn't ship wallpapers. Each shell takes its picture from your
 wallpaper folder (`~/Pictures/Wallpapers` by default, changeable in the
 settings center). For a starter set, see
@@ -40,8 +47,8 @@ settings center). For a starter set, see
 `install.sh` installs only what the installer window needs to open (Python
 GObject, GTK 4, libadwaita, git, patch, lua). You choose everything else in
 the window: which shells, add-ons and extra apps to install, and your graphics
-card. Then it installs their dependencies from Fedora, COPR or the author's
-source.
+card. Then it installs their dependencies from Fedora (dnf/COPR) or Arch
+(pacman/AUR) or the author's source.
 
 ## Features
 

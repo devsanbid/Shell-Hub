@@ -11,6 +11,11 @@
 # Undo:             rm -rf ~/.local/include/cava ~/.local/lib64/libcava.so \
 #                          ~/.local/lib64/pkgconfig/libcava.pc
 set -euo pipefail
+if ! command -v dnf >/dev/null 2>&1; then
+  echo "This unpacks Fedora's libcava-devel. On Arch, the AUR libcava package already ships" >&2
+  echo "the headers and pkg-config file, so there is nothing to unpack." >&2
+  exit 1
+fi
 [ -e /usr/lib64/libcava.so.0 ] || { echo "Install libcava first (tools/install-deps.sh does)." >&2; exit 1; }
 
 work="$(mktemp -d)"
