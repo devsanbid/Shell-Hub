@@ -9,6 +9,7 @@
   shell-hub setup [--undo]        common layer, ~/.local/bin link, session tweaks
   shell-hub deps <id>... [--fmt dnf|json]   Dependencies (Fedora, or Arch on Arch)
   shell-hub install [--dry-run] [--uninstall]   GUI installer (libadwaita)
+  shell-hub install --cli [id ...] [--all]      terminal installer: prints and runs every command
   shell-hub plugin list|status|build|on|off|remove <id>   Hyprland plugins (data/plugins.toml)
   shell-hub wallpaper use shells|<app>   who draws the wallpaper (data/wallpaper_engines.toml)
 """
@@ -17,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 
 from . import paths, recipe, stage as stage_mod, switch as sw
 
@@ -159,6 +161,14 @@ def cmd_deps(a):
 
 
 def cmd_install(a):
+    if getattr(a, "cli", False):
+        from . import terminal_install
+        if a.recipes:
+            paths.RECIPES = Path(a.recipes).resolve()
+        return terminal_install.run(
+            ids=a.ids, all_shells=a.all, yes=a.yes, dry_run=a.dry_run,
+            gpu=a.gpu, extras=a.extras, no_extras=a.no_extras,
+            no_setup=a.no_setup, uninstall=a.uninstall)
     from .gui import installer
     return installer.run(dry_run=a.dry_run, uninstall=a.uninstall, recipes=a.recipes)
 
@@ -318,8 +328,18 @@ def main(argv=None):
     x.set_defaults(fn=cmd_setup)
     x = s.add_parser("addon"); x.add_argument("action", choices=["enable", "disable"]); x.add_argument("id")
     x.add_argument("--profile"); x.set_defaults(fn=cmd_addon)
-    x = s.add_parser("install"); x.add_argument("--dry-run", action="store_true")
+    x = s.add_parser("install", help="install shells, add-ons and apps (GUI by default)")
+    x.add_argument("--dry-run", action="store_true")
     x.add_argument("--uninstall", action="store_true"); x.add_argument("--recipes", help=argparse.SUPPRESS)
+    x.add_argument("--cli", "--terminal", dest="cli", action="store_true",
+                   help="run in this terminal: list/choose recipes, print the plan and every command")
+    x.add_argument("ids", nargs="*", help="CLI: recipe ids to install (no ids: ask)")
+    x.add_argument("--all", action="store_true", help="CLI: every shell/rice/profile")
+    x.add_argument("-y", "--yes", action="store_true", help="CLI: do not ask to confirm the plan")
+    x.add_argument("--gpu", help="CLI: nvidia, amd, intel or detect")
+    x.add_argument("--extras", help="CLI: extra ids to turn on (comma separated, or all)")
+    x.add_argument("--no-extras", action="store_true", help="CLI: install no base extras")
+    x.add_argument("--no-setup", action="store_true", help="CLI: skip shell-hub setup at the end")
     x.set_defaults(fn=cmd_install)
     x = s.add_parser("deps"); x.add_argument("ids", nargs="*"); x.add_argument("--all", action="store_true")
     x.add_argument("--fmt", default="dnf", choices=["dnf", "json", "script"]); x.set_defaults(fn=cmd_deps)

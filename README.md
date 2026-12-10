@@ -29,8 +29,21 @@ installer from inside your graphical session.
 git clone https://github.com/Snowblind019/Shell-Hub.git
 cd Shell-Hub
 ./install.sh               # GUI installer (asks for your password once)
+./install.sh --cli         # terminal installer: choose recipes, see every command
 ./install.sh --dry-run     # show every command instead of running it
 ./install.sh --uninstall   # remove the profiles and packages it added
+```
+
+The terminal installer is handy over SSH, in a VM, or when you want the log in
+front of you. It lists the shells, add-ons and apps, then prints the whole plan
+(packages, AUR builds, every command) before asking to run it. Root steps go
+through one `sudo` prompt; user steps (AUR, staging) stream their output.
+
+```bash
+./install.sh --cli                       # ask which recipes
+./install.sh --cli caelestia             # one shell, no menu
+./install.sh --cli --all -y              # every shell, no questions
+./install.sh --cli caelestia --dry-run    # print the plan, run nothing
 ```
 
 On Arch, recipes' Fedora package names are translated to Arch and AUR names

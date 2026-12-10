@@ -469,10 +469,17 @@ def system_addon(r: Recipe) -> bool:
 
 
 def stageable(r: Recipe) -> bool:
-    """Gets a profile in the store: has an upstream and something to copy."""
+    """Gets a profile in the store: has an upstream and something to copy.
+
+    A shell that ships as a system package (Caelestia, Noctalia) has no files
+    to copy, but its [hypr] base still gets the generic layer and binds; it
+    must be staged too, or the installer would install it without ever
+    offering a switch.
+    """
     if r.data.get("adopt") or not r.data.get("upstream") or system_addon(r):
         return False
-    return bool(r.files) or r.hypr.get("format", "none") != "none"
+    return (bool(r.files) or r.hypr.get("format", "none") != "none"
+            or bool(r.hypr.get("base")))
 
 
 # Root half of a COPR step: enable, limit with includepkgs, and limit (or

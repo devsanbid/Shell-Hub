@@ -9,7 +9,9 @@ called from the worker thread with events (wrap it in GLib.idle_add):
 Privileged steps go through ONE `pkexec /usr/bin/bash <script>` (run where the
 first of them is; the plan keeps them together; an absolute path, so pkexec
 never picks a `bash` from your PATH); the script prints STEP_MARK lines
-that are mapped back to rows. Everything else runs as the user, never root.
+that are mapped back to rows. A terminal run (`terminal=True`) uses
+`sudo bash` instead, so the password is asked for on the terminal. Everything
+else runs as the user, never root.
 Cancel stops the current user command, and makes the root script skip its
 remaining steps (it checks a cancel file before each one; a running dnf
 can't be signalled by the user). A dry run starts no process at all.
@@ -67,13 +69,19 @@ def write_root_script(plan: ip.Plan, workdir: Path | None = None) -> tuple[Path,
 class Runner:
     def __init__(self, plan: ip.Plan, emit, *, dry_run: bool, script: Path | None = None,
                  cancel_file: Path | None = None, record=None, dry_delay: float = 0.15,
-                 installed=None):
+                 installed=None, terminal: bool = False):
         self.plan, self.emit, self.dry = plan, emit, dry_run
         self.script, self.cancel_file = script, cancel_file
         self.record = record            # callable(done_ids:set, before:set, after:set) or None
         self.dry_delay = dry_delay
+        self.terminal = terminal
         self.installed = installed or _installed   # () -> set of package names (tests swap it)
-        self.root_cmd = ["pkexec", "/usr/bin/bash"]  # tests run the script with plain bash
+        self.root_cmd = (["sudo", "bash"] if terminal
+                         else ["pkexec", "/usr/bin/bash"])  # tests run the script with plain bash
+        self.env = ip.env_with_project(paths.PROJECT)
+        if terminal:
+            # The terminal has a tty: sudo asks there, without a graphical dialog.
+            self.env.pop("SUDO_ASKPASS", None)
         self.canceled = False
         self._proc: subprocess.Popen | None = None
         self.results: dict[str, str] = {}
@@ -87,6 +95,10 @@ class Runner:
 
     def running(self) -> bool:
         return bool(self.thread and self.thread.is_alive())
+
+    def run(self):
+        """Run on this thread (the terminal installer: output is a stream)."""
+        self._run_safe()
 
     def _run_safe(self):
         """_run, but an unexpected error still ends with a "done" event (the
@@ -190,9 +202,10 @@ class Runner:
             return
         try:
             p = subprocess.Popen(s.argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                 stdin=subprocess.DEVNULL, text=True, errors="replace", bufsize=1,
-                                 cwd=str(paths.HOME), start_new_session=True,
-                                 env=ip.env_with_project(paths.PROJECT))
+                                 stdin=None if self.terminal else subprocess.DEVNULL,
+                                 text=True, errors="replace", bufsize=1,
+                                 cwd=str(paths.HOME), start_new_session=not self.terminal,
+                                 env=self.env)
         except OSError as e:
             self._log(f"cannot run: {e}\n")
             self._set(s.id, "fail")
@@ -217,7 +230,9 @@ class Runner:
                 self._set(s.id, "skip")
             return
         argv = [*self.root_cmd, str(self.script)]
-        self._log(f"\n== Privileged steps ({len(group)}), one password prompt\n$ {' '.join(argv)}\n")
+        self._log(f"\n== Privileged steps ({len(group)}), one password prompt\n")
+        if self.script:
+            self._log(f"$ {' '.join(argv)}\n")
         if self.dry:
             for s in group:
                 if self.canceled:
@@ -235,9 +250,11 @@ class Runner:
             return
         try:
             p = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                 stdin=subprocess.DEVNULL, text=True, errors="replace", bufsize=1)
+                                 stdin=None if self.terminal else subprocess.DEVNULL,
+                                 text=True, errors="replace", bufsize=1)
         except OSError as e:
-            self._log(f"cannot run pkexec: {e}\n")
+            name = "sudo" if self.terminal else "pkexec"
+            self._log(f"cannot run {name}: {e}\n")
             for s in group:
                 self._set(s.id, "fail")
             return
