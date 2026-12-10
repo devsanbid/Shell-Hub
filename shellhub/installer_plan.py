@@ -728,9 +728,9 @@ def build_plan(recipes: list[Recipe], extras: list[dict], *, have: set[str] = fr
     if aur_packages:
         if helper:
             steps.append(Step("aur", f"Install {len(aur_packages)} AUR packages",
-                              [helper, "-S", "--needed", "--noconfirm", *aur_packages],
+                              [helper, "-S", "--needed", "--noconfirm", "--sudoloop", *aur_packages],
                               detail=", ".join(aur_packages), kind="aur",
-                              summary=f"{helper} -S --needed --noconfirm {shlex.join(aur_packages)}"))
+                              summary=f"{helper} -S --needed --noconfirm --sudoloop {shlex.join(aur_packages)}"))
         else:
             left_out.update({p: "AUR package: install yay or paru (or build it by hand)"
                              for p in aur_packages if p not in left_out})
@@ -1061,4 +1061,10 @@ def env_with_project(project: Path | None = None) -> dict:
     env = dict(os.environ)
     root = str(project or paths.PROJECT)
     env["PYTHONPATH"] = root + (":" + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+    # The GUI runs user steps without a terminal, so sudo (yay/paru installing
+    # an AUR package) cannot read a password from one. A graphical askpass
+    # dialog is used instead; a terminal run keeps sudo's own prompt.
+    askpass = Path(root) / "tools" / "askpass.sh"
+    if askpass.is_file():
+        env.setdefault("SUDO_ASKPASS", str(askpass))
     return env

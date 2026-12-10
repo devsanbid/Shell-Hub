@@ -48,7 +48,8 @@ settings center). For a starter set, see
 GObject, GTK 4, libadwaita, git, patch, lua). You choose everything else in
 the window: which shells, add-ons and extra apps to install, and your graphics
 card. Then it installs their dependencies from Fedora (dnf/COPR) or Arch
-(pacman/AUR) or the author's source.
+(pacman/AUR) or the author's source. When it finishes, use **Switch to** on the
+Done page (or `shell-hub switch <id>`) to start the shell you installed.
 
 ## Features
 

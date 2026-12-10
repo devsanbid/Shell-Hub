@@ -702,7 +702,11 @@ class InstallerWindow(Adw.ApplicationWindow):
 
     def _done_page(self):
         s = self.summary
-        failed, ok, skipped = s["failed"], s["ok"], s["skipped"]
+        failed, ok = s["failed"], s["ok"]
+        # A "manual" step (argv is None) is an instruction, never a failure:
+        # the installer leaves source builds and third-party tools to you.
+        manual = [st for st in s["skipped"] if st.argv is None]
+        skipped = [st for st in s["skipped"] if st.argv is not None]
         if s["canceled"]:
             icon, title = "process-stop-symbolic", "Canceled"
         elif failed:
@@ -712,11 +716,17 @@ class InstallerWindow(Adw.ApplicationWindow):
         missing = s.get("missing", [])
         if missing and not failed and not s["canceled"]:
             icon, title = "dialog-warning-symbolic", "Finished, some packages were skipped"
-        desc = f"{len(ok)} steps done, {len(failed)} failed, {len(skipped)} skipped."
+        desc = f"{len(ok)} steps done, {len(failed)} failed"
+        if skipped:
+            desc += f", {len(skipped)} skipped"
+        desc += "."
+        if manual:
+            desc += (f" {len(manual)} optional source builds were left to you "
+                     "(not needed for switching; listed below).")
         if missing:
             desc += f" {len(missing)} packages were not installed."
         if s.get("dry_run"):
-            desc += " This was a dry run: nothing was changed."
+            desc += " This was a dry run: nothing was changed, so nothing was installed or switched."
         sp = Adw.StatusPage(icon_name=icon, title=title, description=desc)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
         if failed or skipped or missing:
@@ -727,7 +737,7 @@ class InstallerWindow(Adw.ApplicationWindow):
                 g.add(r)
             for st in skipped:
                 r = row(st.title, st.detail or "skipped", lines=2)
-                r.add_suffix(badge("manual" if st.argv is None else "skipped", "warning"))
+                r.add_suffix(badge("skipped", "warning"))
                 g.add(r)
             if missing:
                 tool = "pacman" if (self.plan and self.plan.distro == distro.ARCH) else "dnf"
@@ -736,6 +746,18 @@ class InstallerWindow(Adw.ApplicationWindow):
                         + " ".join(missing), lines=4)
                 r.add_suffix(badge(f"skipped by {tool}", "warning"))
                 g.add(r)
+            box.append(g)
+        if manual:
+            g = Adw.PreferencesGroup(
+                title="Optional manual builds",
+                description="Source builds and third-party tools the installer leaves to you. "
+                            "They are not needed to switch between shells; the log on the "
+                            "previous page has the exact commands.")
+            er = row(f"{len(manual)} manual builds", "source builds and third-party tools",
+                     cls=Adw.ExpanderRow)
+            for st in manual:
+                er.add_row(row(st.title, st.detail or st.command, lines=3))
+            g.add(er)
             box.append(g)
         if not getattr(self, "uninstalling", False):
             g = Adw.PreferencesGroup(title="Next")
