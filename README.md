@@ -22,8 +22,9 @@ characters, booru and waifu features) is taken out of every shell.
 
 ## Install
 
-You need Fedora or Arch Linux / Omarchy with Hyprland, and you run the
-installer from inside your graphical session.
+You need Fedora or Arch Linux / Omarchy. On an existing desktop the installer
+opens a window; on a fresh Arch install (or over SSH) it runs in the terminal,
+so you can install Hyprland and the shells from a TTY with no desktop yet.
 
 ```bash
 git clone https://github.com/Snowblind019/Shell-Hub.git
@@ -34,8 +35,8 @@ cd Shell-Hub
 ./install.sh --uninstall   # remove the profiles and packages it added
 ```
 
-The terminal installer is handy over SSH, in a VM, or when you want the log in
-front of you. It lists the shells, add-ons and apps, then prints the whole plan
+The terminal installer is handy over SSH, in a VM, or on a fresh Arch install
+from a TTY. It lists the shells, add-ons and apps, then prints the whole plan
 (packages, AUR builds, every command) before asking to run it. Root steps go
 through one `sudo` prompt; user steps (AUR, staging) stream their output.
 
@@ -48,21 +49,23 @@ through one `sudo` prompt; user steps (AUR, staging) stream their output.
 
 On Arch, recipes' Fedora package names are translated to Arch and AUR names
 (`data/arch_packages.toml`): repo packages are installed with `pacman`, and AUR
-packages are built with `yay` or `paru` as your user. Without a helper the AUR
-packages are listed as manual, not silently dropped. COPRs do not exist on
-Arch, so that step is skipped.
+packages are built with `yay` or `paru` as your user. COPRs do not exist on
+Arch, so that step is skipped. When neither helper is installed, `install.sh`
+builds `yay-bin` from the AUR first (it also installs `base-devel` and `git`,
+which the builds need), so a fresh Arch needs no manual preparation.
 
 Shell Hub doesn't ship wallpapers. Each shell takes its picture from your
 wallpaper folder (`~/Pictures/Wallpapers` by default, changeable in the
 settings center). For a starter set, see
 [Snowblind019/Wallpapers](https://github.com/Snowblind019/Wallpapers).
 
-`install.sh` installs only what the installer window needs to open (Python
-GObject, GTK 4, libadwaita, git, patch, lua). You choose everything else in
-the window: which shells, add-ons and extra apps to install, and your graphics
-card. Then it installs their dependencies from Fedora (dnf/COPR) or Arch
-(pacman/AUR) or the author's source. When it finishes, use **Switch to** on the
-Done page (or `shell-hub switch <id>`) to start the shell you installed.
+`install.sh` installs only what the installer itself needs (Python, git,
+patch; on a desktop also Python GObject, GTK 4, libadwaita and lua; on Arch
+base-devel and, if missing, yay-bin). You choose everything else: which
+shells, add-ons and extra apps to install, and your graphics card. Then it
+installs their dependencies from Fedora (dnf/COPR) or Arch (pacman/AUR) or the
+author's source. When it finishes, use **Switch to** on the Done page (or
+`shell-hub switch <id>`) to start the shell you installed.
 
 ## Features
 

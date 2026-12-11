@@ -6,7 +6,9 @@
 #   default               ticked when the installer opens
 #   dnf, copr             merged with the recipes' [deps] (same shape)
 #   root = [[argv], ...]  extra commands for the one pkexec script (idempotent)
-#   user = [[argv], ...]  extra user-level commands ("~" is expanded)
+#   user = [[argv], ...]  extra user-level commands ("~" is expanded), first
+#   after = [[argv], ...] extra user-level commands that need the packages
+#                         installed first ("{cli}" is the shell-hub command)
 
 [[extra]]
 id = "hyprland"
@@ -37,7 +39,9 @@ id = "flathub"
 title = "Flathub for your user"
 subtitle = "Adds the Flathub remote for --user installs (needed by apps that ship as Flatpaks)"
 default = true
-user = [["flatpak", "remote-add", "--user", "--if-not-exists", "flathub", "https://dl.flathub.org/repo/flathub.flatpakrepo"]]
+# After the packages: flatpak may only be installed by this run. Skipped with a
+# note when nothing asked for flatpak, instead of failing the install.
+after = [["bash", "-c", "command -v flatpak >/dev/null 2>&1 || { echo 'shell-hub: flatpak is not installed; the Flathub remote was not added' >&2; exit 0; }; exec flatpak remote-add --user --if-not-exists flathub \"$1\"", "shellhub-flathub", "https://dl.flathub.org/repo/flathub.flatpakrepo"]]
 
 [[extra]]
 id = "rpmfusion"

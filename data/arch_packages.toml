@@ -13,6 +13,9 @@
 #   aur       Arch names that are only in the AUR: installed with yay or paru
 #             as you (never as root); without one of them they are listed as
 #             manual, not silently dropped.
+#   [conflicts]  AUR package -> repo packages it replaces. When a recipe asks
+#             for the AUR package, the repo package must not be installed in
+#             the same run: pacman refuses a transaction that installs both.
 #
 # Checked against the Arch/Omarchy repos and the AUR on 2026-12-10.
 
@@ -25,11 +28,22 @@ aur = [
   "libastal-4-git", "libastal-git", "libastal-gjs-git", "libastal-io-git", "libcava",
   "libinput-gestures", "luciole-git", "montserrat-ttf", "mpvpaper", "noctalia-greeter-git",
   "oh-my-posh", "otf-space-grotesk", "python-materialyoucolor", "python-pulsectl",
-  "pyprland", "qt6ct-kde", "quickemu", "skwd-deck", "skwd-paper", "skwd-wall-v2",
-  "swaylock-effects", "timg", "ttf-google-sans-flex-variable", "ttf-league-gothic",
-  "ttf-material-icons-git", "ttf-readex-pro", "ttf-rubik", "ttf-rubik-vf", "ttf-twemoji",
-  "vicinae", "wallust", "waypaper", "wget2", "wl-screenrec", "wlogout", "xfce-polkit",
+  "pyprland", "qt6ct-kde", "quickshell-git", "quickemu", "skwd-deck", "skwd-paper",
+  "skwd-wall-v2", "swaylock-effects", "timg", "ttf-google-sans-flex-variable",
+  "ttf-league-gothic", "ttf-material-icons-git", "ttf-readex-pro", "ttf-rubik",
+  "ttf-rubik-vf", "ttf-twemoji", "vicinae", "wallust", "waypaper", "wget2",
+  "wl-screenrec", "wlogout", "xfce-polkit",
 ]
+
+# AUR package -> repo packages it ships/provides: installing both in one
+# transaction is a conflict, so the repo one is left out instead.
+[conflicts]
+"montserrat-ttf" = ["ttf-montserrat"]
+"noctalia-greeter-git" = ["noctalia-greeter"]
+"qt6ct-kde" = ["qt6ct"]
+"swaylock-effects" = ["swaylock"]
+"ttf-material-icons-git" = ["ttf-material-icons"]
+
 
 [rename]
 # --- core desktop / Hyprland stack

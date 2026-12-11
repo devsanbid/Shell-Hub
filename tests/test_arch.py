@@ -63,6 +63,13 @@ RECIPES = {
                 { repo = "celestelove/caelestia", packages = ["caelestia-shell"] }]
         flatpak = ["org.example.App"]
     """,
+    "conflicting": """
+        name = "Conflicting deps"
+        group = "shell"
+        upstream = "x/conflicting"
+        [deps]
+        dnf = ["fish", "swaylock", "swaylock-effects", "qt6ct", "qt6ct-kde"]
+    """,
 }
 
 POLICY = ip.Policy(
@@ -183,25 +190,45 @@ class PlanTest(Base):
         au = self.step(p, "aur")
         self.assertIsNotNone(au)
         self.assertFalse(au.privileged)
-        self.assertEqual(au.argv[:4], ["yay", "-S", "--needed", "--noconfirm"])
+        self.assertEqual(au.argv[:4], ["bash", "-c", ip.AUR_INSTALL_SH, "shellhub-aur"])
+        self.assertIn("yay", au.argv)
         self.assertIn("libcava", au.argv)
         self.assertIn("libastal-4-git", au.argv)
 
         qs = self.step(p, "quickshell-git")
         self.assertIsNotNone(qs)
-        self.assertEqual(qs.argv[:4], ["pacman", "-S", "--needed", "--noconfirm"])
+        self.assertFalse(qs.privileged)
+        self.assertEqual(qs.argv[:5], ["yay", "-S", "--needed", "--noconfirm", "--sudoloop"])
+        self.assertEqual(qs.argv[-1], "quickshell-git")
 
     def test_quickshell_swap_removes_the_old_package_first(self):
         p = self.plan(have={"quickshell"}, aur_helper="yay")
         qs = self.step(p, "quickshell-git")
         self.assertIsNotNone(qs)
-        self.assertTrue(qs.privileged)
+        self.assertFalse(qs.privileged)
         self.assertEqual(qs.argv[:5], ["bash", "-c", ip.PACMAN_SWAP_SH, "shellhub-swap", "quickshell"])
-        self.assertEqual(qs.argv[5:8], ["pacman", "-S", "--needed"])
+        self.assertEqual(qs.argv[5:9], ["yay", "-S", "--needed", "--noconfirm"])
         self.assertEqual(qs.argv[-1], "quickshell-git")
         self.assertEqual(p.quickshell["action"], "swap")
         self.assertNotIn("quickshell", p.packages)
         self.assertNotIn("quickshell-git", p.packages)
+        self.assertIn("-Rdd", ip.PACMAN_SWAP_SH)       # omarchy depends on quickshell
+        self.assertIn("sudo", ip.PACMAN_SWAP_SH)       # this step runs as the user
+
+    def test_aur_package_replaces_the_repo_package_it_provides(self):
+        r = recipe.load("conflicting")
+        p = ip.build_plan([r], [], home=self.home, cache=self.dir / "cache",
+                          project=self.dir / "proj", policy=POLICY,
+                          distro_name=distro.ARCH, aur_helper="yay")
+        self.assertNotIn("swaylock", p.packages)
+        self.assertNotIn("qt6ct", p.packages)
+        self.assertIn("swaylock-effects", p.aur)
+        self.assertIn("qt6ct-kde", p.aur)
+        self.assertIn("swaylock", p.left_out)
+        self.assertIn("swaylock-effects", p.left_out["swaylock"])
+        repo = self.step(p, "dnf").argv
+        self.assertNotIn("swaylock", repo)
+        self.assertNotIn("qt6ct", repo)
 
     def test_aur_left_out_without_a_helper(self):
         p = self.plan(aur_helper="")
@@ -214,6 +241,88 @@ class PlanTest(Base):
         self.assertEqual(p.distro, distro.FEDORA)
         dnf = self.step(p, "dnf")
         self.assertEqual(dnf.argv[:5], ["dnf", "install", "-y", "--skip-unavailable", "--skip-broken"])
+
+
+class SwapScriptTest(unittest.TestCase):
+    """PACMAN_SWAP_SH against fake pacman/sudo: the removal must skip the
+    dependency check (-Rdd) and the old package must come back if the install
+    fails."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.bin = self.dir / "bin"
+        self.bin.mkdir()
+        self.log = self.dir / "log"
+        self.log.write_text("")
+        (self.bin / "sudo").write_text('#!/usr/bin/env bash\n[ "${1:-}" = "--" ] && shift\nexec "$@"\n')
+        (self.bin / "pacman").write_text(
+            '#!/usr/bin/env bash\necho "pacman $*" >> "$LOG"\ncase "${1:-}" in\n'
+            '  -Q|-Rdd|-S) exit 0 ;;\nesac\nexit 0\n')
+        for f in self.bin.iterdir():
+            f.chmod(0o755)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_swap(self, install):
+        import subprocess
+        env = dict(os.environ, PATH=f"{self.bin}:{os.environ['PATH']}", LOG=str(self.log))
+        r = subprocess.run(["bash", "-c", ip.PACMAN_SWAP_SH, "shellhub-swap", "quickshell", *install],
+                           env=env, capture_output=True, text=True)
+        return r, self.log.read_text()
+
+    def test_removes_with_rdd_and_installs(self):
+        r, log = self.run_swap(["true"])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("pacman -Rdd --noconfirm -- quickshell", log)
+        self.assertNotIn("-R --", log)
+        self.assertNotIn("pacman -S ", log)
+
+    def test_puts_the_old_package_back_when_the_install_fails(self):
+        r, log = self.run_swap(["false"])
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("pacman -Rdd --noconfirm -- quickshell", log)
+        self.assertIn("pacman -S --needed --noconfirm -- quickshell", log)
+
+
+class AurInstallScriptTest(unittest.TestCase):
+    """AUR_INSTALL_SH: one failing package must not stop the others."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.helper = self.dir / "yay"
+        self.log = self.dir / "log"
+        self.log.write_text("")
+        self.helper.write_text(textwrap.dedent("""\
+            #!/usr/bin/env bash
+            echo "yay $*" >> "$LOG"
+            pkgs=(); seen=0
+            for a in "$@"; do
+              [ "$a" = "--" ] && { seen=1; continue; }
+              [ "$seen" -eq 1 ] && pkgs+=("$a")
+            done
+            [ ${#pkgs[@]} -gt 1 ] && exit 1
+            [ "${pkgs[0]:-}" = "bad" ] && exit 1
+            exit 0
+        """))
+        self.helper.chmod(0o755)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_falls_back_to_one_package_at_a_time(self):
+        import subprocess
+        env = dict(os.environ, LOG=str(self.log))
+        r = subprocess.run(["bash", "-c", ip.AUR_INSTALL_SH, "shellhub-aur",
+                            str(self.helper), "good", "bad"], env=env,
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("good bad", self.log.read_text())     # the combined try
+        self.assertIn("yay -S --needed --noconfirm --sudoloop -- good", self.log.read_text())
+        self.assertIn("yay -S --needed --noconfirm --sudoloop -- bad", self.log.read_text())
+        self.assertIn("bad", r.stderr)
 
 
 class UninstallTest(Base):

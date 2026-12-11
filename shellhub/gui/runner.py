@@ -79,8 +79,9 @@ class Runner:
         self.root_cmd = (["sudo", "bash"] if terminal
                          else ["pkexec", "/usr/bin/bash"])  # tests run the script with plain bash
         self.env = ip.env_with_project(paths.PROJECT)
-        if terminal:
-            # The terminal has a tty: sudo asks there, without a graphical dialog.
+        if terminal and not os.environ.get("SUDO_ASKPASS"):
+            # The terminal has a tty: sudo asks there, without a graphical
+            # dialog. An explicit SUDO_ASKPASS wins (unattended runs).
             self.env.pop("SUDO_ASKPASS", None)
         self.canceled = False
         self._proc: subprocess.Popen | None = None
@@ -141,23 +142,22 @@ class Runner:
 
     def _run(self):
         before: set[str] = set()
-        after: set[str] = set()
         steps = self.plan.steps
         group = [s for s in steps if s.privileged]
         root_done = False
+        if not self.dry:
+            before = self.installed()
         for s in steps:
             if s.privileged:
                 if root_done:
                     continue            # already ran with the others
                 root_done = True
-                if not self.dry:
-                    before = self.installed()
                 self._run_root(group)
-                if not self.dry:
-                    after = self.installed()
-                    self._report_missing(after)
                 continue
             self._run_user(s)
+        after = self.installed() if not self.dry else set()
+        if not self.dry:
+            self._report_missing(after)
         done = {k for k, v in self.results.items() if v == "ok"}
         if self.record and not self.dry:
             try:

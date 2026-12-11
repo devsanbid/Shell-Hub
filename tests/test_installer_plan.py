@@ -218,7 +218,7 @@ class PlanTest(Base):
         priv = [i for i, s in enumerate(p.steps) if s.privileged]
         self.assertEqual(priv, list(range(priv[0], priv[-1] + 1)))
         self.assertEqual(kinds[-1], "setup")
-        order = ["copr", "quickshell", "dnf", "local", "flatpak", "stage", "setup"]
+        order = ["copr", "dnf", "quickshell", "local", "flatpak", "stage", "setup"]
         idx = [kinds.index(k) for k in order]
         self.assertEqual(idx, sorted(idx), kinds)
         self.assertFalse(self.step(p, "setup").privileged)       # setup runs as the user
@@ -840,7 +840,9 @@ class AllShellsTest(unittest.TestCase):
         self.assertFalse(set(pol.rename) & set(p.packages))
         kinds = [s.kind for s in p.steps]
         self.assertLess(max(i for i, k in enumerate(kinds) if k == "copr"), kinds.index("quickshell"))
-        self.assertLess(kinds.index("quickshell"), kinds.index("dnf"))
+        # after the main install: quickshell-git builds against those packages,
+        # and its install has to be in place before the AUR step
+        self.assertLess(kinds.index("dnf"), kinds.index("quickshell"))
         self.assertEqual(kinds[-1], "setup")
         self.assertTrue(all(s.argv is None for s in p.steps if s.kind == "local"))   # notes only today
         for s in p.steps:                       # nothing in the user's home runs as root

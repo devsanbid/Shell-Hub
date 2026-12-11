@@ -527,13 +527,49 @@ exec "$@"
 """
 
 # Arch: quickshell and quickshell-git conflict, so a swap is a removal
-# followed by the install in one transaction. Args: old-package install-argv...
+# followed by the install. `pacman -R` refuses because another package (on
+# Omarchy, `omarchy`) depends on quickshell; -Rdd skips that check because the
+# replacement provides the old name. If the install fails, the old package is
+# put back so the desktop is never left without it. The step may run as root
+# (repo package) or as you (AUR through yay), so escalate only when needed.
+# Args: old-package install-argv...
 PACMAN_SWAP_SH = r"""set -u
 old=$1; shift
-if pacman -Q -- "$old" >/dev/null 2>&1; then
-  pacman -R --noconfirm -- "$old" || exit 1
+asroot() { if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo -- "$@"; fi; }
+if asroot pacman -Q -- "$old" >/dev/null 2>&1; then
+  echo "shell-hub: removing $old (the replacement provides it)"
+  asroot pacman -Rdd --noconfirm -- "$old" || exit 1
+  "$@"
+  rc=$?
+  if [ "$rc" -eq 0 ]; then exit 0; fi
+  echo "shell-hub: installing the replacement failed; putting $old back" >&2
+  asroot pacman -S --needed --noconfirm -- "$old" || true
+  exit "$rc"
 fi
 exec "$@"
+"""
+
+# Arch: one name that cannot be built must not sink the other AUR packages
+# (they are built in one transaction). If that transaction fails, each package
+# is tried on its own and the ones that still fail are named. Args: helper packages...
+AUR_INSTALL_SH = r"""set -u
+helper=$1; shift
+if [ $# -eq 0 ]; then exit 0; fi
+if "$helper" -S --needed --noconfirm --sudoloop -- "$@"; then exit 0; fi
+echo "shell-hub: the combined AUR transaction failed; retrying one package at a time" >&2
+failed=()
+for p in "$@"; do
+  if "$helper" -S --needed --noconfirm --sudoloop -- "$p"; then
+    echo "shell-hub: $p installed"
+  else
+    echo "shell-hub: $p failed" >&2
+    failed+=("$p")
+  fi
+done
+if [ ${#failed[@]} -gt 0 ]; then
+  echo "shell-hub: these AUR packages failed to install: ${failed[*]}" >&2
+  exit 1
+fi
 """
 
 # Arch: one unknown name makes pacman refuse the whole transaction, so a
@@ -681,6 +717,7 @@ def build_plan(recipes: list[Recipe], extras: list[dict], *, have: set[str] = fr
                 continue
             ignored.append((repo, "not on shell-hub's COPR list: its packages come from your other repos if they have them"))
 
+    qs_step: Step | None = None
     if qs:
         if d_name == distro.ARCH:
             qs_aur = bool(amap and amap.is_aur(QSG))
@@ -693,16 +730,16 @@ def build_plan(recipes: list[Recipe], extras: list[dict], *, have: set[str] = fr
                                      "a chosen shell needs quickshell-git; both ship /usr/bin/qs. "
                                      "Undo: shell-hub install --uninstall, or sudo pacman -S quickshell")
                 else:
-                    title, detail = "Install quickshell-git", "on its own, before the main install"
+                    title, detail = "Install quickshell-git", "after the packages it builds against"
                 if qs_aur:
-                    argv = [helper, "-S", "--needed", "--noconfirm", QSG]
+                    argv = [helper, "-S", "--needed", "--noconfirm", "--sudoloop", QSG]
                     aur_named.add(QSG)
                 else:
                     argv = ["pacman", "-S", "--needed", "--noconfirm", QSG]
                 if qs["action"] == "swap":
                     argv = ["bash", "-c", PACMAN_SWAP_SH, "shellhub-swap", QS, *argv]
-                steps.append(Step("quickshell-git", title, argv,
-                                  privileged=not qs_aur, detail=detail, kind="quickshell"))
+                qs_step = Step("quickshell-git", title, argv,
+                               privileged=not qs_aur, detail=detail, kind="quickshell")
         else:
             from_repo = []
             if policy.quickshell_repo and (policy.quickshell_repo in copr_enabled or policy.quickshell_repo in new_coprs):
@@ -715,11 +752,21 @@ def build_plan(recipes: list[Recipe], extras: list[dict], *, have: set[str] = fr
                                  "Undo: shell-hub install --uninstall, or sudo dnf swap quickshell-git quickshell")
             else:
                 argv = ["dnf", "install", "-y"] + from_repo + [QSG]
-                title, detail = "Install quickshell-git", "on its own, before the main install"
-            steps.append(Step("quickshell-git", title, argv, privileged=True, detail=detail, kind="quickshell"))
+                title, detail = "Install quickshell-git", "after the packages it builds against"
+            qs_step = Step("quickshell-git", title, argv, privileged=True, detail=detail, kind="quickshell")
 
     packages = sorted(want)
     aur_packages = sorted(p for p in packages if p in aur_named)
+    if amap is not None:
+        # An AUR package that provides a repo package (swaylock-effects ships
+        # swaylock, qt6ct-kde ships qt6ct) makes pacman refuse a transaction
+        # that installs both. The AUR one wins; the repo one is not asked for.
+        replaced = amap.replaced_repo_packages(aur_packages)
+        if replaced:
+            want -= set(replaced)
+            left_out.update({p: f"replaced by {a}" for p, a in sorted(replaced.items())})
+            packages = sorted(want)
+            aur_packages = sorted(p for p in packages if p in aur_named)
     repo_packages = sorted(p for p in packages if p not in aur_named)
     if repo_packages:
         if d_name == distro.ARCH:
@@ -732,10 +779,15 @@ def build_plan(recipes: list[Recipe], extras: list[dict], *, have: set[str] = fr
                               ["dnf", "install", "-y", "--skip-unavailable", "--skip-broken"]
                               + [f"--exclude={x}" for x in excludes] + packages,
                               privileged=True, detail=" ".join(packages), kind="dnf"))
+    if qs_step is not None:
+        # After the packages: quickshell-git's build dependencies (cmake,
+        # qt6-shadertools, cli11 ...) came in with the main install, and the
+        # AUR step below needs it in place for caelestia-shell's dependency.
+        steps.append(qs_step)
     if aur_packages:
         if helper:
             steps.append(Step("aur", f"Install {len(aur_packages)} AUR packages",
-                              [helper, "-S", "--needed", "--noconfirm", "--sudoloop", *aur_packages],
+                              ["bash", "-c", AUR_INSTALL_SH, "shellhub-aur", helper, *aur_packages],
                               detail=", ".join(aur_packages), kind="aur",
                               summary=f"{helper} -S --needed --noconfirm --sudoloop {shlex.join(aur_packages)}"))
         else:

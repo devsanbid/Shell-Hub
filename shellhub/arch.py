@@ -20,6 +20,7 @@ class PackageMap:
     rename: dict[str, list[str]] = field(default_factory=dict)
     skip: dict[str, str] = field(default_factory=dict)
     aur: set[str] = field(default_factory=set)
+    conflicts: dict[str, list[str]] = field(default_factory=dict)
     keep: list[str] = field(default_factory=list)
 
     def translate(self, names) -> tuple[list[str], dict[str, str], dict[str, list[str]]]:
@@ -46,6 +47,19 @@ class PackageMap:
 
     def is_aur(self, name: str) -> bool:
         return name in self.aur
+
+    def replaced_repo_packages(self, selected) -> dict[str, str]:
+        """Repo packages to leave out because a selected AUR package replaces
+        them: {repo package: AUR package}. Arch refuses a transaction that
+        installs both (swaylock and swaylock-effects, qt6ct and qt6ct-kde)."""
+        sel = set(selected)
+        out: dict[str, str] = {}
+        for aur_name, repo_names in self.conflicts.items():
+            if aur_name not in sel:
+                continue
+            for name in repo_names:
+                out.setdefault(name, aur_name)
+        return out
 
     def keep_for_uninstall(self, fedora_keep) -> list[str]:
         """The Fedora keep list translated to Arch, plus the Arch core names.
@@ -89,6 +103,7 @@ def load(path: Path | None = None) -> PackageMap:
         rename={k: list(v) for k, v in d.get("rename", {}).items()},
         skip={k: str(v) for k, v in d.get("skip", {}).items()},
         aur=set(d.get("aur", [])),
+        conflicts={k: list(v) for k, v in d.get("conflicts", {}).items()},
         keep=list(d.get("uninstall", {}).get("keep", [])),
     )
     if path is None:
